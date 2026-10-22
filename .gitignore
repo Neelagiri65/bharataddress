@@ -37,3 +37,11 @@ tests/data/proprietary/
 # PII-adjacent patterns
 *pii*
 *sensitive*
+
+# Private working notes (kept locally / in the agent vault)
+HANDOFF.md
+CLAUDE.md
+docs/issues-v0.4-multilingual.md
+docs/prd-bharataddress-v0.1.md
+docs/prd-v0.4-multilingual.md
+docs/research-github-outreach.md

@@ -1,5 +1,5 @@
 {
- "note": "District renames and spelling aliases. Lookups are by (state, district): the same name exists in several states (Aurangabad is also a district of Bihar and is NOT renamed). Every entry names a public page that was fetched on the 'retrieved' date and that states the change for the district, not only the city; 'evidence' is a short quotation from it. Most sources are Wikipedia, a secondary source: confirm against the gazette before release. 'rewrites_directory_label' marks entries whose canonical name differs from the label the directory still prints; those need a dated source. Renames that could not be verified are listed in docs/DIRECTORY_BUILD.md and are deliberately absent here.",
+ "note": "District renames and spelling aliases. Lookups are by (state, district): the same name exists in several states (Aurangabad is also a district of Bihar and is NOT renamed). Every entry names a public page that was fetched on the 'retrieved' date and that states the change for the district, not only the city; 'evidence' is a short quotation from it. Most sources are Wikipedia, a secondary source: confirm against the gazette before release. 'rewrites_directory_label' marks entries whose canonical name differs from the label the directory still prints; those need a dated source. An entry without 'source' carries a 'reason' instead: it only attaches another spelling or written form to the name the directory already prints, no page was fetched for it, and it may not rewrite a directory label. \"city_alias\": false keeps a written form of the district label out of city_aliases. No alias joins two different districts (Kamrup and Kamrup Metro are related in district_lineage.json only). Renames that could not be verified are listed in docs/DIRECTORY_BUILD.md and are deliberately absent here.",
  "entries": [
   {
    "state": "Maharashtra",
@@ -559,6 +559,63 @@
    "source": "https://en.wikipedia.org/wiki/Subarnapur_district",
    "evidence": "also called Sonepur district",
    "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Andaman and Nicobar Islands",
+   "canonical": "South Andamans",
+   "aliases": [
+    "South Andaman"
+   ],
+   "kind": "spelling",
+   "reason": "The directory prints SOUTH ANDAMANS; the district is commonly written South Andaman. Same district, singular and plural forms of one name."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "Visakhapatanam",
+   "aliases": [
+    "Visakhapatnam"
+   ],
+   "kind": "spelling",
+   "reason": "The directory prints VISAKHAPATANAM; Visakhapatnam is the usual spelling of the same district and of its headquarters city."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "Alluri Sitharama Raju",
+   "aliases": [
+    "Alluri Seetharama Raju",
+    "Alluri Sitarama Raju",
+    "Alluri Seetarama Raju"
+   ],
+   "kind": "spelling",
+   "reason": "Transliterations of one personal name (Sitharama, Seetharama, Sitarama, Seetarama), written with or without a space before Raju. The directory prints ALLURI SITHARAMA RAJU."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "Anantapur",
+   "aliases": [
+    "Ananthapuramu"
+   ],
+   "kind": "alias",
+   "reason": "Ananthapuramu is the Telugu-form name in current use for Anantapur district; the directory prints ANANTAPUR. No dated source was fetched, so the directory's label stays canonical."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "Anantapur",
+   "aliases": [
+    "Ananthapuramu (D)"
+   ],
+   "kind": "spelling",
+   "city_alias": false,
+   "reason": "Written form of the district label: (D) abbreviates 'district' after the name Ananthapuramu. A label form, not a town name, so it is kept out of city_aliases."
+  },
+  {
+   "state": "Assam",
+   "canonical": "Kamrup Metro",
+   "aliases": [
+    "Kamrup Metropolitan"
+   ],
+   "kind": "spelling",
+   "reason": "Full form of the same district's name; the directory prints KAMRUP METRO. This is not Kamrup district, which stays a separate canonical name."
   }
  ]
 }

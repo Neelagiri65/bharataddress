@@ -172,7 +172,8 @@ is in the repository.
   North 24 Parganas) and need alias entries taken from the official list
   before gate 5 can pass with `--lgd-districts`. LGD also lists about 45
   newer districts that the directory does not print yet.
-- **`district_overlay.json`** has 45 entries. Those that change the name the
+- **`district_overlay.json`** has 51 entries: 45 with a fetched source and 6
+  with a `reason` (below). Of the 45, those that change the name the
   directory prints, each with a dated source (for Narmadapuram and Sribhumi the
   date is that of an approval, not of the notification): Aurangabad to Chhatrapati
   Sambhajinagar and Osmanabad to Dharashiv (Maharashtra, notification
@@ -189,6 +190,23 @@ is in the repository.
   Rural, Nellore, Kadapa, Khandwa and West Nimar, Puducherry district, and
   four Odisha spellings. Most sources are Wikipedia pages, a secondary source;
   confirm against the gazette before release.
+- **Six entries carry a `reason` instead of a source** (eight aliases). They
+  attach another spelling or written form to the name the directory already
+  prints; no page was fetched, and the loader refuses a reason on an entry
+  that rewrites a directory label. They are the spellings the held-out
+  district-recall diagnosis of 2026-12-24 found unknown to the tables:
+  `South Andaman` (South Andamans); `Visakhapatnam` (Visakhapatanam);
+  `Alluri Seetharama Raju`, `Alluri Sitarama Raju` and `Alluri Seetarama
+  Raju` (Alluri Sitharama Raju; matching ignores spaces, so `Sitharamaraju`
+  resolves too); `Ananthapuramu` and the label form `Ananthapuramu (D)`
+  (Anantapur; the second is marked `"city_alias": false` so that it never
+  appears in `city_aliases`); `Kamrup Metropolitan` (Kamrup Metro). All are
+  in `district_aliases.json`. The first four also appear in `city_aliases`
+  of the records whose city is the district name.
+- **No alias joins two districts.** Kamrup and Kamrup Metro stay separate
+  canonical names; the loader reports an alias that already resolves to
+  another district, and the pair is related in `district_lineage.json` only
+  (section 10).
 
 ### Renames looked for and NOT included
 

@@ -206,7 +206,12 @@ class DistrictTable:
                 self._lookup[k] = name
         for e in self.entries:
             state, canon = e.get("state"), e.get("canonical")
-            for field in ("state", "canonical", "aliases", "kind", "source", "retrieved"):
+            # A 'reason' may stand in for the fetched page only where the entry
+            # attaches another spelling to the name the directory already prints.
+            by_reason = (bool(e.get("reason")) and e.get("kind") in ("spelling", "alias")
+                         and "rewrites_directory_label" not in e and "source" not in e)
+            needed = ("state", "canonical", "aliases", "kind")
+            for field in needed if by_reason else needed + ("source", "retrieved"):
                 if not e.get(field):
                     self.problems.append(f"overlay: {state} / {canon}: missing {field}")
             if (state, key(canon)) not in self._lookup or self._lookup[(state, key(canon))] != canon:

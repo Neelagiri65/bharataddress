@@ -221,9 +221,14 @@ def load_city_allowlist(path: Path = CITY_ALLOWLIST_PATH) -> dict[str, dict]:
 def district_old_names(table: A.DistrictTable) -> dict[tuple[str, str], list[str]]:
     """(state, district) -> the overlay's old or variant names for that district."""
     out: dict[tuple[str, str], list[str]] = {}
+    # An entry marked "city_alias": false holds a written form of the district
+    # label ("Ananthapuramu (D)") that nobody would write as a town.
+    skipped = {(e["state"], alias) for e in table.entries if e.get("city_alias") is False
+               for alias in e["aliases"]}
     for state, mapping in table.alias_index().items():
         for alias, canonical in mapping.items():
-            if A.key(alias) != A.key(canonical) and not is_bare_fragment(alias):
+            if ((state, alias) not in skipped and A.key(alias) != A.key(canonical)
+                    and not is_bare_fragment(alias)):
                 out.setdefault((state, canonical), []).append(alias)
     return {k: sorted(v) for k, v in out.items()}
 

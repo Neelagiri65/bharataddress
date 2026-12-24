@@ -3,8 +3,10 @@
 A rebuilt directory may say that the district of a record was created by a
 split, and name the district or districts it was part of before (record
 district ``Anakapalli``, ``former_districts`` ``["Visakhapatanam"]``). People
-still write the old district in an address. The shipped directory does not
-have the key, and a record without it must behave exactly as before.
+still write the old district in an address. A record without the key must
+behave exactly as it did before the key existed. The directory shipped since
+0.6.0 has the key on the records of districts with a sourced split
+(``tests/test_directory_baseline.py`` counts them).
 
 When ``former_districts`` is present:
 
@@ -17,7 +19,10 @@ When ``former_districts`` is present:
 
 The table below is synthetic and exists only in memory. Its keys are six-digit
 numbers that are not in the shipped directory, and the former-district names
-are ones the parser has no other reason to drop.
+are ones the parser has no other reason to drop: ``Vizagapatam`` and ``Old
+Parent Zilla`` are not names in the shipped directory. (Until 0.6.0 the first
+name was ``Visakhapatanam``; the rebuilt directory has that as a district and
+a city, so the gazetteer knows it and it no longer isolates the key.)
 """
 from __future__ import annotations
 
@@ -28,7 +33,7 @@ import pytest
 
 from bharataddress import ParsedAddress, parse, parse_csv, pincode, states, validate
 
-FORMER = ["Visakhapatanam", "Old Parent Zilla"]
+FORMER = ["Vizagapatam", "Old Parent Zilla"]
 TABLE = {
     "499101": {"pincode": "499101", "district": "Anakapalli", "city": "Kasimkota",
                "state": "Andhra Pradesh", "offices": ["Kasimkota"], "former_districts": list(FORMER)},
@@ -43,7 +48,7 @@ TABLE = {
                "state": "Andhra Pradesh", "offices": [], "former_districts": list(FORMER)},
     # A value that is not a list is ignored.
     "499105": {"pincode": "499105", "district": "Anakapalli", "city": "Kasimkota",
-               "state": "Andhra Pradesh", "offices": ["Kasimkota"], "former_districts": "Visakhapatanam"},
+               "state": "Andhra Pradesh", "offices": ["Kasimkota"], "former_districts": "Vizagapatam"},
 }
 TEXT_FIELDS = ("building_number", "building_name", "landmark", "locality", "sub_locality")
 
@@ -72,7 +77,7 @@ def test_the_field_is_last_and_empty_by_default():
 
 
 def test_no_pincode_gives_an_empty_list():
-    result = parse("12 Lake Road, Visakhapatanam")
+    result = parse("12 Lake Road, Vizagapatam")
     assert result.former_districts == []
     assert result.to_dict()["former_districts"] == []
 
@@ -120,7 +125,7 @@ def test_the_returned_list_is_a_copy(table):
 
 @pytest.mark.parametrize(
     "written",
-    ["Visakhapatanam", "visakhapatanam", "VISAKHAPATANAM", " Visakhapatanam ",
+    ["Vizagapatam", "vizagapatam", "VIZAGAPATAM", " Vizagapatam ",
      "Old Parent Zilla", "old  parent zilla"],
 )
 def test_a_former_district_written_as_a_segment_is_not_a_locality(table, written):
@@ -134,43 +139,43 @@ def test_a_former_district_written_as_a_segment_is_not_a_locality(table, written
 
 
 def test_a_former_district_at_the_end_is_not_a_locality(table):
-    result = parse("12 Lake Road, Visakhapatanam 499101")
-    assert all("Visakhapatanam" not in value for value in _text_values(result))
+    result = parse("12 Lake Road, Vizagapatam 499101")
+    assert all("Vizagapatam" not in value for value in _text_values(result))
     assert result.city == "Kasimkota"
     assert result.stated_city is None
     assert result.issues == []
 
 
 def test_the_rest_of_the_address_is_read_as_it_is_without_the_former_district(table):
-    with_name = parse("12 Lake Road, Visakhapatanam, Kasimkota 499101")
+    with_name = parse("12 Lake Road, Vizagapatam, Kasimkota 499101")
     without = parse("12 Lake Road, Kasimkota 499101")
     for name in TEXT_FIELDS + ("city", "district", "state", "pincode", "confidence"):
         assert getattr(with_name, name) == getattr(without, name), name
 
 
 def test_a_former_district_is_not_taken_as_the_city_when_the_record_has_none(table):
-    result = parse("12 Lake Road, Chinna Palem, Visakhapatanam 499104")
+    result = parse("12 Lake Road, Chinna Palem, Vizagapatam 499104")
     assert result.city.lower() == "chinna palem"  # the preprocessor decides the capitals
-    assert all("Visakhapatanam" not in value for value in _text_values(result))
+    assert all("Vizagapatam" not in value for value in _text_values(result))
     assert result.district == "Anakapalli"
 
-    only = parse("12 Lake Road, Visakhapatanam 499104")
-    assert only.city != "Visakhapatanam"
-    assert all("Visakhapatanam" not in value for value in _text_values(only))
+    only = parse("12 Lake Road, Vizagapatam 499104")
+    assert only.city != "Vizagapatam"
+    assert all("Vizagapatam" not in value for value in _text_values(only))
 
 
 def test_only_a_whole_segment_is_dropped(table):
-    result = parse("12, Visakhapatanam Road, Kasimkota 499101")
-    assert any("Visakhapatanam Road" in value for value in _text_values(result))
+    result = parse("12, Vizagapatam Road, Kasimkota 499101")
+    assert any("Vizagapatam Road" in value for value in _text_values(result))
 
 
 def test_validate_reports_nothing_for_a_former_district(table):
-    assert validate(parse("12 Lake Road, Visakhapatanam 499101"))["issue_details"] == []
+    assert validate(parse("12 Lake Road, Vizagapatam 499101"))["issue_details"] == []
 
 
 def test_output_is_the_same_on_every_call(table):
-    first = parse("12 Lake Road, Visakhapatanam 499101").to_dict()
-    assert all(parse("12 Lake Road, Visakhapatanam 499101").to_dict() == first for _ in range(3))
+    first = parse("12 Lake Road, Vizagapatam 499101").to_dict()
+    assert all(parse("12 Lake Road, Vizagapatam 499101").to_dict() == first for _ in range(3))
 
 
 # ------------------------------------------------------------- pass-through
@@ -209,5 +214,5 @@ def test_parse_csv_appends_one_trailing_column(table, tmp_path):
         header = reader.fieldnames
     assert header[-1] == "parsed_former_districts"
     assert header.count("parsed_former_districts") == 1
-    assert [row["parsed_former_districts"] for row in rows] == ["Visakhapatanam;Old Parent Zilla", "", ""]
+    assert [row["parsed_former_districts"] for row in rows] == ["Vizagapatam;Old Parent Zilla", "", ""]
     assert rows[0]["parsed_district"] == "Anakapalli"

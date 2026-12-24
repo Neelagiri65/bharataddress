@@ -106,10 +106,13 @@ def test_a_code_is_not_a_name_and_a_name_is_not_a_code():
     assert states.from_code("Karnataka") is None
 
 
-def test_every_state_string_of_the_directory_is_known_except_null():
+def test_every_state_string_of_the_directory_is_a_canonical_name():
+    # The directory rebuilt for 0.6.0 has no "Null" state and uses exactly the
+    # 36 canonical names.
     strings = {record["state"] for _, record in pincode.iter_records()}
-    unknown = sorted(s for s in strings if states.canonical(s) is None)
-    assert unknown == ["Null"]
+    assert sorted(s for s in strings if states.canonical(s) is None) == []
+    assert strings == set(states.CANONICAL_NAMES)
+    assert all(states.canonical(s) == s for s in strings)
 
 
 @pytest.mark.parametrize(

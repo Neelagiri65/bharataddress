@@ -31,7 +31,8 @@ CASES: list[tuple[str, str, dict]] = [
     (
         "bangalore_mg",
         "#42, Brigade Road, Bangalore 560001",
-        {"pincode": "560001", "city": "Bangalore", "state": "Karnataka"},
+        # The record's city is "Bengaluru"; "Bangalore" is one of its aliases.
+        {"pincode": "560001", "city": "Bengaluru", "state": "Karnataka"},
     ),
     (
         "chennai_anna",

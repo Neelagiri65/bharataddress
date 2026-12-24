@@ -37,16 +37,18 @@ def issue(result, code):
 # --- a state that contradicts the pincode -----------------------------------
 
 # (address, stated state, pincode, state of the pincode, city of the pincode)
+# The directory rebuilt for 0.6.0 gives 110001 the city "Delhi" (alias "New
+# Delhi") and 560001 the city "Bengaluru" (alias "Bangalore").
 STATE_CONTRADICTIONS = [
-    ("12 MG Road, Indiranagar, Bangalore, Karnataka 110001", "Karnataka", "110001", "Delhi", "New Delhi"),
+    ("12 MG Road, Indiranagar, Bangalore, Karnataka 110001", "Karnataka", "110001", "Delhi", "Delhi"),
     ("Flat 4, Anna Salai, Chennai, Tamil Nadu 400001", "Tamil Nadu", "400001", "Maharashtra", "Mumbai"),
-    ("Flat 4, Lake Lane, Sometown, Kerala 560001", "Kerala", "560001", "Karnataka", "Bangalore"),
-    ("Flat 4, Lake Lane, Sometown 560001, Kerala", "Kerala", "560001", "Karnataka", "Bangalore"),
-    ("Flat 4, Lake Lane, Sometown Kerala - 560 001", "Kerala", "560001", "Karnataka", "Bangalore"),
-    ("FLAT 4, LAKE LANE, SOMETOWN, KERALA, PIN 560001", "Kerala", "560001", "Karnataka", "Bangalore"),
-    ("Flat 4, Lake Lane, Sometown, KL 560001", "Kerala", "560001", "Karnataka", "Bangalore"),
-    ("Flat 4, Lake Lane, Sometown, Orissa 560001", "Odisha", "560001", "Karnataka", "Bangalore"),
-    ("Flat 4, Lake Lane, Sometown, Kerala, India 560001", "Kerala", "560001", "Karnataka", "Bangalore"),
+    ("Flat 4, Lake Lane, Sometown, Kerala 560001", "Kerala", "560001", "Karnataka", "Bengaluru"),
+    ("Flat 4, Lake Lane, Sometown 560001, Kerala", "Kerala", "560001", "Karnataka", "Bengaluru"),
+    ("Flat 4, Lake Lane, Sometown Kerala - 560 001", "Kerala", "560001", "Karnataka", "Bengaluru"),
+    ("FLAT 4, LAKE LANE, SOMETOWN, KERALA, PIN 560001", "Kerala", "560001", "Karnataka", "Bengaluru"),
+    ("Flat 4, Lake Lane, Sometown, KL 560001", "Kerala", "560001", "Karnataka", "Bengaluru"),
+    ("Flat 4, Lake Lane, Sometown, Orissa 560001", "Odisha", "560001", "Karnataka", "Bengaluru"),
+    ("Flat 4, Lake Lane, Sometown, Kerala, India 560001", "Kerala", "560001", "Karnataka", "Bengaluru"),
 ]
 
 
@@ -96,12 +98,12 @@ def test_city_of_another_state_raises_a_city_issue():
         "pincode": "110001",
         "stated": "Bangalore",
         "stated_city_state": "Karnataka",
-        "from_pincode": "New Delhi",
+        "from_pincode": "Delhi",
         "pincode_state": "Delhi",
     }
     assert result.stated_city == "Bangalore"
     assert result.stated_state is None
-    assert (result.city, result.state) == ("New Delhi", "Delhi")
+    assert (result.city, result.state) == ("Delhi", "Delhi")
     assert result.confidence <= 0.5
 
 

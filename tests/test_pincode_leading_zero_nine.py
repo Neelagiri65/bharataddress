@@ -79,8 +79,13 @@ NOT_CANDIDATES = [
 ]
 
 
-def test_precondition_no_directory_key_begins_with_zero_or_nine():
-    assert not [pin for pin, _ in pincode.iter_records() if pin[0] in "09"]
+def test_precondition_the_only_directory_keys_that_begin_with_zero_or_nine():
+    # The postal file lists two Army Postal Service pincodes, 900056 and
+    # 900099, and the directory rebuilt for 0.6.0 carries them. No number used
+    # in this file is one of them.
+    assert sorted(pin for pin, _ in pincode.iter_records() if pin[0] in "09") == ["900056", "900099"]
+    for _, address, number in REPORTED:
+        assert pincode.lookup(number) is None, address
 
 
 @pytest.mark.parametrize("address,number", [(a, n) for _, a, n in REPORTED], ids=[i for i, _, _ in REPORTED])

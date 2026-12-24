@@ -81,7 +81,11 @@ def test_explicit_function_encodes_the_centroid(pin):
 
 
 def test_explicit_function_is_deterministic_and_pinned():
-    assert geocoder.digipin_for_pincode_centroid("500001") == "4225C78M77"
+    # The centroid of 500001 in the directory rebuilt for 0.6.0 (17.38799 N,
+    # 78.47652 E, the median of the postal file's office coordinates). The
+    # earlier table had another point for it, which encoded to 4225C78M77.
+    assert pincode.coordinates("500001") == (17.38799, 78.47652)
+    assert geocoder.digipin_for_pincode_centroid("500001") == "4225C6878P"
 
 
 @pytest.mark.parametrize("pin", ["000000", "999999", "", None, "12345", "abcdef"])

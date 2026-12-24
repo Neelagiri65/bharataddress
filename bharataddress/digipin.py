@@ -1,3 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Translated to Python from src/digipin.js in https://github.com/INDIAPOST-gov/digipin
+# Upstream header, retained verbatim:
+#   DIGIPIN Encoder and Decoder Library
+#   Developed by India Post, Department of Posts
+#   Released under an open-source license for public use
+# Copyright 08.04.2025 Department of Posts. Licensed under the Apache License, Version 2.0.
+# Modified by the bharataddress authors: JavaScript to Python translation,
+# added input validation and validate(). See NOTICE.
 """DIGIPIN encode / decode / validate.
 
 DIGIPIN ("Digital PIN") is the 10-character alphanumeric geocode developed by

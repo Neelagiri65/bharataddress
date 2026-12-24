@@ -1,0 +1,33 @@
+bharataddress
+Copyright (c) 2026 Neelagiri (Srinathprasanna Shanmugam)
+
+The source code of this package is licensed under the MIT License (see LICENSE),
+except where stated below. Bundled data files are NOT covered by the MIT License.
+See DATA_LICENSES.md for the source and licence status of each.
+
+----------------------------------------------------------------------
+bharataddress/digipin.py
+
+This file is a Python translation of src/digipin.js from the DIGIPIN reference
+implementation, https://github.com/INDIAPOST-gov/digipin
+
+    DIGIPIN Encoder and Decoder Library
+    Developed by India Post, Department of Posts
+    Released under an open-source license for public use
+
+    Copyright 08.04.2025 Department of Posts
+    Licensed under the Apache License, Version 2.0
+
+Changes: translated from JavaScript to Python; input validation and a
+validate() helper added. A copy of the upstream licence is in
+LICENSES/Apache-2.0-digipin.txt.
+
+Use of the DIGIPIN name does not imply endorsement by the Department of Posts.
+
+----------------------------------------------------------------------
+bharataddress/data/pincodes.json (latitude and longitude fields)
+
+Contains information from OpenStreetMap, which is made available here under
+the Open Database License (ODbL) 1.0.
+(c) OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+A copy of the licence is in LICENSES/ODbL-1.0.txt.

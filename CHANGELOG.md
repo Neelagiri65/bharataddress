@@ -2,6 +2,49 @@
 
 All notable changes to `bharataddress` are recorded here.
 
+## v0.4.1 — unreleased
+
+Attribution and honesty release. **No code change and no data change**: the
+parser and every file under `bharataddress/data/` are identical to 0.4.0.
+
+Releases 0.2.2, 0.3.0 and 0.4.0 shipped without the notices listed below.
+
+### Added (notices)
+- `NOTICE` and `DATA_LICENSES.md`, in the repository, the sdist and the wheel.
+- `LICENSES/ODbL-1.0.txt` and `LICENSES/Apache-2.0-digipin.txt`.
+- OpenStreetMap attribution for the pincode coordinates (the `latitude` and
+  `longitude` fields of `pincodes.json`), which are derived from OpenStreetMap
+  data and are available under the ODbL 1.0. © OpenStreetMap contributors.
+- A statement that the other pincode fields and `localities.json` come from
+  community-maintained copies of India Post data whose own licence is unstated.
+- The upstream attribution header on `bharataddress/digipin.py` (comment
+  only). The module is a port of India Post's Apache-2.0 reference
+  implementation and stays under that licence.
+- README sections "Status" and "Licence and data attribution".
+
+### Changed (metadata only)
+- Licence metadata is now the SPDX expression
+  `MIT AND Apache-2.0 AND ODbL-1.0` with `license-files`; the
+  `License :: OSI Approved :: MIT License` classifier is removed. The
+  expression cannot represent the data whose licence is unstated; see
+  `DATA_LICENSES.md`.
+- Build requirement raised from `setuptools>=68` to `setuptools>=77`,
+  which supports those fields. This affects building from source
+  only.
+- Version string.
+
+### Withdrawn (claims)
+- "MIT. Use it for anything" and "public domain via data.gov.in".
+- All accuracy figures and the comparison table: they were measured against
+  the project's own data.
+- Size, speed, pincode-count and test-count figures.
+- "Zero network calls" and "offline" stated without qualification:
+  `parse(geocode=True)` makes a network call.
+- Roadmap, "enforced in CI", and example output that this version does not
+  produce.
+- Corrections to licence statements in `tests/data/SOURCES.md` and
+  `CONTRIBUTING.md`, and to this changelog's 0.4.0 entry.
+
 ## v0.4.0 — 2026-04-09
 
 The multilingual / vernacular release.

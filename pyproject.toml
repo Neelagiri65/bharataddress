@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bharataddress"
 version = "0.4.0"
-description = "Offline Indian address resolver: bulletproof pincode -> city/district/state + deliverability, best-effort field extraction. Zero deps, zero network."
+description = "Offline Indian address resolver: pincode -> city/district/state, best-effort field extraction. Zero deps."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

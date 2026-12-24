@@ -62,19 +62,19 @@ def load_manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))["files"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, raises=AssertionError, reason=MANIFEST_REASON)
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_exists():
     assert MANIFEST.is_file()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, raises=AssertionError, reason=MANIFEST_REASON)
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_covers_every_bundled_data_file():
     entries = load_manifest()
     missing = [name for name in bundled_data_files() if name not in entries]
     assert not missing, f"bundled data files with no source entry: {missing}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, raises=AssertionError, reason=MANIFEST_REASON)
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_entries_are_complete_and_hashes_match():
     entries = load_manifest()
     problems = []
@@ -88,7 +88,7 @@ def test_manifest_entries_are_complete_and_hashes_match():
     assert not problems, problems
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, raises=AssertionError, reason=MANIFEST_REASON)
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_lists_no_file_that_is_not_bundled():
     entries = load_manifest()
     stale = sorted(set(entries) - set(bundled_data_files()))

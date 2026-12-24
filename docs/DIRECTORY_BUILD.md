@@ -37,7 +37,7 @@ rejects files over 1 MB, and the hook must not be bypassed.
 python3 scripts/directory/build.py \
     --input /path/outside/repo/pincode.csv \
     --retrieved 2026-12-24 \
-    --snapshot "26/11" \
+    --snapshot 2026-11-26 \
     --out-dir /path/outside/repo/directory-out
 
 python3 scripts/directory/gates.py \
@@ -45,10 +45,14 @@ python3 scripts/directory/gates.py \
     --input /path/outside/repo/pincode.csv
 ```
 
-- `--retrieved` (required) is the download date; it goes into the manifest and
-  the attribution line. `--snapshot` is the publication date, if known.
+- `--retrieved` (required) is the download date; it goes into the manifest.
+  `--snapshot` is the publication date shown on the download page. Leave it
+  out if the page shows none: the attribution line then says "not recorded"
+  and is never filled from the download date.
 - If the file came through a mirror, say so: `--source-url <mirror URL>
   --obtained-via "public mirror ..., not verified against the official file"`.
+  The manifest records both; the attribution line always names the official
+  publication.
 - `--out-dir` must be outside the repository. The build refuses otherwise.
   Only `--write-package` lets it write into `bharataddress/data/`; use it once
   the gates pass on the official file, and commit the result deliberately.
@@ -160,7 +164,8 @@ is in the repository.
   before gate 5 can pass with `--lgd-districts`. LGD also lists about 45
   newer districts that the directory does not print yet.
 - **`district_overlay.json`** has 45 entries. Those that change the name the
-  directory prints, all with a dated source: Aurangabad to Chhatrapati
+  directory prints, each with a dated source (for Narmadapuram and Sribhumi the
+  date is that of an approval, not of the notification): Aurangabad to Chhatrapati
   Sambhajinagar and Osmanabad to Dharashiv (Maharashtra, notification
   2023-09-15); Ahmednagar to Ahilyanagar (2024); Hoshangabad to Narmadapuram
   (2022); Ramanagara to Bengaluru South (2025-05-23); Karimganj to Sribhumi
@@ -222,20 +227,35 @@ The circle, division and coordinates in the same rows point elsewhere:
 | 612906 | Kerala / Kozhikode | Tamilnadu Circle, Tiruchirapalli Division, 11.24 N 79.46 E |
 | 799001 | Telangana / Nirmal | North Eastern Circle, Agartala Division, 23.83 N 91.28 E |
 
-They may be artefacts of the mirror. Check them in the official file; if they
+799001 (Agartala) is labelled Tripura in the shipped table, so this one is a
+regression until it is corrected. They may be artefacts of the mirror. Check them in the official file; if they
 are still wrong there, add entries to `pincode_overrides.json`. The state is
 clear in each case; the district needs a source.
 
 ## 8. Open questions for the owner
 
-1. **`city`.** It equals the district, so 560001 answers `Bengaluru Urban`.
-   Alternatives: the head office's name, or leave it empty and let the parser
-   take the city from the address. This drives both test changes below.
+1. **`city`.** It equals the district. In Delhi the directory's districts are
+   compass words, so 110024 answers city `South` and 110085 `North West`
+   (both `New Delhi` today); 560001 answers `Bengaluru Urban` and 400069
+   `Mumbai Suburban`. City differs from the shipped value on 10,106 of 18,971
+   shared keys. Alternatives: the head office's name, or leave it empty and
+   let the parser take the city from the address. No existing test looks at a
+   Delhi city, so the suite does not show this.
 2. **Existing tests on rebuilt data** (run in a scratch copy, nothing
-   committed): 2 of 184 change. `test_parse_components[bangalore_mg]` expects
-   city `Bangalore`. `test_en_regression_gate_within_tolerance` reports city
-   F1 0.959 to 0.585 and district F1 0.965 to 0.647 on the 200-row set, whose
-   labels were aligned to the old table.
+   committed): 2 of the 180 that run change from pass to fail; the 4 skipped
+   tests need the optional transliteration extra and were not evaluated.
+   - `test_parse_components[bangalore_mg]` expects city `Bangalore` and gets
+     `Bengaluru Urban`.
+   - `test_en_regression_gate_within_tolerance`: on the 200-row set, city F1
+     goes from 0.959 to 0.585 and district F1 from 0.965 to 0.647; state is
+     within tolerance. Measured row by row: 61 rows lose their district
+     match, of which 32 are a rename only (the expected label is an alias of
+     the new name; 26 are Bangalore), 28 are a different district or spelling
+     (Ahmedabad / Ahmadabad, Anantapur / Sri Sathya Sai, Krishna / NTR, Delhi
+     districts) and 1 is a pincode no longer in the table. 74 rows lose their
+     city match: 27 rename only, 46 because city is now the district where
+     the old table had a distinct city, 1 absent pincode. One row gains each.
+     The set's labels were aligned to the old table.
 3. **`state_languages.json`** is keyed by the old labels `Pondicherry`,
    `Lakshdweep` and `Chattisgarh`. The rebuilt table says `Puducherry` and
    `Lakshadweep`, so those lookups stop matching until that file is updated.
@@ -250,7 +270,11 @@ clear in each case; the district needs a source.
    Service pincodes (prefix 90) belong in the table at all.
 7. **Transposed coordinates** (791 rows in the mirror) are rejected. Swapping
    them back would be a repair of the source; coverage passes without it.
-8. **Centroid quality.** 99.30% coverage, but a single-office pincode with a
+8. **Centroid quality.** Against the shipped centroids on 15,912 shared keys
+   the median distance is 3.4 km, the 90th percentile 28.9 km and the 99th
+   146.9 km. State extents for states with fewer than 100 pincodes are a
+   plain minimum and maximum, so one bad value widens them (Nagaland,
+   Tripura). Coverage is 99.30%, but a single-office pincode with a
    wrong coordinate inside its own state and within 200 km of its sorting
    district is accepted. The thresholds (50, 100, 200 km) are judgement.
 9. **Size.** `pincodes.json` is 5.02 MB (4.27 MB today) and `localities.json`

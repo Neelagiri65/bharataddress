@@ -358,6 +358,11 @@ def test_manifest(built):
     assert src["input_sha256"] == B.sha256_file(built["src"])
     assert src["input_rows"] == len(fixture_rows())
     assert "Government Open Data License - India" in src["attribution"]
+    # The statement names the official publication and never invents a year.
+    assert B.OFFICIAL_URL in src["attribution"]
+    assert "year of publication not recorded" in src["attribution"]
+    dated = B.attribution("2026-11-26", "2026-12-24")
+    assert ", 2026, " in dated and ", 26/11, " in dated
     assert set(m["files"]) == set(B.DATA_FILES)
     for name, entry in m["files"].items():
         assert entry["sha256"] == B.sha256_file(built["out"] / name)
@@ -509,3 +514,17 @@ def test_command_line_refuses_the_repository(tmp_path):
     assert not (ROOT / "tests" / "scratch-out").exists()
     r = _cli("build.py", "--input", src, "--out-dir", tmp_path / "x", "--retrieved", "yesterday")
     assert r.returncode != 0
+
+
+def test_header_spelling_variants_are_accepted(tmp_path):
+    rows = fixture_rows()
+    path = tmp_path / "official.csv"
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["CircleName", "RegionName", "DivisionName", "OfficeName", "Pincode",
+                    "OfficeType", "Delivery", "District Name", "StateName", "Latitude", "Longitude"])
+        w.writerows(rows)
+    out = tmp_path / "official"
+    B.build(path, out, retrieved="2026-01-02", snapshot="2025-12-30")
+    results = G.run_gates(out, path)
+    assert all(r["passed"] for r in results), [r for r in results if not r["passed"]]

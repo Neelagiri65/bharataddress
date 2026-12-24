@@ -55,8 +55,7 @@ def distinct_input_pincodes(input_path: Path) -> int:
     seen = set()
     with B.open_text(input_path) as f:
         reader = csv.reader(f)
-        header = [h.strip().lower() for h in next(reader)]
-        i = header.index("pincode")
+        i = B.normalise_header(next(reader)).index("pincode")
         for row in reader:
             if len(row) > i:
                 p = row[i].strip()

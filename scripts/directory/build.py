@@ -144,6 +144,15 @@ def open_text(path: Path):
     return open(path, encoding="utf-8-sig", errors="replace", newline="")
 
 
+def normalise_header(header) -> list[str]:
+    """Column names in lower case without punctuation, with known synonyms mapped."""
+    out = []
+    for h in header:
+        k = re.sub(r"[^a-z]", "", h.lower())
+        out.append(COLUMN_ALIASES.get(k, k))
+    return out
+
+
 def _top(counter) -> str:
     """Most common key; ties broken by the key itself, never by input order."""
     return min(counter.items(), key=lambda kv: (-kv[1], kv[0]))[0]
@@ -172,8 +181,7 @@ def read_directory(path: Path, table: A.DistrictTable):
             header = next(reader)
         except StopIteration:
             raise SystemExit(f"{path}: empty input")
-        cols = [COLUMN_ALIASES.get(re.sub(r"[^a-z]", "", h.lower()),
-                                   re.sub(r"[^a-z]", "", h.lower())) for h in header]
+        cols = normalise_header(header)
         missing = [c for c in REQUIRED_COLUMNS if c not in cols]
         if missing:
             raise SystemExit(f"{path}: missing column(s) {missing}; found {header}")
@@ -445,11 +453,22 @@ def city_for(winner: dict) -> str:
     return winner["district"]
 
 
-def attribution(year: str, snapshot: str, url: str) -> str:
+def attribution(snapshot: str | None, retrieved: str) -> str:
+    """The GODL-India attribution statement, in the licence's own template.
+
+    It always names the official publication. The year and the day/month are
+    those of the snapshot when its date is known; they are never guessed from
+    the download date.
+    """
+    if snapshot:
+        year, day_month = snapshot[:4], f"{snapshot[8:10]}/{snapshot[5:7]}"
+    else:
+        year = "year of publication not recorded"
+        day_month = f"date of publication not recorded (retrieved {retrieved})"
     return ("Department of Posts, Ministry of Communications, Government of India, "
             f"{year}, {OFFICIAL_NAME}, Open Government Data (OGD) Platform India, "
-            f"{snapshot}, {url}. Published under Government Open Data License - India: "
-            f"{LICENCE_URL}")
+            f"{day_month}, {OFFICIAL_URL}. Published under Government Open Data License - "
+            f"India: {LICENCE_URL}")
 
 
 def compare_with_baseline(pincodes: dict, baseline: dict, table: A.DistrictTable) -> dict:
@@ -483,6 +502,8 @@ def compare_with_baseline(pincodes: dict, baseline: dict, table: A.DistrictTable
             dist_cls["spelling_variant"] += 1
         else:
             dist_cls["different_district"] += 1
+    city_changed = sum(1 for pin in shared
+                       if A.key(baseline[pin].get("city")) != A.key(pincodes[pin]["city"]))
     old_cent = sum(1 for v in baseline.values() if v.get("latitude") is not None)
     return {
         "baseline_keys": len(baseline),
@@ -494,6 +515,7 @@ def compare_with_baseline(pincodes: dict, baseline: dict, table: A.DistrictTable
         "state_changes": dict(sorted(state_cls.items())),
         "state_change_pairs_top": dict(state_pairs.most_common(15)),
         "district_changes": dict(sorted(dist_cls.items())),
+        "city_changed": city_changed,
         "baseline_distinct_state_labels": len({v.get("state") for v in baseline.values()}),
         "baseline_centroids": old_cent,
     }
@@ -546,6 +568,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
     """Run the build and write every output file. Returns the build report."""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", retrieved or ""):
         raise SystemExit("--retrieved must be an ISO date, YYYY-MM-DD")
+    if snapshot and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", snapshot):
+        raise SystemExit("--snapshot must be an ISO date, YYYY-MM-DD")
     table = table or A.load_district_table()
     if table.problems:
         raise SystemExit("alias tables are inconsistent:\n  " + "\n  ".join(table.problems))
@@ -569,10 +593,11 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
         (out_dir / name).write_bytes(data)
 
     with_centroid = sum(1 for r in pincodes.values() if "latitude" in r)
-    attribution_text = attribution(retrieved[:4], snapshot or f"retrieved {retrieved}", source_url)
+    attribution_text = attribution(snapshot, retrieved)
     source = {
         "name": source_name,
         "publisher": "Department of Posts, Ministry of Communications, Government of India",
+        "official_url": OFFICIAL_URL,
         "url": source_url,
         "obtained_via": obtained_via or "direct download from the URL above",
         "retrieved": retrieved,
@@ -685,6 +710,7 @@ def print_report(report: dict, out=sys.stdout) -> None:
         p(f"  state on shared keys: {b['state_changes']}")
         p(f"  top state changes: {b['state_change_pairs_top']}")
         p(f"  district on shared keys: {b['district_changes']}")
+        p(f"  city differs on {b['city_changed']:,} shared keys (city is now the district name)")
     else:
         p("no baseline table compared")
     lg = report["lgd"]
@@ -717,9 +743,11 @@ def main(argv=None) -> int:
                     help="allow writing inside the repository (default target: bharataddress/data)")
     ap.add_argument("--retrieved", required=True, help="date the input was downloaded, YYYY-MM-DD")
     ap.add_argument("--source-name", default=OFFICIAL_NAME)
-    ap.add_argument("--source-url", default=OFFICIAL_URL)
+    ap.add_argument("--source-url", default=OFFICIAL_URL,
+                    help="where this copy was downloaded from (a mirror's URL, if a mirror)")
     ap.add_argument("--obtained-via", help="say so here if the file came through a mirror")
-    ap.add_argument("--snapshot", help="publication date of the snapshot, for the attribution line")
+    ap.add_argument("--snapshot", help="publication date of the snapshot, YYYY-MM-DD, if the "
+                                       "download page states one; used in the attribution line")
     ap.add_argument("--baseline", default=str(PACKAGE_DATA / "pincodes.json"),
                     help="shipped pincodes.json to diff against ('none' to skip)")
     ap.add_argument("--lgd-districts", help="optional LGD district list (CSV) to compare with")

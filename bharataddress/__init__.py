@@ -18,7 +18,9 @@ Pincode directory (lookup, iterate every record, coordinates):
 DIGIPIN encode / decode:
     >>> from bharataddress import digipin
     >>> digipin.encode(28.6129, 77.2295)
-    '39J-429-L4TK'
+    '39J429L4TK'
+    >>> digipin.format_display('39J429L4TK')
+    '39J 429L 4TK'
 """
 from . import phonetic
 from . import batch, digipin, enrichment, formatter, geocoder, pincode, similarity, validator

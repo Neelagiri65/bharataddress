@@ -251,6 +251,9 @@ def test_parse_geocode_flag_is_documented_or_absent():
 # --------------------------------------------------------------------------
 # v2.0.0: a DIGIPIN is ten continuous characters. Hyphens are not permitted.
 # For display only, spaces may be used in a 3-4-3 grouping.
+# Fixed: these were strict xfail (baselines: encode() emitted '4T3-96F-42L7'
+# and '39J-49L-L8T4'; validate('39J 49LL 8T4') was False; decode() of it raised
+# ValueError). They are now ordinary regression tests.
 
 # Official published vectors: (latitude, longitude, continuous code).
 DIGIPIN_VECTORS = [
@@ -260,33 +263,15 @@ DIGIPIN_VECTORS = [
 DAK_BHAWAN_3_4_3 = "39J 49LL 8T4"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="M5: encode() emits the hyphenated 3-3-4 form, not ten continuous characters. "
-    "Baseline: '4T3-96F-42L7' and '39J-49L-L8T4'.",
-)
 @pytest.mark.parametrize("lat,lng,expected", DIGIPIN_VECTORS)
 def test_digipin_encode_emits_ten_continuous_characters(lat, lng, expected):
     assert digipin.encode(lat, lng) == expected
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="M5: validate() rejects the 3-4-3 spaced display form. "
-    "Baseline: validate('39J 49LL 8T4') is False.",
-)
 def test_digipin_validate_accepts_3_4_3_spaced_form():
     assert digipin.validate(DAK_BHAWAN_3_4_3) is True
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=ValueError,
-    reason="M5: decode() rejects the 3-4-3 spaced display form. "
-    "Baseline: ValueError 'DIGIPIN must be 10 characters (got 12)'.",
-)
 def test_digipin_decode_accepts_3_4_3_spaced_form():
     assert digipin.decode(DAK_BHAWAN_3_4_3) == digipin.decode("39J49LL8T4")
 
@@ -348,7 +333,7 @@ def test_holds_geocode_true_with_a_centroid_makes_no_connection_attempt(connecti
 
 @pytest.mark.parametrize("lat,lng,expected", DIGIPIN_VECTORS)
 def test_holds_digipin_arithmetic_matches_official_vectors(lat, lng, expected):
-    """The grid arithmetic is right; only the output format is not."""
+    """The grid arithmetic matches, whatever separators the output carries."""
     assert digipin.encode(lat, lng).replace("-", "") == expected
 
 

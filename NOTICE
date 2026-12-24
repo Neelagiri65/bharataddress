@@ -19,8 +19,10 @@ implementation, https://github.com/INDIAPOST-gov/digipin
     Licensed under the Apache License, Version 2.0
 
 Changes: translated from JavaScript to Python; input validation and a
-validate() helper added. A copy of the upstream licence is in
-LICENSES/Apache-2.0-digipin.txt.
+validate() helper added. 2026-12-24: output follows the upstream v2.0.0
+format (ten continuous characters); canonical() and format_display() added;
+the spaced display form and the former hyphenated form are accepted on input.
+A copy of the upstream licence is in LICENSES/Apache-2.0-digipin.txt.
 
 Use of the DIGIPIN name does not imply endorsement by the Department of Posts.
 

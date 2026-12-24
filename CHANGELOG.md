@@ -2,6 +2,85 @@
 
 All notable changes to `bharataddress` are recorded here.
 
+## Unreleased (0.6.0 in preparation)
+
+Built on the unreleased 0.5.0 work below. The version number is not bumped.
+This section lists the extraction and contradiction work only.
+
+### Changed (behaviour a current user can notice)
+- **Six digits are a pincode only if they are a key of the embedded
+  directory.** A six-digit number that is not in the directory used to be
+  returned in `pincode`; it is now `None`, and the number is reported in a
+  `pincode_not_in_directory` issue. A real pincode missing from the bundled
+  directory is therefore no longer returned.
+- **Pincodes written in other forms are extracted**: two groups of three
+  (`122 001`), hyphenated (`122-001`), after `PIN` / `Pincode` / `Pin code` /
+  `Pin No.` with any separator, and glued to the word or state code before
+  them (`bangalore560001`, `UP201301`). In `cleaned` the pincode is written
+  as six contiguous digits.
+- **Some six-digit numbers are no longer candidates** even when they are
+  directory keys: digits after a dialling code, groups that form a telephone
+  number, an identifier (`AB560001`, `INV-2024-560001`, digits with a word
+  glued on both sides), and a number introduced as a flat, order, invoice or
+  amount.
+- **A labelled pincode wins** over an unlabelled one when an address holds
+  several; otherwise the last one wins, as before. The others are recorded in
+  a `multiple_pincodes` issue and the confidence drops by 0.10.
+- **A labelled phone number no longer swallows a pincode** written straight
+  after it (`Mob 9876543210 411001`).
+- **No pincode: `state` is now filled** from a state name, old name, spelling
+  or end-of-address code written in the text (as the current official name),
+  or failing that from a well-known city. It used to be `None`, with the state
+  name in `city`. A trailing `India` is dropped instead of becoming the city
+  or locality.
+- **With a pincode, a state name written in the address no longer lands in
+  `locality`.**
+- **A pincode that contradicts the stated state or city halves `confidence`**
+  and raises `pincode_state_mismatch` / `pincode_city_mismatch`. `state`,
+  `city` and `district` still hold the pincode's values: the caller must
+  check `issues`. The library does not decide which side is wrong.
+- **`is_deliverable` is stricter.** It is true exactly when the pincode is a
+  key in the embedded directory and a city and a state are present. A pincode
+  outside the directory used to count. It remains a completeness check and
+  says nothing about real-world delivery.
+- `validate()` reports the issues above, lowers the `state`, `city` and
+  `pincode` field scores on a contradiction, and compares the stated state
+  and city with the directory itself, so it now works on `parse()` output
+  (it used to compare the pincode's state with itself).
+
+### Added
+- `ParsedAddress.issues` (list of dicts with a stable `code`),
+  `ParsedAddress.stated_state` and `ParsedAddress.stated_city`. All three are
+  in `to_dict()`. Existing fields keep their names, types and order.
+- `validate()["issue_details"]`: the structured issues. `issues` stays a list
+  of sentences.
+- `bharataddress.states`: `canonical()`, `from_code()`, `same_state()`,
+  `city_state()`, `CANONICAL_NAMES`, `CITY_STATES`.
+- `preprocessor.find_pincode_candidates()`, `select_pincode()` and
+  `preprocess_detail()`. `preprocess()` and `extract_pincode()` keep their
+  signatures.
+- `parser.find_contradictions()`.
+
+### Tests
+- `tests/test_pincode_extraction.py` (table of written forms and
+  non-pincodes), `tests/test_state_gazetteer.py`,
+  `tests/test_contradictions.py`, a mutation suite generated from the
+  directory (`tests/test_contradiction_mutations.py`: 389 of 400 swapped
+  pincodes flagged, 0 of 400 originals flagged) and
+  `tests/test_readme_examples.py`, which runs the marked README examples.
+- The known-defect tests for C1, C4 and M6 pass and have lost their markers.
+
+### Known limits
+- A wrong pincode in the same state as the right one is not detected.
+- Andhra Pradesh / Telangana and Jammu and Kashmir / Ladakh are treated as
+  the same state when comparing, because the bundled directory still files
+  some pincodes under the earlier state.
+- With no pincode the state uses the official name (`Odisha`, `Puducherry`);
+  with a pincode it is the directory's string, which for a few territories is
+  an older spelling. Compare with `states.same_state`.
+- Digits written in an Indian script (Devanagari and others) are not read as
+  a pincode by default.
+
 ## Unreleased (0.5.0 in preparation)
 
 Built on the 0.4.1 code. The version number is not bumped yet, and this

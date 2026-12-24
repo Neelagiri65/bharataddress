@@ -126,13 +126,153 @@ where the coordinates come from, see "Licence and data attribution".
 | `sub_locality`    | `str \| None`   | Second locality match if present             |
 | `city`            | `str \| None`   | Pincode lookup; falls back to text guess     |
 | `district`        | `str \| None`   | Pincode lookup                               |
-| `state`           | `str \| None`   | Pincode lookup                               |
-| `pincode`         | `str \| None`   | `[1-8]\d{5}` regex                           |
-| `confidence`      | `float (0..1)`  | Weighted component-presence score            |
+| `state`           | `str \| None`   | Pincode lookup; with no pincode, the state written in the text or the state of a well-known city |
+| `pincode`         | `str \| None`   | Six digits that are a key of the embedded directory (see below) |
+| `stated_state`    | `str \| None`   | The state the text names, read independently of the pincode |
+| `stated_city`     | `str \| None`   | The well-known city the text names, as written |
+| `issues`          | `list[dict]`    | Things to check, each with a stable `code` (see below) |
+| `confidence`      | `float (0..1)`  | Weighted component-presence score, lowered by issues |
 | `cleaned`         | `str`           | Normalised input after preprocessing         |
 | `raw`             | `str`           | Original input                               |
 
-**Confidence weights:** pincode 0.40, city-matches-pincode 0.20, locality 0.20, building 0.10, landmark 0.10.
+**Confidence weights:** pincode 0.40, city-matches-pincode 0.20, locality 0.20, building 0.10, landmark 0.10. A pincode that contradicts the text halves the score; a second pincode in the address takes off 0.10.
+
+<!-- readme-examples:start -->
+### Pincode: written forms, and what is not a pincode
+
+Six digits are returned as the pincode **only if they are a key of the
+embedded directory**. They may be written contiguously, as two groups of
+three, hyphenated, after a `PIN` / `Pincode` / `Pin code` label, or glued to
+the word or state code before them:
+
+```python
+>>> from bharataddress import parse
+>>> for address in ["Sector 31, Gurgaon 122001", "Sector 31, Gurgaon 122 001",
+...                 "Sector 31, Gurgaon 122-001", "Sector 31, Gurgaon, PIN: 122001",
+...                 "Sector 31, Gurgaon122001", "Sector 62, Noida, UP201301"]:
+...     print(parse(address).pincode)
+122001
+122001
+122001
+122001
+122001
+201301
+```
+
+Digits inside a longer run, a telephone number written in groups, a number
+after a dialling code, and a number introduced as a flat, an order or an
+amount are not candidates. A six-digit number that is not in the directory is
+never returned; it is reported:
+
+```python
+>>> parse("Sector 31, Gurgaon, 1220019876").pincode is None
+True
+>>> parse("Flat 400001, Camp, Pune").pincode is None
+True
+>>> result = parse("12 Main Road, Somewhere, Pune 499999")
+>>> result.pincode is None
+True
+>>> result.issues
+[{'code': 'pincode_not_in_directory', 'values': ['499999']}]
+```
+
+This means a real pincode that the bundled directory does not hold is not
+returned either. Look for `pincode_not_in_directory` if that matters to you.
+
+With more than one directory-valid candidate, a labelled one wins, otherwise
+the last one in the address; the others are recorded and the choice is never
+silent:
+
+```python
+>>> result = parse("Regd office Nariman Point, Mumbai 400021, deliver to Whitefield, Bangalore 560066")
+>>> result.pincode
+'560066'
+>>> result.issues
+[{'code': 'multiple_pincodes', 'used': '560066', 'others': ['400021']}]
+```
+
+### No pincode: the state is read from the text
+
+A state name, an old name or spelling of one (`Orissa`, `Pondicherry`,
+`Uttaranchal`, `Tamilnadu`), or a two-letter code at the very end of the
+address is returned in `state` under its current official name, and never in
+`city`. With no state written, a well-known city gives it. A state name inside
+another name is not a state.
+
+```python
+>>> result = parse("14 Park Street, Kolkata, West Bengal")
+>>> (result.city, result.state)
+('Kolkata', 'West Bengal')
+>>> parse("Station Road, Cuttack, Orissa").state
+'Odisha'
+>>> parse("MG Road, Indore, MP").state
+'Madhya Pradesh'
+>>> parse("MG Road, Bangalore").state
+'Karnataka'
+>>> parse("12 Goa Colony, Sometown").state is None
+True
+>>> parse("Station Road, Bilaspur").state is None   # Bilaspur is in more than one state
+True
+```
+
+District is not recovered without a pincode. Delhi, Chandigarh and Puducherry
+named alone fill both `city` and `state`. The table of names and codes is
+`bharataddress.states` (`canonical`, `from_code`, `same_state`, `city_state`).
+When there is a pincode, `state` is the directory's string for that pincode,
+which for some territories is an older spelling than the official name used
+here; compare two state strings with `states.same_state`.
+
+### A pincode that contradicts the address
+
+The state and the city are read from the text independently of the pincode,
+and both readings are kept. `state`, `city` and `district` hold what the
+pincode says, exactly as in earlier releases. `stated_state` and `stated_city`
+hold what the text says. When they name different states an issue is raised
+and the confidence is halved:
+
+```python
+>>> result = parse("12 MG Road, Indiranagar, Bangalore, Karnataka 110001")
+>>> (result.city, result.state, result.pincode)
+('New Delhi', 'Delhi', '110001')
+>>> (result.stated_city, result.stated_state)
+('Bangalore', 'Karnataka')
+>>> result.confidence
+0.45
+>>> for issue in result.issues:
+...     print(issue)
+{'code': 'pincode_state_mismatch', 'pincode': '110001', 'stated': 'Karnataka', 'from_pincode': 'Delhi'}
+{'code': 'pincode_city_mismatch', 'pincode': '110001', 'stated': 'Bangalore', 'stated_city_state': 'Karnataka', 'from_pincode': 'New Delhi', 'pincode_state': 'Delhi'}
+```
+
+**You must check `issues`.** The library does not know whether the pincode or
+the text is wrong, and it does not choose: `state` keeps the pincode's value
+only so that code written for earlier releases reads the same field as
+before. On a mismatch, treat `state`, `city` and `district` as unconfirmed.
+
+What is and is not flagged:
+
+- Only a difference of **state** is flagged. Pune written with a Mumbai
+  pincode raises nothing.
+- Old names, spellings and codes are not differences, and neither are Andhra
+  Pradesh / Telangana or Jammu and Kashmir / Ladakh, because addresses and the
+  bundled directory still use the earlier state.
+- A city counts only if the library knows its state; a name used in several
+  states (`Bilaspur`, `Aurangabad`) is never evidence. A city is not flagged
+  when the address also writes a state that agrees with the pincode.
+- A wrong pincode in the same state as the right one is not detected.
+
+Issue codes: `pincode_state_mismatch`, `pincode_city_mismatch`,
+`multiple_pincodes`, `pincode_not_in_directory`. The codes and the keys shown
+above are stable.
+
+Measured on addresses generated from the directory (fixed seed, eight
+templates, each pincode swapped for one from another state): the mismatch is
+raised on 389 of 400 swapped addresses and on 0 of the 400 originals. Ten of
+the eleven misses write no state and name a city the library does not know
+the state of; the other is an Andhra Pradesh / Telangana swap. Reproduce with
+`PYTHONPATH=. python3 tests/test_contradiction_mutations.py`. This measures the
+mechanism on synthetic addresses; it is not an accuracy figure for real ones.
+<!-- readme-examples:end -->
 
 ---
 
@@ -147,8 +287,15 @@ Layer 1 — Preprocess           NFKC unicode → expand abbreviations
                                → tidy whitespace
     │
     ▼
-Layer 2 — Extract pincode      regex [1-8]\d{5} → embedded lookup
+Layer 2 — Extract pincode      six-digit candidates (contiguous, spaced,
+                               hyphenated, labelled, glued) → kept only if
+                               in the embedded directory
                                → district / state / city
+    │
+    ▼
+Layer 2b — Read the text       state and well-known city named in the
+                               address → compared with the pincode's state
+                               → issue on a contradiction
     │
     ▼
 Layer 3 — Segment & classify   walk comma-separated parts; rules for
@@ -226,8 +373,28 @@ True
 >>> validate(p)
 ```
 
-`is_deliverable` is the minimum-fields check (pincode + city +
-state).
+<!-- readme-examples:start -->
+`is_deliverable` is a completeness check on the parsed result. It is true
+exactly when the pincode is a key in the embedded directory and a city and a
+state are present. It does not say that anyone can deliver to the address,
+and it does not look at contradictions.
+
+`validate` returns per-field scores, `issues` (sentences) and `issue_details`
+(the structured issues, as on `ParsedAddress.issues`):
+
+```python
+>>> from bharataddress import parse, validate, is_deliverable
+>>> report = validate(parse("12 MG Road, Bangalore, Karnataka 110001"))
+>>> report["issues"][0]
+"pincode_state_mismatch: the address says 'Karnataka', pincode 110001 is in 'Delhi'"
+>>> report["issue_details"][0]["code"]
+'pincode_state_mismatch'
+>>> report["fields"]["state"]
+0.4
+>>> is_deliverable(parse("12 Main Road, Somewhere, Pune 499999"))
+False
+```
+<!-- readme-examples:end -->
 
 ### `phonetic` (v0.3) — Indian-name canonicalisation + fuzzy match
 

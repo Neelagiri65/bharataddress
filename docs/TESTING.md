@@ -10,7 +10,7 @@ need the optional `indic` extra. CI (`.github/workflows/ci.yml`) runs the same
 command on Python 3.10 to 3.14 with no extras, and again with the `fuzzy` and
 `indic` extras installed.
 
-There are three kinds of test. Knowing which kind a test is tells you what to
+There are five kinds of test. Knowing which kind a test is tells you what to
 do when it changes colour.
 
 ## 1. Regression tests
@@ -75,6 +75,43 @@ after the directory is rebuilt.
 - When the data file changes, update the expected values in the same commit
   and compare each with its target. A number that moves away from its target
   needs an explanation.
+
+The defects of the December 2026 review that concern pincode extraction, the
+silent override of a stated state, the state on the no-pincode path and
+`is_deliverable` (C1, C4, M6) were fixed in 0.6.0. Their tests are still in
+`tests/test_known_defects.py`, without markers, and each has a full table
+elsewhere: `tests/test_pincode_extraction.py`, `tests/test_state_gazetteer.py`,
+`tests/test_contradictions.py`, `tests/test_validator.py`.
+
+## 4. Mutation suite
+
+`tests/test_contradiction_mutations.py`. It generates 400 addresses from the
+embedded directory with a fixed seed, in eight templates, swaps each pincode
+for one from another state, and checks two rates: the mismatch issue fires on
+at least 90% of the swapped addresses, and on at most 1% of the originals.
+
+```
+PYTHONPATH=. python3 tests/test_contradiction_mutations.py
+```
+
+prints the measured rates, the rate per template, every miss by class and
+every false flag.
+
+- The thresholds are floors, not the measured values. When the rates move,
+  run the report and record the new numbers in the README and the changelog.
+- A false flag on an original means the text and the directory disagree about
+  a consistent address. Find the cause (a renamed state the gazetteer does
+  not know, a wrong directory record) and list it. Do not weaken the check to
+  make it go away.
+- The addresses are built from the directory, so the suite changes when the
+  directory is rebuilt. That is expected.
+
+## 5. README examples
+
+`tests/test_readme_examples.py` runs, as doctests, the README blocks between
+`<!-- readme-examples:start -->` and `<!-- readme-examples:end -->`. An
+example that no longer reproduces exactly fails the suite. Put new behaviour
+examples inside the markers.
 
 ## Held-out evaluation
 

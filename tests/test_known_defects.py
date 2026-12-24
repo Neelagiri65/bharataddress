@@ -195,6 +195,7 @@ def connection_attempts(monkeypatch: pytest.MonkeyPatch, tmp_path):
         return _blocked
 
     monkeypatch.setattr(_geocode_cache, "default_path", lambda: tmp_path / "geocode.sqlite")
+    monkeypatch.setattr(geocoder, "_NOMINATIM_URL", "https://geocoder.invalid/search")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     monkeypatch.setattr(socket, "socket", blocked("socket"))
     monkeypatch.setattr(socket, "create_connection", blocked("create_connection"))
@@ -202,44 +203,35 @@ def connection_attempts(monkeypatch: pytest.MonkeyPatch, tmp_path):
     return attempts
 
 
-# No pincode, so there is no centroid and the online fallback is taken.
+# Fixed: the three tests below were strict xfail. Baselines: parse(geocode=True)
+# made 1 connection attempt (to the Nominatim host) for an address with no
+# centroid while the parser module said 'No network'; the geocoder module
+# docstring said 'No network calls. No external services.' while containing an
+# online lookup; parse.__doc__ did not mention its geocode flag. parse() is now
+# offline under every argument (tests/test_no_network.py) and the online lookup
+# is geocoder.geocode_online() only. They are ordinary regression tests.
+
+# No pincode, so there is no centroid. Until 0.5.0 the online fallback was taken.
 NO_CENTROID_ADDRESS = "14 Lake View Road, Some Unknown Place"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="M1: the parser module says 'No network' but parse(geocode=True) tries to connect. "
-    "Baseline: 1 connection attempt (to the Nominatim host) for an address with no centroid. "
-    "Fix either the behaviour or the documented guarantee.",
-)
 def test_parse_geocode_true_matches_the_no_network_claim(connection_attempts):
     claims_no_network = "No network" in (parser_module.__doc__ or "")
-    parse(NO_CENTROID_ADDRESS, geocode=True)
+    with pytest.warns(DeprecationWarning):
+        parse(NO_CENTROID_ADDRESS, geocode=True)
+    assert claims_no_network
+    assert connection_attempts == []
     assert not (claims_no_network and connection_attempts), (
         f"parser module docstring says 'No network'; attempts made: {connection_attempts}"
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="M1: geocoder module docstring says 'No network calls. No external services.' "
-    "while the module contains an online lookup. Baseline: both are true.",
-)
 def test_geocoder_docstring_matches_its_online_lookup():
     claims_no_network = "No network calls" in (geocoder.__doc__ or "")
     has_online_lookup = hasattr(geocoder, "_nominatim_lookup")
     assert not (claims_no_network and has_online_lookup)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="M1: parse() takes a geocode flag that can send address text to a third party, "
-    "and its docstring does not mention the flag. Baseline: flag present, 'geocode' absent "
-    "from parse.__doc__. Fix by documenting the flag or by removing it from parse().",
-)
 def test_parse_geocode_flag_is_documented_or_absent():
     has_flag = "geocode" in inspect.signature(parse).parameters
     documented = "geocode" in (parse.__doc__ or "")
@@ -326,7 +318,8 @@ def test_holds_default_parse_makes_no_connection_attempt(connection_attempts):
 
 
 def test_holds_geocode_true_with_a_centroid_makes_no_connection_attempt(connection_attempts):
-    result = parse("MG Road, Bangalore 560001", geocode=True)
+    with pytest.warns(DeprecationWarning):
+        result = parse("MG Road, Bangalore 560001", geocode=True)
     assert result.latitude is not None
     assert connection_attempts == []
 

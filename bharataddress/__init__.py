@@ -27,7 +27,7 @@ from . import batch, digipin, enrichment, formatter, geocoder, pincode, similari
 from .batch import parse_batch, parse_csv, parse_dataframe
 from .enrichment import extract_state_from_gstin
 from .formatter import format
-from .geocoder import geocode, reverse_geocode
+from .geocoder import geocode, geocode_online, reverse_geocode
 from .parser import ParsedAddress, parse
 from .similarity import similarity as address_similarity
 from .validator import is_deliverable, validate
@@ -44,6 +44,7 @@ __all__ = [
     "is_deliverable",
     "geocoder",
     "geocode",
+    "geocode_online",
     "reverse_geocode",
     "similarity",
     "address_similarity",

@@ -3,9 +3,16 @@
 Lazy: the cache file is not created until ``put`` is called for the first
 time. Honours ``XDG_CACHE_HOME``; defaults to ``~/.cache/bharataddress/``.
 
-Negative results (lookup returned no coordinates) are cached for
-``_NEGATIVE_TTL_SECONDS`` so we don't hammer Nominatim for queries that
-will never resolve.
+Used only by ``geocoder.geocode_online()``. The query text (address
+fragments) is stored in plain text.
+
+A definitive "no result" answer from the service is cached for
+``_NEGATIVE_TTL_SECONDS`` so that queries that will never resolve are not
+sent again. Such a row carries ``NO_RESULT_SOURCE``. A failed lookup (no
+connection, timeout, HTTP error) is not an answer and is never written here.
+Versions up to 0.4.1 did write failures, as rows without coordinates under
+the source ``nominatim``; those rows cannot be told apart from real "no
+result" answers, so ``get`` treats every one of them as a miss.
 
 Single-writer / single-process. Not safe for concurrent writers.
 """
@@ -17,6 +24,7 @@ import time
 from pathlib import Path
 
 _NEGATIVE_TTL_SECONDS = 30 * 24 * 60 * 60  # 30 days
+NO_RESULT_SOURCE = "nominatim:no-result"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS geocode (
@@ -43,7 +51,10 @@ def _connect(path: Path) -> sqlite3.Connection:
 
 def get(query: str, *, path: Path | None = None) -> tuple[float, float] | None | str:
     """Return ``(lat, lng)`` if cached positive, ``"miss"`` if not cached or
-    expired, ``None`` if cached negative and still valid.
+    expired, ``None`` if a definitive "no result" is cached and still valid.
+
+    A row without coordinates counts as "no result" only if it carries
+    ``NO_RESULT_SOURCE``; any other such row is a miss.
     """
     p = path or default_path()
     if not p.exists():
@@ -51,14 +62,16 @@ def get(query: str, *, path: Path | None = None) -> tuple[float, float] | None |
     conn = _connect(p)
     try:
         row = conn.execute(
-            "SELECT lat, lng, ts FROM geocode WHERE query = ?", (query,)
+            "SELECT lat, lng, ts, source FROM geocode WHERE query = ?", (query,)
         ).fetchone()
     finally:
         conn.close()
     if row is None:
         return "miss"
-    lat, lng, ts = row
+    lat, lng, ts, source = row
     if lat is None or lng is None:
+        if source != NO_RESULT_SOURCE:
+            return "miss"
         if int(time.time()) - int(ts) > _NEGATIVE_TTL_SECONDS:
             return "miss"
         return None

@@ -35,6 +35,20 @@ def _first_without_coordinates() -> str | None:
 # ---------------------------------------------------------------- iter_records
 
 
+def _assert_shares_no_container(copied, original) -> None:
+    """No dict or list anywhere inside ``copied`` is the object in ``original``.
+
+    Written against the shape of the record, whatever it is, so it keeps
+    holding if records gain nested lists or dicts.
+    """
+    assert copied == original
+    if isinstance(original, (dict, list)):
+        assert copied is not original
+        children = original.items() if isinstance(original, dict) else enumerate(original)
+        for key, value in children:
+            _assert_shares_no_container(copied[key], value)
+
+
 def test_iter_records_yields_every_record_once():
     pairs = list(pincode.iter_records())
     assert len(pairs) == pincode.size() == len(pincode._table())
@@ -60,8 +74,7 @@ def test_iter_records_is_lazy():
 def test_records_from_iter_records_cannot_mutate_the_table():
     snapshot = copy.deepcopy(pincode._table())
     for pin, record in pincode.iter_records():
-        assert record is not pincode._table()[pin]
-        assert record["offices"] is not pincode._table()[pin]["offices"]
+        _assert_shares_no_container(record, pincode._table()[pin])
         record["state"] = "changed"
         record["offices"].append("changed")
         record["offices"][:] = []

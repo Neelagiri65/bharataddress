@@ -12,6 +12,7 @@ should use :func:`iter_records`.
 """
 from __future__ import annotations
 
+import copy
 import json
 from functools import lru_cache
 from importlib.resources import files
@@ -65,7 +66,7 @@ def known_localities(pincode: str | None) -> list[str]:
 def iter_records() -> Iterator[tuple[str, PincodeRecord]]:
     """Yield ``(pincode, record)`` for every pincode in the embedded directory.
 
-    Each record is a fresh copy (its ``offices`` list included), so changing
+    Each record is a deep copy (nested lists included), so changing
     one does not change the table that :func:`lookup` and ``parse()`` read.
     Order is the order of the data file.
 
@@ -75,7 +76,7 @@ def iter_records() -> Iterator[tuple[str, PincodeRecord]]:
         ...     by_state.setdefault(record["state"], []).append(pin)
     """
     for pin, record in _table().items():
-        yield pin, _copy_record(record)
+        yield pin, copy.deepcopy(record)
 
 
 def coordinates(pincode: str | None) -> tuple[float, float] | None:
@@ -96,14 +97,6 @@ def coordinates(pincode: str | None) -> tuple[float, float] | None:
     if latitude is None or longitude is None:
         return None
     return float(latitude), float(longitude)
-
-
-def _copy_record(record: PincodeRecord) -> PincodeRecord:
-    copied = {
-        key: list(value) if isinstance(value, list) else value
-        for key, value in record.items()
-    }
-    return copied  # type: ignore[return-value]
 
 
 def is_valid(pincode: str | None) -> bool:

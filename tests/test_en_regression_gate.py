@@ -31,7 +31,8 @@ GOLD_PATH = _FROZEN if _FROZEN.exists() else _CURRENT
 # them), so a score on those fields measures agreement of the table with
 # itself. Gating on it is circular: it would hold a corrected directory to the
 # old table's values. These three fields are judged by the directory build
-# gates and the canonical held-out track instead (see docs/TESTING.md). Their
+# gates and the canonical held-out track instead (tests/test_directory_baseline.py
+# and scripts/heldout/README.md). Their
 # figures stay in tests/data/v03_baseline.json for the record; the gate no
 # longer reads them. The other six fields are still gated.
 RETIRED_ADMIN_FIELDS = frozenset({"state", "district", "city"})

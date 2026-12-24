@@ -110,9 +110,8 @@ pincode.coordinates("000000")   # None
 
 Use these instead of the private `pincode._table()` or reading
 `bharataddress/data/pincodes.json` from disk. Both of those still work. Not
-every pincode has coordinates: `coordinates()` returns `None` for those. The
-coordinates are derived from OpenStreetMap data (see "Licence and data
-attribution").
+every pincode has coordinates: `coordinates()` returns `None` for those. For
+where the coordinates come from, see "Licence and data attribution".
 
 ---
 

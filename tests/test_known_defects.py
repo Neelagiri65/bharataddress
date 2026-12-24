@@ -132,8 +132,9 @@ def test_is_deliverable_false_when_pincode_not_in_directory(address, number):
     # also recovers the state from the city name, which exposes the defect
     # directly. Supplying the state makes the test measure the same thing on
     # both lines: is_deliverable never consults the directory.
+    # That parse() returns this pincode and a city is a plain precondition test
+    # (test_precondition_undirectoried_inputs_have_pincode_and_city).
     parsed = dataclasses.replace(parse(address), state="Maharashtra")
-    assert parsed.pincode == number and parsed.city
     assert is_deliverable(parsed) is False
 
 
@@ -308,6 +309,13 @@ def test_precondition_contradiction_inputs_really_contradict(address, stated, fr
 def test_precondition_numbers_are_not_directory_keys(address, number):
     assert number in address
     assert pincode.lookup(number) is None
+
+
+@pytest.mark.parametrize("address,number", NOT_IN_DIRECTORY)
+def test_precondition_undirectoried_inputs_have_pincode_and_city(address, number):
+    parsed = parse(address)
+    assert parsed.pincode == number
+    assert parsed.city
 
 
 def test_holds_no_state_without_a_directory_record():

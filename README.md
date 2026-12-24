@@ -179,9 +179,8 @@ True
 This means a real pincode that the bundled directory does not hold is not
 returned either. Look for `pincode_not_in_directory` if that matters to you.
 
-With more than one directory-valid candidate, a labelled one wins, otherwise
-the last one in the address; the others are recorded and the choice is never
-silent:
+With more than one directory-valid candidate, the last one in the address is
+used; the others are recorded and the choice is never silent:
 
 ```python
 >>> result = parse("Regd office Nariman Point, Mumbai 400021, deliver to Whitefield, Bangalore 560066")
@@ -259,6 +258,11 @@ What is and is not flagged:
 - A city counts only if the library knows its state; a name used in several
   states (`Bilaspur`, `Aurangabad`) is never evidence. A city is not flagged
   when the address also writes a state that agrees with the pincode.
+- Delhi, Chandigarh and Puducherry are also used as the name of the area
+  around them. `Gurgaon, Delhi` with a Haryana pincode raises nothing,
+  because the address names a city that agrees with the pincode. With no such
+  city (`Sector 5, Panchkula, Chandigarh` and a Haryana pincode) the state
+  issue is raised, although a person would call that address consistent.
 - A wrong pincode in the same state as the right one is not detected.
 
 Issue codes: `pincode_state_mismatch`, `pincode_city_mismatch`,

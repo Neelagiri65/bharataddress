@@ -290,10 +290,18 @@ def _read_stated_city(tagged: list[dict[str, str]]) -> str | None:
     not read. Nothing is removed from the segments.
     """
     eligible = [t for t in tagged if t["kind"] != "landmark"]
+    territory: str | None = None
     for t in reversed(eligible):
         # Any kind but a building: "Puri" is a city and also a locality suffix.
         if t["kind"] != "building" and _states.city_state(t["text"]):
+            # "Noida, Delhi": the more specific city is Noida. A territory name
+            # is the city only when no other city is named.
+            if _states.canonical(t["text"]) in _states.CITY_STATES:
+                territory = territory or t["text"]
+                continue
             return t["text"]
+    if territory:
+        return territory
     if eligible and eligible[-1]["kind"] != "building_name":
         words = eligible[-1]["text"].split()
         for n in (2, 1):
@@ -320,6 +328,11 @@ def find_contradictions(
       directory's city), ``pincode_state``. Not raised when the address also
       names a state and that state agrees with the pincode.
 
+    One exemption: Delhi, Chandigarh and Puducherry are also used as the name
+    of the area around them ("Gurgaon, Delhi"). When the stated state is one
+    of the three and the address names a city that agrees with the pincode, no
+    state issue is raised.
+
     States are compared with ``states.same_state``: old names, spellings and
     the successor pairs are not differences. Two cities in one state are not
     compared. A pincode that is not in the directory raises nothing here.
@@ -331,8 +344,17 @@ def find_contradictions(
     if _states.canonical(pin_state) is None:
         return []  # the directory names no usable state for this pincode
     issues: list[dict[str, Any]] = []
+    city_state = _states.city_state(stated_city)
     state_agrees = bool(stated_state) and _states.same_state(stated_state, pin_state)
-    if stated_state and not state_agrees:
+    # "Gurgaon, Delhi" with a Haryana pincode: Delhi, Chandigarh and Puducherry
+    # are also used as the name of the area around them. When the address
+    # names a city that agrees with the pincode, the territory is such a label.
+    area_label = (
+        stated_state in _states.CITY_STATES
+        and bool(city_state)
+        and _states.same_state(city_state, pin_state)
+    )
+    if stated_state and not state_agrees and not area_label:
         issues.append(
             {
                 "code": "pincode_state_mismatch",
@@ -341,8 +363,15 @@ def find_contradictions(
                 "from_pincode": pin_state,
             }
         )
-    city_state = _states.city_state(stated_city)
-    if city_state and not state_agrees and not _states.same_state(city_state, pin_state):
+    # One word, one issue: "Chandigarh" read as both the state and the city
+    # raises the state issue only.
+    same_word = bool(issues) and _states.canonical(stated_city) == stated_state
+    if (
+        city_state
+        and not state_agrees
+        and not same_word
+        and not _states.same_state(city_state, pin_state)
+    ):
         issues.append(
             {
                 "code": "pincode_city_mismatch",

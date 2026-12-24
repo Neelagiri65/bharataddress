@@ -152,6 +152,57 @@ def test_city_name_inside_another_name_is_not_read():
         assert result.stated_city is None, address
 
 
+# --- Delhi, Chandigarh and Puducherry used as the name of a wider area -------
+#
+# "Gurgaon, Delhi" and "Noida, Delhi" are common ways of writing an address in
+# the area around Delhi. Chosen behaviour:
+#
+# * If the address also names a well-known city that agrees with the pincode
+#   ("Gurgaon" with a Haryana pincode), the territory name is read as a label
+#   for the wider area and nothing is raised.
+# * If no such city is named, the territory name is all the text offers, and
+#   a state mismatch is raised. This is a known class of flag that a person
+#   would call false ("Sector 5, Panchkula, Chandigarh" with a Haryana
+#   pincode: Panchkula is not a city the library knows the state of).
+
+
+@pytest.mark.parametrize(
+    "address,city",
+    [
+        ("DLF Phase 2, Gurgaon, Delhi 122001", "Gurgaon"),
+        ("Sector 62, Noida, Delhi 201301", "Noida"),
+        ("Sector 62, Noida, NCT of Delhi 201301", "Noida"),
+    ],
+)
+def test_territory_name_beside_a_city_that_agrees_with_the_pincode_raises_nothing(address, city):
+    result = parse(address)
+    assert result.issues == []
+    assert (result.stated_state, result.stated_city) == ("Delhi", city)
+
+
+def test_territory_name_with_no_corroborating_city_is_flagged_once():
+    result = parse("Sector 5, Sometown, Chandigarh 134109")  # a Haryana pincode
+    assert codes(result) == ["pincode_state_mismatch"]
+    assert result.stated_state == "Chandigarh"
+
+
+def test_territory_name_and_a_city_that_both_contradict_the_pincode_are_flagged():
+    result = parse("MG Road, Bangalore, Delhi 600001")  # a Tamil Nadu pincode
+    assert codes(result) == ["pincode_state_mismatch", "pincode_city_mismatch"]
+    assert (result.stated_state, result.stated_city) == ("Delhi", "Bangalore")
+
+
+def test_an_ordinary_state_is_flagged_even_when_the_city_agrees_with_the_pincode():
+    # The exemption is only for the three territory names that double as a
+    # city. "Kerala" is not a label for the area around Bangalore.
+    result = parse("MG Road, Bangalore, Kerala 560001")
+    assert codes(result) == ["pincode_state_mismatch"]
+
+
+def test_capital_city_of_a_territory_with_a_pincode_elsewhere_is_a_city_mismatch():
+    assert codes(parse("Sector 62, Sometown, New Delhi 201301")) == ["pincode_city_mismatch"]
+
+
 # --- no contradiction --------------------------------------------------------
 
 CONSISTENT = [

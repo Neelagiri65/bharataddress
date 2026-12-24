@@ -23,9 +23,10 @@ This section lists the extraction and contradiction work only.
   number, an identifier (`AB560001`, `INV-2024-560001`, digits with a word
   glued on both sides), and a number introduced as a flat, order, invoice or
   amount.
-- **A labelled pincode wins** over an unlabelled one when an address holds
-  several; otherwise the last one wins, as before. The others are recorded in
-  a `multiple_pincodes` issue and the confidence drops by 0.10.
+- **Several pincodes in one address are reported.** The last one is used, as
+  before; the others are recorded in a `multiple_pincodes` issue and the
+  confidence drops by 0.10. Because spaced, hyphenated, labelled and glued
+  forms now count, "the last one" can be a different number than before.
 - **A labelled phone number no longer swallows a pincode** written straight
   after it (`Mob 9876543210 411001`).
 - **No pincode: `state` is now filled** from a state name, old name, spelling
@@ -72,6 +73,10 @@ This section lists the extraction and contradiction work only.
 
 ### Known limits
 - A wrong pincode in the same state as the right one is not detected.
+- `Delhi`, `Chandigarh` or `Puducherry` written for a place just outside the
+  territory raises a state issue unless the address also names a city that
+  agrees with the pincode (`Gurgaon, Delhi` raises nothing; `Panchkula,
+  Chandigarh` with a Haryana pincode is flagged).
 - Andhra Pradesh / Telangana and Jammu and Kashmir / Ladakh are treated as
   the same state when comparing, because the bundled directory still files
   some pincodes under the earlier state.

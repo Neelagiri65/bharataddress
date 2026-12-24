@@ -116,7 +116,15 @@ def test_head_office_branch(built):
     assert built["pincodes"]["461903"]["district"] == "Narmadapuram"
 
 
+def test_head_office_branch_when_other_offices_carry_its_name(built):
+    assert city(built, "800902") == ("Sampleganj", "head_office", None)
+    # The offices that carry the name are not themselves renamed.
+    assert city(built, "800903") == ("Patna", "district", None)
+
+
 def test_head_office_is_not_used_when_it_is_ambiguous(built):
+    # One other office carries the name: below the threshold.
+    assert city(built, "302902") == ("Jaipur", "district", None)
     # The division is named after another place: the head office is a neighbourhood.
     assert city(built, "534903") == ("West Godavari", "district", None)
     # Two head offices in one pincode.
@@ -137,7 +145,7 @@ def test_every_record_has_a_known_source_and_the_report_counts_them(built):
     assert {r["city_source"] for r in p.values()} == set(C.SOURCES)
     counts = built["report"]["city"]["sources"]
     assert sum(counts.values()) == len(p)
-    assert counts["head_office"] == 3
+    assert counts["head_office"] == 4
     assert built["report"]["city"]["distinct_cities"] == len({(r["state"], r["city"]) for r in p.values()})
     assert all("city_aliases" not in r or r["city_aliases"] for r in p.values())
 

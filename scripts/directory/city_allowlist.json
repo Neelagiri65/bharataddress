@@ -2,7 +2,7 @@
  "note": "City values that gate 11 would reject and that a reviewer accepted, keyed by 'State / City', each with the reason. An entry counts only for records whose city_source is 'district' and only for the state named. Bare compass or administrative words (North, South East, Urban) cannot be allow-listed into sense: give the district an entry in metro_cities.json instead. Evidence below is from the public mirror of the directory, not the official file.",
  "cities": {
   "Karnataka / Bengaluru Rural": {
-   "reason": "A district of its own outside the city (Devanahalli, Doddaballapura, Hosakote, Nelamangala). The directory names no single town for its pincodes, and in the mirror none of them holds a head office, so the district name is the fallback and city_source says 'district'. The two pincodes of this district with prefix 560 are mapped to Bengaluru in metro_cities.json.",
+   "reason": "A district of its own outside the city (Devanahalli, Doddaballapura, Hosakote, Nelamangala). The directory names no single town for its pincodes (no head office in the mirror names one), so the district name is the fallback and city_source says 'district'. The two pincodes of this district with prefix 560 are mapped to Bengaluru in metro_cities.json.",
    "reviewed": "2026-12-24"
   },
   "Uttar Pradesh / Kanpur Dehat": {

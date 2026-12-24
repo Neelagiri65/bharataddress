@@ -159,6 +159,14 @@ def city_rows() -> list[list[str]]:
     # A head office printed in capitals, with a qualifier in the division name.
     rows.append(row("141902", "FIXTUREKOT HO", "PUNJAB", "LUDHIANA", 30.70, 76.20,
                     kind="HO", division="Fixturekot City Division"))
+    # A head office whose division is named after the district, but whose name
+    # two other offices of the district carry: a town all the same.
+    rows.append(row("800902", "Sampleganj H.O", "BIHAR", "PATNA", 25.40, 85.30, kind="HO"))
+    rows.append(row("800903", "Sampleganj Bazaar S.O", "BIHAR", "PATNA", 25.41, 85.31, kind="PO"))
+    rows.append(row("800903", "East Sampleganj B.O", "BIHAR", "PATNA", 25.42, 85.32))
+    # Only one other office carries the name: not enough.
+    rows.append(row("302902", "Lonetown H.O", "RAJASTHAN", "JAIPUR", 26.80, 75.70, kind="HO"))
+    rows.append(row("302903", "Lonetown Chowk S.O", "RAJASTHAN", "JAIPUR", 26.81, 75.71, kind="PO"))
     # A rural pincode with branch offices only: no town can be named.
     rows.append(row("534905", "Canal Hamlet B.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.80, 81.30))
     rows.append(row("534905", "Palm Grove B.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.81, 81.31))

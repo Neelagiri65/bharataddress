@@ -23,7 +23,8 @@ Rules (see docs/DIRECTORY_BUILD.md):
   * districts resolve through the closed reference list and the alias and
     rename overlay in this directory, always keyed by (state, district);
   * `city` comes from the metro map, else from the pincode's head office when
-    its postal division is named after it, else it is the district name;
+    its postal division or two other offices of the district carry its name,
+    else it is the district name;
     `city_source` says which (scripts/directory/cities.py);
   * centroids are the per-pincode median of the directory's own office
     coordinates, after rejecting points outside India, outside the pincode's
@@ -395,6 +396,12 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
     dropped = []
     centroids: dict[str, tuple] = {}
     undecided: dict[str, list] = {}
+    # Office names per district, for the head-office step of the city rule.
+    district_offices: dict[tuple[str, str], set] = collections.defaultdict(set)
+    for pin, e in pins.items():
+        w = winners[pin]
+        if w is not None:
+            district_offices[(w["state"], w["district"])].update(A.norm(o) for o in e["offices"])
     for pin in sorted(pins):
         e, w = pins[pin], winners[pin]
         if w is None:
@@ -402,7 +409,8 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
             continue
         offices = sorted(e["offices"])
         city, city_source, city_aliases = C.choose_city(
-            pin, w["state"], w["district"], e["head_offices"], metro, table, old_names)
+            pin, w["state"], w["district"], e["head_offices"], metro, table, old_names,
+            district_offices[(w["state"], w["district"])])
         rec = {"pincode": pin, "district": w["district"], "city": city,
                "city_source": city_source}
         if city_aliases:
@@ -673,7 +681,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
                          "vote over delivery offices; state and district names normalised "
                          "through scripts/directory/aliases.py and the JSON tables beside it; "
                          "city taken from scripts/directory/metro_cities.json, else from the "
-                         "pincode's head office when its postal division carries its name, "
+                         "pincode's head office when its postal division or two other offices of the "
+                         "district carry its name, "
                          "else set to the district name (city_source says which); "
                          "coordinates are the per-pincode median of office coordinates.",
     }

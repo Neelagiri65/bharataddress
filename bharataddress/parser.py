@@ -23,7 +23,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from . import pincode as _pincode
-from .preprocessor import PINCODE_RE, preprocess
+from .preprocessor import PINCODE_RE, preprocess_detail
 
 LANDMARK_PREFIX_RE = re.compile(
     r"^(?:near|opposite|opp|behind|beside|next to|in front of|adjacent to|adj|adjoining)\b[\s,.-]*",
@@ -137,6 +137,9 @@ class ParsedAddress:
     longitude: float | None = None
     confidence: float = 0.0
     components_found: list[str] = field(default_factory=list)
+    # Things the caller should check, each a dict with a stable "code" key.
+    # Empty for an address that raised nothing. See README, "Issues".
+    issues: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -266,6 +269,19 @@ def _confidence(found: list[str], city_matches_pincode: bool) -> float:
     return round(min(score, 1.0), 3)
 
 
+# How much each issue takes off the confidence. A second pincode means the one
+# used may be the wrong one of the two.
+_ISSUE_PENALTY = {
+    "multiple_pincodes": 0.1,
+}
+
+
+def _lower_for_issues(confidence: float, issues: list[dict[str, Any]]) -> float:
+    for issue in issues:
+        confidence -= _ISSUE_PENALTY.get(issue["code"], 0.0)
+    return round(max(confidence, 0.0), 3)
+
+
 def parse(
     raw: str,
     *,
@@ -290,8 +306,9 @@ def parse(
     else:
         raw_for_parse = raw
 
-    cleaned, pin = preprocess(raw_for_parse)
+    cleaned, pin, pincode_issues = preprocess_detail(raw_for_parse)
     out = ParsedAddress(raw=raw, cleaned=cleaned, pincode=pin)
+    out.issues.extend(pincode_issues)
     found: list[str] = []
 
     # Pincode → district/state/city from shipped directory.
@@ -511,5 +528,6 @@ def parse(
 
     city_matches = bool(rec and out.city and rec["city"] and out.city.lower() == rec["city"].lower())
     out.confidence = _confidence(found, city_matches_pincode=city_matches or bool(rec))
+    out.confidence = _lower_for_issues(out.confidence, out.issues)
     out.components_found = sorted(set(found))
     return out

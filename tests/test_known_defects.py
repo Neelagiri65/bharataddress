@@ -86,12 +86,8 @@ def test_contradicting_pincode_is_not_applied_at_full_confidence(address, stated
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="C4: spaced, hyphenated and glued pincodes are not extracted. "
-    "Baseline: pincode is None for all three forms.",
-)
+# Fixed in 0.6.0; kept as a regression test. The full table is in
+# tests/test_pincode_extraction.py.
 @pytest.mark.parametrize(
     "address,expected",
     [
@@ -125,16 +121,14 @@ NOT_IN_DIRECTORY = [
 )
 @pytest.mark.parametrize("address,number", NOT_IN_DIRECTORY)
 def test_is_deliverable_false_when_pincode_not_in_directory(address, number):
-    # The state is set by hand. On the 0.4.x line parse() takes the state only
-    # from the directory record, so for these inputs it is None and
-    # is_deliverable is False for that unrelated reason (see the plain test
-    # test_holds_no_state_without_a_directory_record below). On `main`, parse()
-    # also recovers the state from the city name, which exposes the defect
-    # directly. Supplying the state makes the test measure the same thing on
-    # both lines: is_deliverable never consults the directory.
-    # That parse() returns this pincode and a city is a plain precondition test
-    # (test_precondition_undirectoried_inputs_have_pincode_and_city).
-    parsed = dataclasses.replace(parse(address), state="Maharashtra")
+    # The pincode and the state are set by hand, so that the test measures one
+    # thing: is_deliverable never consults the directory. Since 0.6.0 parse()
+    # does not return a six-digit number that is not a directory key (see the
+    # plain test test_holds_undirectoried_number_is_not_returned_as_pincode
+    # below), so a caller can only reach this state with a hand-built or
+    # edited result. Before 0.6.0 parse() returned the number itself and only
+    # the state was supplied here.
+    parsed = dataclasses.replace(parse(address), pincode=number, state="Maharashtra")
     assert is_deliverable(parsed) is False
 
 
@@ -312,9 +306,15 @@ def test_precondition_numbers_are_not_directory_keys(address, number):
 
 
 @pytest.mark.parametrize("address,number", NOT_IN_DIRECTORY)
-def test_precondition_undirectoried_inputs_have_pincode_and_city(address, number):
+def test_holds_undirectoried_number_is_not_returned_as_pincode(address, number):
+    """Since 0.6.0 six digits are a pincode only if they are a directory key.
+
+    Before 0.6.0 this test asserted the opposite (``parsed.pincode == number``)
+    as a precondition of the M6 test. The behaviour was changed deliberately;
+    the M6 test now supplies the pincode by hand.
+    """
     parsed = parse(address)
-    assert parsed.pincode == number
+    assert parsed.pincode is None
     assert parsed.city
 
 

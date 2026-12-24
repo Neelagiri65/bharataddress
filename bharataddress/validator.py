@@ -27,6 +27,21 @@ def is_deliverable(parsed: ParsedAddress) -> bool:
     return all(getattr(parsed, f) for f in _REQUIRED_FOR_DELIVERY)
 
 
+def _describe(issue: dict[str, Any]) -> str | None:
+    """One sentence for a structured issue raised by ``parse()``."""
+    code = issue.get("code")
+    if code == "multiple_pincodes":
+        return (
+            f"multiple pincodes: used {issue['used']}, also found {', '.join(issue['others'])}"
+        )
+    if code == "pincode_not_in_directory":
+        return (
+            f"six-digit number {', '.join(issue['values'])} not in India Post directory; "
+            "not returned as pincode"
+        )
+    return None
+
+
 def _norm(s: str | None) -> str:
     return (s or "").strip().lower()
 
@@ -39,9 +54,15 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
         {
           "fields": {"pincode": 1.0, "city": 0.9, ...},
           "issues": ["state mismatch: parsed='Karnataka' expected='Tamil Nadu'"],
+          "issue_details": [{"code": "multiple_pincodes", "used": ..., "others": [...]}],
           "is_deliverable": True,
           "overall": 0.87,
         }
+
+    ``issues`` is a list of sentences for people. ``issue_details`` is the
+    machine-readable list raised by ``parse()`` (``parsed.issues``): each entry
+    is a dict with a stable ``code``. Every entry of ``issue_details`` also has
+    a sentence in ``issues``.
     """
     fields: dict[str, float] = {}
     issues: list[str] = []
@@ -90,6 +111,12 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
         else:
             fields["city"] = 0.5
 
+    details = [dict(issue) for issue in getattr(parsed, "issues", None) or []]
+    for issue in details:
+        text = _describe(issue)
+        if text:
+            issues.append(text)
+
     for soft in ("locality", "sub_locality", "building_name", "building_number", "landmark"):
         v = getattr(parsed, soft)
         if v:
@@ -99,6 +126,7 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
     return {
         "fields": fields,
         "issues": issues,
+        "issue_details": details,
         "is_deliverable": is_deliverable(parsed),
         "overall": overall,
     }

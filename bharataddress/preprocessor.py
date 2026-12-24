@@ -5,7 +5,8 @@ Steps:
     2. Whitespace + punctuation tidy
     3. Abbreviation expansion (H.No., Opp., Nr., S/O, ...)
     4. Vernacular token normalisation (Ngr -> Nagar, Gully -> Gali, ...)
-    5. Pincode extraction via regex
+    5. Pincode extraction: a regex proposes candidates, the embedded
+       directory decides (see :func:`find_pincode_candidates`)
 
 The preprocessor is deterministic and offline.
 """
@@ -105,9 +106,208 @@ def normalise_vernacular(text: str, pincode: str | None = None) -> str:
     return re.sub(r"[A-Za-z]+", repl, text)
 
 
+# --- pincode candidates ------------------------------------------------------
+#
+# A candidate is six ASCII digits, first digit 1 to 8, written contiguously or
+# as two groups of three joined by one space or one hyphen, optionally after a
+# "PIN" / "Pincode" / "Pin code" label. It may be glued to a word
+# ("bangalore560001"). It is never part of a longer run of digits. ``[0-9]`` is
+# used throughout because ``\d`` also matches digits of other scripts.
+_PIN_CANDIDATE_RE = re.compile(r"(?<![0-9])([1-8][0-9]{2})([ \-]?)([0-9]{3})(?![0-9])")
+# The label, looked for in the few characters before a candidate.
+_PIN_LABEL_BEFORE_RE = re.compile(
+    r"(?<![A-Za-z])(?:pin\s*code|postal\s*code|post\s*code|zip\s*code|pin|zip)"
+    r"\s*(?:no\b\.?|number\b)?\s*[:.#=\-]*\s*$",
+    re.IGNORECASE,
+)
+# How far around a candidate the context checks look.
+_CONTEXT = 32
+# Words that introduce a number which is not a pincode: a flat, an order, an
+# amount. Checked against the text just before an unlabelled candidate.
+_NOT_A_PIN_LEAD_RE = re.compile(
+    r"(?<![A-Za-z])(?:flat|house|h\.?\s*no|plot|door|shop|room|unit|order|invoice|bill|receipt|"
+    r"ref|reference|ticket|booking|awb|tracking|consignment|account|a/c|id|rs|inr|amount|#)"
+    r"\.?\s*(?:no\b\.?|number\b|id\b|#)?\s*[:.#=\-]*\s*$",
+    re.IGNORECASE,
+)
+_NOT_A_PIN_TAIL_RE = re.compile(r"^\s*(?:/-|rs\b|rupees\b|inr\b|sq\b|sqft\b|kg\b|km\b)", re.IGNORECASE)
+# Digit groups directly before / after a candidate, each joined by one space or
+# hyphen: "9841 " before "110 001", " 2345" after "411 001".
+_DIGITS_BEFORE_RE = re.compile(r"((?:\+?[0-9]+[ \-])+)$")
+_DIGITS_AFTER_RE = re.compile(r"^((?:[ \-][0-9]+)+)")
+_LETTERS_BEFORE_RE = re.compile(r"([A-Za-z0-9]*)$")
+_LETTERS_AFTER_RE = re.compile(r"^([A-Za-z0-9]*)")
+# Two-letter state and union-territory codes that people glue to a pincode
+# ("UP201301"). Postal and vehicle-registration codes, old and new.
+_GLUED_STATE_CODES = frozenset(
+    "AN AP AR AS BR CG CH CT DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL "
+    "OD OR PB PY RJ SK TG TN TR TS UA UK UP WB".split()
+)
+
+
+def _digit_count(text: str) -> int:
+    return sum(1 for c in text if "0" <= c <= "9")
+
+
+def _plausible_pincode(before: str, after: str, separated: bool, labelled: bool) -> bool:
+    """Context checks that do not need the directory.
+
+    ``before`` and ``after`` are the text around the six digits (the label, if
+    any, removed from ``before``). Rejects six digits that the surrounding
+    text marks as something else: part of a telephone number written in
+    groups, the number after a dialling code, an identifier ("AB560001",
+    "INV-2024-560001"), or a flat, order or amount.
+    """
+    # Digit groups on either side: a telephone number written in groups.
+    groups_before = groups_after = ""
+    if before and before[-1] in " -":
+        chain = _DIGITS_BEFORE_RE.search(before)
+        if chain:
+            groups_before = chain.group(1)
+    if separated and after and after[0] in " -":
+        chain = _DIGITS_AFTER_RE.match(after)
+        if chain:
+            groups_after = chain.group(1)
+    if groups_before:
+        # A dialling code ("020-", "+91 ") in front: the rest is a phone number.
+        if groups_before.startswith(("0", "+")):
+            return False
+        # "INV-2024-560001": a hyphen-joined run after four or more digits.
+        if re.search(r"[0-9]{4,}-$", groups_before):
+            return False
+    if separated:
+        # Written in two groups: neighbouring groups must not make a number
+        # of ten or more digits ("9841 110 001", "411 001 2345").
+        if 6 + _digit_count(groups_before) + _digit_count(groups_after) >= 10:
+            return False
+
+    # Glued to letters on the right ("560001Karnataka", "411001A").
+    glued_after = _LETTERS_AFTER_RE.match(after).group(1)
+    if glued_after and not (glued_after.isalpha() and len(glued_after) >= 3):
+        return False
+    if labelled:
+        return True
+
+    # Glued to letters on the left. A word of three or more letters is a place
+    # name ("bangalore560001"), and two letters that are a state code are a
+    # state ("UP201301"). Anything else is an identifier ("AB560001",
+    # "X9Z560001"), and so are digits with a word glued on both sides
+    # ("Building560001Road").
+    glued_before = _LETTERS_BEFORE_RE.search(before).group(1)
+    if glued_before:
+        if glued_after or not glued_before.isalpha():
+            return False
+        if len(glued_before) < 3 and glued_before.upper() not in _GLUED_STATE_CODES:
+            return False
+
+    if _NOT_A_PIN_LEAD_RE.search(before) or _NOT_A_PIN_TAIL_RE.match(after):
+        return False
+    return True
+
+
+def find_pincode_candidates(text: str) -> list[dict]:
+    """Every plausible six-digit pincode candidate in ``text``, in order.
+
+    Each entry is ``{"digits", "start", "end", "labelled", "plain", "valid"}``.
+    ``start`` / ``end`` span the candidate including its label. ``plain`` is
+    true when it is already six contiguous digits standing on their own.
+    ``valid`` is true when the digits are a key of the embedded directory; only
+    those are ever returned as a pincode.
+    """
+    from . import pincode as _pincode  # local import: pincode has no dependency on this module
+
+    out: list[dict] = []
+    for match in _PIN_CANDIDATE_RE.finditer(text):
+        d_start, d_end = match.span()
+        before = text[max(0, d_start - _CONTEXT) : d_start]
+        after = text[d_end : d_end + _CONTEXT]
+        start = d_start
+        labelled = False
+        if before:
+            label = _PIN_LABEL_BEFORE_RE.search(before)
+            if label and label.group(0).strip():
+                labelled = True
+                start = d_start - (len(before) - label.start())
+                before = before[: label.start()]
+        separated = bool(match.group(2))
+        if not _plausible_pincode(before, after, separated, labelled):
+            continue
+        digits = match.group(1) + match.group(3)
+        glued = (not labelled and d_start > 0 and text[d_start - 1].isalpha()) or (
+            d_end < len(text) and text[d_end].isalpha()
+        )
+        out.append(
+            {
+                "digits": digits,
+                "start": start,
+                "end": d_end,
+                "labelled": labelled,
+                "plain": not (labelled or separated or glued),
+                "valid": _pincode.is_valid(digits),
+            }
+        )
+    return out
+
+
+def select_pincode(candidates: list[dict]) -> tuple[str | None, list[dict]]:
+    """Choose the pincode among ``candidates`` and describe what was not chosen.
+
+    Only directory-valid candidates can be chosen. A labelled one ("PIN
+    400001") beats an unlabelled one; otherwise the last one in the address
+    wins. Returns ``(pincode_or_None, issues)`` where issues may hold:
+
+    * ``{"code": "multiple_pincodes", "used": ..., "others": [...]}`` when other,
+      different directory-valid candidates were present;
+    * ``{"code": "pincode_not_in_directory", "values": [...]}`` for six-digit
+      numbers that are not directory keys, when no pincode was chosen at all,
+      or when such a number is labelled or comes after the chosen one (it is
+      then the likelier pincode, and it is unknown).
+    """
+    valid = [c for c in candidates if c["valid"]]
+    issues: list[dict] = []
+    chosen: dict | None = None
+    if valid:
+        labelled = [c for c in valid if c["labelled"]]
+        chosen = (labelled or valid)[-1]
+        others: list[str] = []
+        for c in valid:
+            if c["digits"] != chosen["digits"] and c["digits"] not in others:
+                others.append(c["digits"])
+        if others:
+            issues.append({"code": "multiple_pincodes", "used": chosen["digits"], "others": others})
+    unknown: list[str] = []
+    for c in candidates:
+        if c["valid"] or c["digits"] in unknown:
+            continue
+        if chosen is None or c["labelled"] or c["start"] > chosen["start"]:
+            unknown.append(c["digits"])
+    if unknown:
+        issues.append({"code": "pincode_not_in_directory", "values": unknown})
+    return (chosen["digits"] if chosen else None), issues
+
+
+def _rewrite_pincodes(text: str, candidates: list[dict]) -> str:
+    """Rewrite directory-valid candidates as six contiguous digits on their own.
+
+    "Gurgaon 122 001", "Gurgaon122001" and "Gurgaon, PIN: 122-001" all become
+    "Gurgaon 122001", so the rest of the pipeline sees one form. A candidate
+    that is already in that form is left exactly as written.
+    """
+    for c in reversed(candidates):
+        if c["valid"] and not c["plain"]:
+            text = text[: c["start"]] + " " + c["digits"] + " " + text[c["end"] :]
+    return text
+
+
 def extract_pincode(text: str) -> str | None:
-    matches = PINCODE_RE.findall(text)
-    return matches[-1] if matches else None
+    """The pincode in ``text``, or ``None``.
+
+    Six digits are returned only if they are a key of the embedded directory.
+    See :func:`find_pincode_candidates` for the accepted written forms and
+    :func:`select_pincode` for the choice among several.
+    """
+    text = tidy_whitespace(_strip_phones(normalise_unicode(text)))
+    return select_pincode(find_pincode_candidates(text))[0]
 
 
 # Strip phone-number annotations ("Ph: 98765...", "Phone: 022-1234..."). These
@@ -117,6 +317,30 @@ _PHONE_RE = re.compile(
     r"\b(?:ph|phone|tel|telephone|mob|mobile|contact)\b[\s.:#-]*\+?\d[\d\s./-]*",
     re.IGNORECASE,
 )
+_PHONE_TAIL_PIN_RE = re.compile(r"^(?P<phone>.*[0-9])[ ]+(?P<pin>[1-8][0-9]{2}[ \-]?[0-9]{3})(?P<rest>[\s./-]*)$", re.DOTALL)
+
+
+def _strip_phones(text: str) -> str:
+    """Remove labelled phone numbers, keeping a pincode written straight after one.
+
+    The phone pattern runs on through digits, spaces and hyphens, so in
+    "Mob 9876543210 411001" it would swallow the pincode. When the swallowed
+    text ends in a directory-valid pincode and what precedes it is still a
+    whole phone number (8 to 13 digits), the pincode is put back.
+    """
+    from . import pincode as _pincode
+
+    def repl(match: re.Match[str]) -> str:
+        tail = _PHONE_TAIL_PIN_RE.match(match.group(0))
+        if tail:
+            digits = re.sub(r"[^0-9]", "", tail.group("pin"))
+            if 8 <= _digit_count(tail.group("phone")) <= 13 and _pincode.is_valid(digits):
+                return " " + tail.group("pin") + tail.group("rest")
+        return " "
+
+    return _PHONE_RE.sub(repl, text)
+
+
 # Strip leftover "Pincode -" / "Pin Code:" labels — the pincode itself is
 # already extracted by regex, the label only confuses the segmenter.
 _PIN_LABEL_RE = re.compile(r"\bpin\s*code\b\s*[:#-]*\s*", re.IGNORECASE)
@@ -184,20 +408,30 @@ def transliterate_to_latin(text: str) -> tuple[str, str | None]:
     return latin, lang
 
 
-def preprocess(text: str) -> tuple[str, str | None]:
-    """Return (cleaned_text, pincode_or_None).
+def preprocess_detail(text: str) -> tuple[str, str | None, list[dict]]:
+    """Return ``(cleaned_text, pincode_or_None, pincode_issues)``.
 
-    v0.4: pincode is extracted *before* vernacular normalisation so that
+    The pincode is extracted *before* vernacular normalisation so that
     ``normalise_vernacular`` can pick the right per-language mapping file via
-    pincode -> state -> language. The pincode regex is robust enough to fire on
-    raw input — it does not need abbreviations or vernacular normalisation first.
+    pincode -> state -> language. In ``cleaned_text`` every directory-valid
+    pincode is written as six contiguous digits, whatever form the input used.
+    ``pincode_issues`` is described in :func:`select_pincode`.
     """
     text = normalise_unicode(text)
-    text = _PHONE_RE.sub(" ", text)
+    text = _strip_phones(text)
+    text = tidy_whitespace(text)
+    candidates = find_pincode_candidates(text)
+    pin, issues = select_pincode(candidates)
+    text = _rewrite_pincodes(text, candidates)
     text = _PIN_LABEL_RE.sub(" ", text)
     text = tidy_whitespace(text)
-    pin = extract_pincode(text)
     text = expand_abbreviations(text)
     text = normalise_vernacular(text, pincode=pin)
     text = tidy_whitespace(text)
-    return text, pin
+    return text, pin, issues
+
+
+def preprocess(text: str) -> tuple[str, str | None]:
+    """Return ``(cleaned_text, pincode_or_None)``. See :func:`preprocess_detail`."""
+    cleaned, pin, _issues = preprocess_detail(text)
+    return cleaned, pin

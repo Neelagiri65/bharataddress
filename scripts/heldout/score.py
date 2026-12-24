@@ -5,6 +5,13 @@ Usage (from the repository root)::
     python3 scripts/heldout/score.py /path/outside/repo/heldout.jsonl
     python3 scripts/heldout/score.py /path/outside/repo/heldout.jsonl \
         --json /path/outside/repo/result.json --check-baseline
+    python3 scripts/heldout/score.py /path/outside/repo/heldout.jsonl \
+        --lgd-pincode-districts /path/outside/repo/lgd_pincode_districts.csv
+
+``--lgd-pincode-districts`` takes the same pincode-to-district reference file
+as gate 12 of ``scripts/directory/gates.py`` and adds, for all rows and for
+each source group, district recall on the rows whose labelled district that
+reference confirms for the row's labelled pincode (measure B).
 
 The input is the JSON Lines file written by ``prepare.py``: one object per
 line with ``raw`` (the address string), ``gold`` (the third party's labels) and
@@ -94,7 +101,7 @@ def run_parser(rows: list[dict]) -> tuple[list[dict], collections.Counter]:
 
 def show(title: str, result: dict) -> None:
     print(f"\n### {title} (n={result['n']})")
-    for track in ("exact", "lenient", "canonical"):
+    for track in ("exact", "lenient", "canonical", "directory", "lineage"):
         lines = [(f, d[track]) for f, d in result["fields"].items() if track in d]
         if not lines:
             continue
@@ -106,6 +113,21 @@ def show(title: str, result: dict) -> None:
                 f"    {field:<14} {x['support']:>5} {x['predicted']:>5} {x['tp']:>5} {x['fp']:>5} {x['fn']:>5}"
                 f"  {fmt(x['precision'])}  {fmt(x['recall'])}  {fmt(x['f1'])}  {str(x['f1_ci']):<16} {x['recall_ci']}"
             )
+
+
+def show_lgd_confirmed(title: str, block: dict) -> None:
+    c = block["counts"]
+    print(f"\n### LGD-confirmed labels: {title} (rows={block['rows']}, pincodes={block['pincodes']})")
+    print(f"  rows with a labelled district {c['rows_with_a_labelled_district']}; labelled pincode "
+          f"in the reference {c['pincode_in_reference']}; label resolves to a district "
+          f"{c['label_resolves_to_a_district']}; confirmed by the reference {c['confirmed']}")
+    note = " (INCLUDING unverified lineage entries)" if block["includes_unverified_lineage"] else ""
+    print("  district recall     supp    TP      R  R 95% CI (rows resampled)")
+    for track in ("canonical", "directory", "lineage"):
+        x = block["district"][track]
+        recall = "  n/a" if x["recall"] is None else f"{x['recall']:.3f}"
+        print(f"    {track:<16} {x['support']:>5} {x['tp']:>5}  {recall}  {x['recall_ci']}"
+              f"{note if track == 'lineage' else ''}")
 
 
 def check_baseline(results: dict) -> bool:
@@ -135,29 +157,52 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
     ap.add_argument("--check-baseline", action="store_true",
                     help="exit 1 unless the recorded baseline lies inside the measured intervals")
+    ap.add_argument("--lgd-pincode-districts", metavar="PATH",
+                    help="pincode-to-district reference (CSV or JSON, outside the repository; "
+                         "format in docs/DIRECTORY_BUILD.md): also report district recall on the "
+                         "rows whose labelled district it confirms")
+    ap.add_argument("--include-unverified-lineage", action="store_true",
+                    help="let unverified entries of district_lineage.json count in the lineage "
+                         "track; the output says so")
     args = ap.parse_args(argv)
 
     data_path = scoring.refuse_if_inside_repo(args.data, "data")
     json_path = scoring.refuse_if_inside_repo(args.json, "--json output") if args.json else None
+    names = scoring.DirectoryNames(include_unverified=args.include_unverified_lineage)
+    reference = None
+    if args.lgd_pincode_districts:
+        reference_path = scoring.refuse_if_inside_repo(
+            args.lgd_pincode_districts, "--lgd-pincode-districts")
+        reference = names.A.load_pincode_district_reference(reference_path)
 
     rows = load_rows(data_path)
     preds, errors = run_parser(rows)
     print(f"rows: {len(rows)}   parser errors: {sum(errors.values())} {dict(errors) if errors else ''}")
 
-    results = {"all": scoring.score_rows(rows, preds, args.resamples, args.seed)}
-    show("all rows", results["all"])
+    def score(sub_rows, sub_preds, title):
+        result = scoring.score_rows(sub_rows, sub_preds, args.resamples, args.seed, names=names)
+        show(title, result)
+        if reference is not None:
+            result["lgd_confirmed"] = scoring.score_lgd_confirmed(
+                sub_rows, sub_preds, names, reference, args.resamples, args.seed)
+            show_lgd_confirmed(title, result["lgd_confirmed"])
+        return result
+
+    if args.include_unverified_lineage:
+        print("NOTE: the lineage track below INCLUDES unverified entries of district_lineage.json")
+    results = {"all": score(rows, preds, "all rows")}
     sources = collections.Counter((row.get("meta") or {}).get("source_type") for row in rows)
     for source in sorted(s for s in sources if s):
         keep = [i for i, row in enumerate(rows) if (row.get("meta") or {}).get("source_type") == source]
-        results[source] = scoring.score_rows(
-            [rows[i] for i in keep], [preds[i] for i in keep], args.resamples, args.seed
-        )
-        show(SOURCE_LABELS.get(source, f"source_type={source}"), results[source])
+        results[source] = score([rows[i] for i in keep], [preds[i] for i in keep],
+                                SOURCE_LABELS.get(source, f"source_type={source}"))
 
     ok = check_baseline(results)
     if json_path:
         json_path.write_text(
-            json.dumps({"rows": len(rows), "parser_errors": dict(errors), "results": results}, indent=1),
+            json.dumps({"rows": len(rows), "parser_errors": dict(errors),
+                        "lineage_includes_unverified": args.include_unverified_lineage,
+                        "results": results}, indent=1),
             encoding="utf-8",
         )
         print(f"\nwrote aggregates to {json_path}")

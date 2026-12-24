@@ -1,9 +1,12 @@
-"""The eleven build gates for the pincode directory. Standard library only.
+"""The twelve build gates for the pincode directory. Standard library only.
 
-    python3 scripts/directory/gates.py --out-dir DIR --input pincode.csv
+    python3 scripts/directory/gates.py --out-dir DIR --input pincode.csv \
+        --lgd-pincode-districts /path/outside/repo/lgd_pincode_districts.csv
 
-Exit status is 0 when every gate passes and 1 otherwise. A failing gate means
-the output must not be shipped; it is never a warning.
+Exit status: 0 when all twelve gates pass; 1 when any gate fails; 2 when none
+fails but gate 12 was skipped because no reference file was supplied. A
+failing gate means the output must not be shipped; it is never a warning. A
+skipped gate is not a pass: the build is not release-ready until it has run.
 
  1 key-count      keys within 2% of the distinct pincodes in the input
  2 states         state labels are exactly the 36 current states and UTs
@@ -16,6 +19,8 @@ the output must not be shipped; it is never a warning.
  9 manifest       SOURCES.json is complete and its hashes match
 10 deterministic  a second run produces byte-identical files
 11 city-names     no city is a bare compass or administrative fragment
+12 lgd-agreement  at least 0.93 of the pincodes carry a district that the
+                  supplied LGD pincode-to-district reference lists for them
 """
 from __future__ import annotations
 
@@ -34,6 +39,16 @@ import cities as C  # noqa: E402
 KEY_COUNT_TOLERANCE = 0.02
 MAX_PREFIX_VIOLATIONS = 10
 MIN_CENTROID_COVERAGE = 0.99
+# Gate 12 floor: the share of pincodes whose table district is among the
+# districts the LGD pincode-to-district reference lists for that pincode.
+# Set on 2026-12-24 by the owner's decision, when it replaced the withdrawn
+# held-out district-recall threshold of 0.70. It MUST NOT be lowered to make
+# a build pass: a build below it has a table defect or a missing alias, and
+# that is what has to be fixed.
+MIN_LGD_DISTRICT_AGREEMENT = 0.93
+# A reference that knows fewer than half of the table's pincodes cannot
+# stand for the table, whatever it says about the ones it does know.
+MIN_LGD_REFERENCE_COVERAGE = 0.5
 
 REQUIRED_KEYS = {"pincode": str, "district": str, "city": str, "city_source": str,
                  "state": str, "offices": list}
@@ -324,6 +339,50 @@ def gate_city_names(pincodes, metro, allowlist):
     return not bad, detail
 
 
+def gate_lgd_agreement(pincodes, table, reference):
+    """Gate 12. `reference` is {pincode: [(state or None, district), ...]}.
+
+    The table's own district for the pincode must be one of the districts the
+    reference lists for it, after both are resolved through the district
+    tables (exact names and overlay aliases; no similarity matching). Pincodes
+    the reference does not have are left out of the denominator and counted.
+    A pincode none of whose reference names resolves stays in the denominator
+    and counts as a disagreement.
+    """
+    covered = agree = absent = none_resolved = 0
+    unresolved_names = set()
+    for pin, r in pincodes.items():
+        entries = reference.get(pin)
+        if not entries:
+            absent += 1
+            continue
+        covered += 1
+        resolved, unresolved = A.reference_districts(table, entries, r.get("state"))
+        unresolved_names |= unresolved
+        if (r.get("state"), r.get("district")) in resolved:
+            agree += 1
+        elif not resolved:
+            none_resolved += 1
+    counts = {"covered": covered, "agree": agree, "absent": absent,
+              "no_reference_name_resolved": none_resolved,
+              "unresolved_names": len(unresolved_names),
+              "reference_only_pincodes": len(set(reference) - set(pincodes))}
+    share = agree / covered if covered else 0.0
+    coverage = covered / len(pincodes) if pincodes else 0.0
+    detail = (f"{agree:,} of {covered:,} pincodes carry a district the reference lists for "
+              f"them ({share:.3f}; minimum {MIN_LGD_DISTRICT_AGREEMENT}); {absent:,} table "
+              f"pincodes absent from the reference are not counted; "
+              f"{len(unresolved_names):,} reference district names did not resolve through "
+              f"the tables and on {none_resolved:,} pincodes none did (counted as "
+              f"disagreement)")
+    if coverage < MIN_LGD_REFERENCE_COVERAGE:
+        detail += (f"; the reference covers {100 * coverage:.1f}% of the table's pincodes "
+                   f"(minimum {100 * MIN_LGD_REFERENCE_COVERAGE:.0f}%)")
+    ok = (covered > 0 and coverage >= MIN_LGD_REFERENCE_COVERAGE
+          and share >= MIN_LGD_DISTRICT_AGREEMENT)
+    return ok, detail, counts
+
+
 def gate_deterministic(out_dir: Path, input_path: Path, table, overrides, metro, lineage=None):
     m = json.loads((out_dir / "SOURCES.json").read_text(encoding="utf-8"))
     src = m["sources"][0]
@@ -341,8 +400,15 @@ def gate_deterministic(out_dir: Path, input_path: Path, table, overrides, metro,
 
 
 def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=None,
-              overrides=None, metro=None, city_allowlist=None, lineage=None) -> list[dict]:
-    """Run all eleven gates. Returns [{"id", "name", "passed", "detail"}, ...]."""
+              overrides=None, metro=None, city_allowlist=None, lineage=None,
+              lgd_pincode_districts=None) -> list[dict]:
+    """Run the twelve gates. Returns [{"id", "name", "status", "passed", "detail"}, ...].
+
+    "status" is PASS, FAIL or SKIPPED, and "passed" is true for PASS only.
+    Gate 12 runs only when `lgd_pincode_districts` is given (a path, or a
+    mapping pincode -> districts); otherwise it is SKIPPED, which is not a
+    pass. Use release_ready() on the result.
+    """
     out_dir, input_path = Path(out_dir), Path(input_path)
     table = table or A.load_district_table()
     allowlist = A.load_prefix_allowlist() if allowlist is None else allowlist
@@ -374,30 +440,79 @@ def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=
                                                      metro, lineage)),
         ("city-names", lambda: gate_city_names(pincodes, metro, city_allowlist)),
     ]
+    if lgd_pincode_districts is not None:
+        checks.append(("lgd-agreement", lambda: gate_lgd_agreement(
+            pincodes, table, A.coerce_pincode_district_reference(lgd_pincode_districts))))
     results = []
     for i, (name, fn) in enumerate(checks, 1):
+        extra = {}
         try:
-            ok, detail = fn()
+            ok, detail, *rest = fn()
+            if rest:
+                extra["counts"] = rest[0]
         except (Exception, SystemExit) as exc:  # a gate that cannot run has failed
             ok, detail = False, f"could not run: {type(exc).__name__}: {exc}"
-        results.append({"id": i, "name": name, "passed": bool(ok), "detail": detail})
+        results.append({"id": i, "name": name, "status": "PASS" if ok else "FAIL",
+                        "passed": bool(ok), "detail": detail, **extra})
+    if lgd_pincode_districts is None:
+        results.append({
+            "id": len(results) + 1, "name": "lgd-agreement", "status": "SKIPPED",
+            "passed": False,
+            "detail": "not run: no LGD pincode-to-district reference was supplied "
+                      "(--lgd-pincode-districts PATH). A skipped gate is not a pass"})
     return results
 
 
+def release_ready(results) -> bool:
+    """True only when every gate ran and passed."""
+    return all(r["status"] == "PASS" for r in results)
+
+
+def exit_status(results) -> int:
+    """0 all passed; 1 a gate failed; 2 nothing failed but a gate was skipped."""
+    if any(r["status"] == "FAIL" for r in results):
+        return 1
+    return 2 if any(r["status"] == "SKIPPED" for r in results) else 0
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Run the eleven directory build gates.")
+    ap = argparse.ArgumentParser(description="Run the twelve directory build gates.")
     ap.add_argument("--out-dir", required=True, help="directory written by build.py")
     ap.add_argument("--input", required=True, help="the input file the build read")
     ap.add_argument("--baseline", default=str(B.PACKAGE_DATA / "pincodes.json"),
                     help="shipped pincodes.json for the schema gate ('none' to skip)")
+    ap.add_argument("--lgd-pincode-districts", metavar="PATH",
+                    help="LGD pincode-to-district reference for gate 12: a CSV (.csv, .csv.gz) "
+                         "with pincode, district and optionally state columns, or a JSON file "
+                         "(see docs/DIRECTORY_BUILD.md). Must be outside the repository. "
+                         "Without it gate 12 is SKIPPED and the exit status is 2")
     args = ap.parse_args(argv)
+    reference = None
+    if args.lgd_pincode_districts:
+        reference = Path(args.lgd_pincode_districts).resolve()
+        root = B.REPO_ROOT.resolve()
+        if reference == root or root in reference.parents:
+            raise SystemExit(f"refusing to read {reference}: the pincode-to-district reference "
+                             "is inside the repository. Keep it outside; it is never committed.")
     results = run_gates(args.out_dir, args.input,
-                        baseline_path=None if args.baseline == "none" else args.baseline)
+                        baseline_path=None if args.baseline == "none" else args.baseline,
+                        lgd_pincode_districts=reference)
+    label = {"PASS": "PASS", "FAIL": "FAIL", "SKIPPED": "SKIP"}
     for r in results:
-        print(f"{'PASS' if r['passed'] else 'FAIL'}  gate {r['id']:>2} {r['name']:<14} {r['detail']}")
-    failed = [r for r in results if not r["passed"]]
-    print(f"{len(results) - len(failed)} of {len(results)} gates passed")
-    return 1 if failed else 0
+        print(f"{label[r['status']]}  gate {r['id']:>2} {r['name']:<14} {r['detail']}")
+    tally = {k: sum(1 for r in results if r["status"] == k) for k in label}
+    print(f"{tally['PASS']} of {len(results)} gates passed, {tally['FAIL']} failed, "
+          f"{tally['SKIPPED']} skipped")
+    if not release_ready(results):
+        why = []
+        if tally["FAIL"]:
+            why.append("gate(s) " + ", ".join(str(r["id"]) for r in results
+                                             if r["status"] == "FAIL") + " failed")
+        if tally["SKIPPED"]:
+            why.append("gate 12 (lgd-agreement) was skipped: run again with "
+                       "--lgd-pincode-districts PATH")
+        print("NOT RELEASE-READY: " + "; ".join(why))
+    return exit_status(results)
 
 
 if __name__ == "__main__":

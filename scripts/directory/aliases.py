@@ -18,6 +18,8 @@ from any third-party Local Government Directory snapshot.
 """
 from __future__ import annotations
 
+import csv
+import gzip
 import json
 import re
 from pathlib import Path
@@ -313,3 +315,124 @@ def load_prefix_allowlist(path: Path = PREFIX_ALLOWLIST_PATH) -> dict[str, dict]
 
 def load_overrides(path: Path = OVERRIDES_PATH) -> dict[str, dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))["pincodes"]
+
+
+# --------------------------------------------------------------------------
+# Pincode-to-district reference (gate 12 and the held-out scorer)
+
+_REFERENCE_COLUMNS = {
+    "pincode": ("pincode", "pin", "pincodes"),
+    "district": ("district", "districtname"),
+    "state": ("state", "statename"),
+}
+
+
+def _valid_pincode(text) -> str | None:
+    pin = str(text if text is not None else "").strip()
+    return pin if len(pin) == 6 and pin.isdigit() and pin[0] != "0" else None
+
+
+def load_pincode_district_reference(path) -> dict[str, list[tuple[str | None, str]]]:
+    """Read a pincode-to-district reference: {pincode: [(state or None, district)]}.
+
+    The caller supplies the file; nothing of it is kept in the repository.
+    Accepted formats:
+
+    CSV (``.csv`` or ``.csv.gz``), one row per pincode and district, with a
+    header. Columns are found by name, ignoring case and punctuation:
+    ``pincode`` (or ``pin``), ``district`` (or ``district_name``) and,
+    optionally, ``state`` (or ``state_name``). Other columns are ignored and a
+    pincode may have any number of rows.
+
+    JSON (``.json``), either a list of objects with the keys ``pincode``,
+    ``district`` and optionally ``state``, or an object that maps each pincode
+    to a list whose items are a district name or such an object.
+
+    Rows whose pincode is not six digits or whose district is empty or junk
+    are dropped. Repeated (state, district) pairs of a pincode are kept once,
+    in first-seen order.
+    """
+    path = Path(path)
+    name = path.name.lower()
+    pairs: list[tuple] = []
+    if name.endswith(".json"):
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if isinstance(data, dict):
+            for pin, items in data.items():
+                for item in items if isinstance(items, list) else [items]:
+                    if isinstance(item, dict):
+                        pairs.append((pin, item.get("state"), item.get("district")))
+                    else:
+                        pairs.append((pin, None, item))
+        elif isinstance(data, list):
+            for item in data:
+                if not isinstance(item, dict):
+                    raise ValueError(f"{path.name}: a list must hold objects")
+                pairs.append((item.get("pincode"), item.get("state"), item.get("district")))
+        else:
+            raise ValueError(f"{path.name}: expected a list or an object")
+    else:
+        opener = gzip.open if name.endswith(".gz") else open
+        with opener(path, "rt", encoding="utf-8-sig", errors="replace", newline="") as f:
+            reader = csv.reader(f)
+            header = [re.sub(r"[^a-z]", "", h.lower()) for h in next(reader, [])]
+            ix = {}
+            for field, names in _REFERENCE_COLUMNS.items():
+                ix[field] = next((header.index(n) for n in names if n in header), None)
+            if ix["pincode"] is None or ix["district"] is None:
+                raise ValueError(f"{path.name}: needs a 'pincode' and a 'district' column; "
+                                 f"found {header}")
+
+            def cell(row, i):
+                return row[i] if i is not None and i < len(row) else None
+
+            for row in reader:
+                pairs.append((cell(row, ix["pincode"]), cell(row, ix["state"]),
+                              cell(row, ix["district"])))
+    out: dict[str, list[tuple[str | None, str]]] = {}
+    for pin, state, district in pairs:
+        pin = _valid_pincode(pin)
+        if pin is None or not isinstance(district, str) or is_junk(district):
+            continue
+        state = state.strip() if isinstance(state, str) and not is_junk(state) else None
+        pair = (state, district.strip())
+        if pair not in out.setdefault(pin, []):
+            out[pin].append(pair)
+    return out
+
+
+def coerce_pincode_district_reference(reference) -> dict[str, list[tuple[str | None, str]]]:
+    """Accept a path or an already loaded mapping (items: name, pair or object)."""
+    if not isinstance(reference, dict):
+        return load_pincode_district_reference(reference)
+    out: dict[str, list[tuple[str | None, str]]] = {}
+    for pin, items in reference.items():
+        for item in items:
+            if isinstance(item, dict):
+                item = (item.get("state"), item.get("district"))
+            elif isinstance(item, str):
+                item = (None, item)
+            out.setdefault(pin, []).append(tuple(item))
+    return out
+
+
+def reference_districts(table: DistrictTable, entries, fallback_state: str | None):
+    """Resolve one pincode's reference entries through the district tables.
+
+    Returns (resolved, unresolved): a set of (state, canonical district) and a
+    set of comparison keys of the names that did not resolve. A name is looked
+    up under its own state when the reference gives one that the tables know,
+    otherwise under `fallback_state`. Exact names and overlay aliases only:
+    there is no similarity matching, so an unknown spelling never agrees.
+    """
+    resolved, unresolved = set(), set()
+    for state_text, district in entries:
+        state = canonical_state(state_text) if state_text else None
+        state = state or fallback_state
+        canon = table.resolve(state, district) if state else None
+        if canon is None:
+            unresolved.add(key(district))
+        else:
+            resolved.add((state, canon))
+    return resolved, unresolved
+

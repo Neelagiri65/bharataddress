@@ -42,7 +42,8 @@ python3 scripts/directory/build.py \
 
 python3 scripts/directory/gates.py \
     --out-dir /path/outside/repo/directory-out \
-    --input /path/outside/repo/pincode.csv
+    --input /path/outside/repo/pincode.csv \
+    --lgd-pincode-districts /path/outside/repo/lgd_pincode_districts.csv
 ```
 
 - `--retrieved` (required) is the download date; it goes into the manifest.
@@ -59,7 +60,15 @@ python3 scripts/directory/gates.py \
 - `--baseline` (default: the packaged `pincodes.json`) is only read, to print
   what changed. `--lgd-districts list.csv` compares the district names with a
   Local Government Directory list you supply (section 6).
-- `gates.py` exits 0 only when all eleven gates pass.
+- `--lgd-pincode-districts` (on `gates.py`) is the pincode-to-district
+  reference that gate 12 needs (section 11 has the format). It must be
+  outside the repository.
+- `gates.py` exits **0** only when all twelve gates pass, **1** when any gate
+  fails, and **2** when none fails but gate 12 was skipped because no
+  reference was supplied. A skipped gate prints `SKIP`, never `PASS`, and
+  the last line reads `NOT RELEASE-READY`. `run_gates()` gives each gate a
+  `status` (`PASS`, `FAIL`, `SKIPPED`); `release_ready()` is true only when
+  all twelve are `PASS`.
 
 Output files:
 
@@ -112,7 +121,7 @@ Output files:
 - **Overrides.** `pincode_overrides.json` holds reviewed corrections for
   pincodes whose every office is mislabelled in the source. It is empty.
 
-## 4. The eleven gates
+## 4. The twelve gates
 
 | # | Gate | Fails when |
 |---|---|---|
@@ -128,7 +137,10 @@ Output files:
 | 10 | deterministic | A second run from the same input is not byte-identical |
 | 11 | city-names | A `city` or a city alias is made only of compass or administrative words (`North`, `South East`, `Central`, `Urban`, `Rural`, `Suburban`, `City`, `District`, `Dehat` and the like); or a `city` is a metro-map name with such a word, `Nagar` or `Greater` before or after it (`Mumbai Suburban`, `Bengaluru Urban`, `South Delhi`, `Kanpur Nagar`) and `State / City` is not in `city_allowlist.json` with a reason, or its `city_source` is not `district`; or `city_source` is not one of the three values. A bare fragment cannot be allow-listed |
 
-A failing gate is a reason not to ship, not a warning. Fix the table (add the
+| 12 | lgd-agreement | Fewer than 0.93 of the pincodes carry a district that the supplied LGD pincode-to-district reference lists for that pincode; or the reference covers less than half of the table's pincodes; or the file cannot be read. **SKIPPED, not passed, when `--lgd-pincode-districts` is absent** (section 11) |
+
+A failing gate is a reason not to ship, not a warning. A skipped gate is not
+a pass. Fix the table (add the
 district, the alias with its source, the allow-list entry with its reason, or
 the override) and run again.
 
@@ -146,14 +158,20 @@ the override) and run again.
 5. Expect gate 11 to fail when a metro's district is split or renamed, or
    when the vote moves a pincode into a district the metro map does not
    cover. Add or widen an entry in `metro_cities.json` (section 8).
-6. When all eleven gates pass, rerun the build with `--write-package`, update
+6. Expect gate 12 to fail when the directory starts printing a district
+   under a spelling the reference writes differently, or when a block of
+   pincodes sits in the wrong district. Add the spelling to
+   `district_overlay.json` from the official list, or correct the pincodes;
+   never lower the floor.
+7. When all twelve gates pass, gate 12 included, rerun the build with `--write-package`, update
    `DATA_LICENSES.md` with the attribution line from `SOURCES.json`, copy
    `SOURCES.json` next to the data, and commit.
 
 Tests: `PYTHONPATH=. python3 -m pytest tests/test_directory_build.py
-tests/test_directory_build_city.py -q`. They use a synthetic fixture written in
-the first test file; no real directory row
-is in the repository.
+tests/test_directory_build_city.py tests/test_directory_build_lineage.py
+tests/test_directory_build_lgd_gate.py -q`. They use a synthetic fixture
+written in the first test file and synthetic reference files; no real
+directory row and no row of any LGD file is in the repository.
 
 ## 6. Where the name tables come from
 
@@ -201,8 +219,8 @@ is in the repository.
   resolves too); `Ananthapuramu` and the label form `Ananthapuramu (D)`
   (Anantapur; the second is marked `"city_alias": false` so that it never
   appears in `city_aliases`); `Kamrup Metropolitan` (Kamrup Metro). All are
-  in `district_aliases.json`. The first four also appear in `city_aliases`
-  of the records whose city is the district name.
+  in `district_aliases.json`. All but the `(D)` form also appear in
+  `city_aliases` of the records whose city is the district name.
 - **No alias joins two districts.** Kamrup and Kamrup Metro stay separate
   canonical names; the loader reports an alias that already resolves to
   another district, and the pair is related in `district_lineage.json` only
@@ -245,7 +263,8 @@ pincodes. Mirror, not verified against the official file.
   head-office guard, now switched off (section 8), the figures were 788, 543
   and 18,155, and 942 names: 204 pincodes moved from `head_office` to
   `district` and nothing else changed.
-- Ten of the eleven gates pass, gate 11 among them (two allow-listed values:
+- (Figures of the run before gate 12 existed; the run with gate 12 is in
+  section 11.) Ten of the eleven gates pass, gate 11 among them (two allow-listed values:
   `Bengaluru Rural` on 14 records, `Kanpur Dehat` on 16).
   **Gate 4 fails**: 8 prefix violations, 3 allow-listed
   (781131, a real border pincode; 900056 and 900099, Army Postal Service) and
@@ -564,4 +583,115 @@ existing key changes, and a record without lineage has no such key.
   2015 to 2021, Telangana 2016, Bardhaman 2017) are not listed yet.
 - **Kamrup and Kamrup Metro are different districts.** They are related
   here and nowhere else; no alias joins them.
+
+## 11. Gate 12 and the withdrawn held-out threshold
+
+**Decided by the owner (2026-12-24).** The held-out district-recall
+threshold of 0.70 is withdrawn. It is replaced by gate A, which is gate 12
+(pass or fail), and by measure B, which is reported by
+`scripts/heldout/score.py` and must not fall.
+
+**Why.** The held-out labels copy the district the address writes, and on
+bank rows that district is among the districts LGD lists for the pincode on
+only about 63% of rows, so a table identical to the government mapping would
+score about 0.60 against a 0.70 threshold. A gate must be one that a correct
+table passes, so the table is now judged against the pincode-to-district
+reference, and held-out recall is reported on the rows where the label and
+that reference agree.
+
+### Gate A = gate 12 (`lgd-agreement`)
+
+The share of pincodes whose table district is among the districts an LGD
+pincode-to-district reference lists for that pincode must be at least
+**0.93**. The floor is the constant `MIN_LGD_DISTRICT_AGREEMENT` in
+`gates.py`. It was set on 2026-12-24, after the value on the mirror had been
+seen, and must not be lowered to make a build pass.
+
+- **Reference file** (`--lgd-pincode-districts PATH`, outside the
+  repository; the gate command refuses a path inside it). Either
+  - a CSV (`.csv` or `.csv.gz`) with a header, one row per pincode and
+    district. Columns are found by name, ignoring case and punctuation:
+    `pincode` (or `pin`), `district` (or `district_name`) and optionally
+    `state` (or `state_name`). Other columns are ignored; a pincode may have
+    any number of rows; or
+  - a JSON file (`.json`): a list of objects with `pincode`, `district` and
+    optionally `state`, or an object mapping each pincode to a list whose
+    items are a district name or such an object.
+
+  Build it from the official LGD village-to-pincode and urban-pincode
+  downloads at <https://lgdirectory.gov.in>, by hand. Rows with a pincode
+  that is not six digits or with an empty district are dropped.
+- **Names** go through the same tables as the build: the reference's state
+  through `aliases.canonical_state` (the table's own state for the pincode
+  when the reference gives none), the district through
+  `district_reference.json` and `district_overlay.json` by (state,
+  district). Exact names and overlay aliases only; there is no similarity
+  matching. A reference name that does not resolve agrees with nothing.
+- **Counting.** A pincode counts as agreeing when the record's (state,
+  district) is any one of the reference's resolved entries for it. Minority
+  districts in the record's `districts` list do not count. Pincodes absent
+  from the reference are left out of the denominator and reported. A
+  pincode none of whose reference names resolves stays in the denominator
+  as a disagreement, and the gate reports how many there are: those are
+  missing aliases, to be added from the official list.
+- **Coverage.** A reference that knows fewer than half of the table's
+  pincodes fails the gate (`MIN_LGD_REFERENCE_COVERAGE`), so a small file
+  cannot pass it. This guard was added with the gate; it is not part of the
+  owner's decision.
+- **Without the option** gate 12 is `SKIPPED`: exit status 2 and `NOT
+  RELEASE-READY` in the last line (section 2).
+
+### Measure B (reported, must not fall)
+
+`python3 scripts/heldout/score.py DATA --lgd-pincode-districts PATH` reports,
+for all rows and for each source group, district recall restricted to the
+rows whose labelled district the reference confirms for the row's labelled
+pincode, with the scorer's bootstrap interval (rows resampled). It also
+reports a separate **lineage-compatible** recall, in which a parent and a
+child of `district_lineage.json` (sourced entries only) count as a match;
+that figure is never folded into the strict canonical one. See
+`scripts/heldout/README.md`.
+
+### Recorded values
+
+**Mirror data and a third-party LGD snapshot, not official files.** The
+directory input is the public mirror of section 7, and "LGD" is a
+third-party snapshot of the LGD village-to-pincode map (17,197 pincodes)
+whose terms do not allow redistribution; no row of it is in this repository.
+
+From the diagnosis of 2026-12-24 (its own name resolver, which also accepted
+names at least 0.8 similar within the state, and a hand-written lineage
+table):
+
+| | Shipped table | Rebuilt from the mirror |
+|---|---|---|
+| A. Table district is in the reference's set for the pincode | 0.711 (12,027 / 16,914) | 0.945 (16,213 / 17,161) |
+| B. Canonical district recall on confirmed rows, bank (1,320 rows, 103 pincodes) | 0.509 (0.36 to 0.66) | 0.792 (0.66 to 0.91) |
+
+The diagnosis's intervals for B resample pincodes; the scorer's resample
+rows and will be narrower.
+
+From gate 12 as implemented (build 1.3.0, mirror, same snapshot, exact names
+and overlay aliases only):
+
+- **0.909 (15,593 / 17,161): gate 12 FAILS on the mirror build.** 2,325
+  table pincodes are absent from the snapshot. 81 of the snapshot's
+  district names do not resolve through the tables, and on 1,221 pincodes
+  no reference name resolves; those count as disagreement. On the 15,940
+  pincodes where at least one name resolves the share is 0.978.
+- The gap to 0.945 is mostly name resolution: the diagnosis accepted
+  similar spellings and the gate does not. A scratch check that also
+  accepted names at least 0.85 similar added 480 pincodes (0.937); names
+  written in another word order are not recovered by that either. Whether
+  the build clears 0.93 once the spellings are in the tables is not known
+  until they are. Section 6 already notes
+  that about 48 canonical names differ in spelling from the LGD list. The
+  remedy is alias entries taken from the official LGD list, each with its
+  source, not a lower floor and not similarity matching. The aliases were
+  deliberately not mined from the snapshot.
+- Gate 4 still fails on the five mislabelled pincodes of section 7. The
+  other ten gates pass.
+- `former_districts`: 0 records, because all 14 lineage entries are
+  unverified; 541 records would carry it if they were sourced. 2,199
+  records carry `city_aliases` (2,015 before the eight new aliases).
 

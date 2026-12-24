@@ -529,11 +529,16 @@ def test_refuses_to_write_inside_the_repository(tmp_path):
 # ---------------------------------------------------------------- gates
 
 def test_all_gates_pass_on_the_fixture(built):
-    results = G.run_gates(built["out"], built["src"])
+    # Gate 12 needs a pincode-to-district reference; here a synthetic one that
+    # repeats the table (tests/test_directory_build_lgd_gate.py covers the gate).
+    reference = {pin: [{"district": r["district"], "state": r["state"]}]
+                 for pin, r in built["pincodes"].items()}
+    results = G.run_gates(built["out"], built["src"], lgd_pincode_districts=reference)
     assert [r["name"] for r in results] == [
         "key-count", "states", "no-nulls", "prefix-rule", "districts", "india-box",
-        "centroids", "schema", "manifest", "deterministic", "city-names"]
+        "centroids", "schema", "manifest", "deterministic", "city-names", "lgd-agreement"]
     assert all(r["passed"] for r in results), [r for r in results if not r["passed"]]
+    assert G.release_ready(results)
 
 
 def test_gate_key_count_fails_when_too_many_pincodes_drop(tmp_path):
@@ -625,9 +630,12 @@ def test_command_line_round_trip(tmp_path):
              "--baseline", "none")
     assert r.returncode == 0, r.stderr
     assert "== build report ==" in r.stdout and "centroids" in r.stdout
+    # Without an LGD pincode-to-district reference gate 12 is skipped, and a
+    # skipped gate is not a pass: the exit status is 2, not 0.
     r = _cli("gates.py", "--out-dir", out, "--input", src, "--baseline", "none")
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert "11 of 11 gates passed" in r.stdout
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "11 of 12 gates passed, 0 failed, 1 skipped" in r.stdout
+    assert "NOT RELEASE-READY" in r.stdout
 
     # Any failing gate makes the command exit non-zero.
     (out / "localities.json").write_text("{}", encoding="utf-8")
@@ -656,4 +664,5 @@ def test_header_spelling_variants_are_accepted(tmp_path):
     out = tmp_path / "official"
     B.build(path, out, retrieved="2026-01-02", snapshot="2025-12-30")
     results = G.run_gates(out, path)
-    assert all(r["passed"] for r in results), [r for r in results if not r["passed"]]
+    assert all(r["passed"] for r in results[:11]), [r for r in results if not r["passed"]]
+    assert results[11]["status"] == "SKIPPED"

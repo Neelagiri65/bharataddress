@@ -24,6 +24,10 @@ PINCODE_RE = re.compile(r"\b([1-8]\d{5})\b")
 _TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z./]*|\d+|,|-")
 
 
+# Ordinal suffixes. Directly after a digit these are never abbreviations.
+_ORDINAL_SUFFIXES = frozenset({"st", "nd", "rd", "th"})
+
+
 @lru_cache(maxsize=1)
 def _abbreviations() -> dict[str, str]:
     raw = (files("bharataddress.data") / "abbreviations.json").read_text(encoding="utf-8")
@@ -68,6 +72,15 @@ def expand_abbreviations(text: str) -> str:
 
     def repl(match: re.Match[str]) -> str:
         tok = match.group(0)
+        # An ordinal suffix glued to a digit ("3RD", "1st", "21ST.") is not a
+        # road/street abbreviation. "nd" and "th" are not abbreviation keys
+        # today; they are listed so that they stay safe if one is ever added.
+        if (
+            tok.rstrip(".").lower() in _ORDINAL_SUFFIXES
+            and match.start() > 0
+            and text[match.start() - 1].isdigit()
+        ):
+            return tok
         return single.get(tok.lower(), tok)
 
     text = re.sub(r"[A-Za-z][A-Za-z./]*", repl, text)

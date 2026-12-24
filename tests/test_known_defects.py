@@ -26,7 +26,8 @@ Conventions:
 * Every address below was written for this file. None is a real address.
 
 Defect identifiers (C1, C4, M1, M5, M6) are those of the December 2026
-adversarial review. Each reason string also carries the baseline measured on
+adversarial review. The ordinal defect that was pinned here is fixed; its tests
+are ordinary regression tests in ``tests/test_ordinals.py``. Each reason string also carries the baseline measured on
 ``main`` at ``2eca753``.
 
 Run with: ``PYTHONPATH=. python3 -m pytest tests/test_known_defects.py -q -rxX``
@@ -134,44 +135,6 @@ def test_is_deliverable_false_when_pincode_not_in_directory(address, number):
     parsed = dataclasses.replace(parse(address), state="Maharashtra")
     assert parsed.pincode == number and parsed.city
     assert is_deliverable(parsed) is False
-
-
-# --------------------------------------------------------------------------
-# Ordinals rewritten as road and street
-# --------------------------------------------------------------------------
-
-ORDINAL_ADDRESSES = [
-    "12, 3RD CROSS, 1ST MAIN, Indiranagar, Bangalore 560038",
-    "12, 3rd cross, 1st main, Indiranagar, Bangalore 560038",
-]
-# A digit glued to "road" or "street" is the corruption: "3RD" -> "3road".
-CORRUPTED_ORDINAL = re.compile(r"\d(?:road|street)\b", re.IGNORECASE)
-OUTPUT_FIELDS = ("building_number", "building_name", "landmark", "locality", "sub_locality", "city")
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="Ordinals: 'rd' and 'st' after a digit are expanded as abbreviations. "
-    "Baseline: cleaned text reads '3road CROSS, 1street MAIN' (and the same in lower case).",
-)
-@pytest.mark.parametrize("address", ORDINAL_ADDRESSES, ids=["upper", "lower"])
-def test_ordinals_survive_in_cleaned_text(address):
-    cleaned = parse(address).cleaned
-    assert not CORRUPTED_ORDINAL.search(cleaned), cleaned
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="Ordinals: the corruption reaches output fields. "
-    "Baseline: sub_locality '3road CROSS', locality '1street MAIN' (and the same in lower case).",
-)
-@pytest.mark.parametrize("address", ORDINAL_ADDRESSES, ids=["upper", "lower"])
-def test_ordinals_survive_in_output_fields(address):
-    result = parse(address)
-    fields = " | ".join(str(getattr(result, name) or "") for name in OUTPUT_FIELDS)
-    assert not CORRUPTED_ORDINAL.search(fields), fields
 
 
 # --------------------------------------------------------------------------

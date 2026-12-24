@@ -1,0 +1,4 @@
+{
+ "note": "Reviewed corrections for pincodes whose every office is mislabelled in the source, applied after the vote. Each entry needs 'state', 'district' (both must resolve through the tables), 'reason', 'source' and 'reviewed'. Empty on purpose: the five candidates found on the public mirror are listed in docs/DIRECTORY_BUILD.md and wait for the official file and the owner's decision.",
+ "pincodes": {}
+}

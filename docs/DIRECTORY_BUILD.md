@@ -217,9 +217,12 @@ pincodes. Mirror, not verified against the official file.
 - 19,486 keys (100 dropped: no usable state or district); 36 states; 745
   districts; 1,173 multi-district pincodes; 49 multi-state; 919 ambiguous.
 - Centroids for 19,350 keys (99.30%).
-- `city_source`: `metro_map` 788, `head_office` 543, `district` 18,155. 942
-  distinct city names (741 when city was the district); 2,008 records carry
-  `city_aliases`.
+- `city_source`: `metro_map` 788, `head_office` 339, `district` 18,359. 820
+  distinct city names, 824 distinct (state, city) pairs (741 names when city
+  was the district); 2,015 records carry `city_aliases`. With the second
+  head-office guard, now switched off (section 8), the figures were 788, 543
+  and 18,155, and 942 names: 204 pincodes moved from `head_office` to
+  `district` and nothing else changed.
 - Ten of the eleven gates pass, gate 11 among them (two allow-listed values:
   `Bengaluru Rural` on 14 records, `Kanpur Dehat` on 16).
   **Gate 4 fails**: 8 prefix violations, 3 allow-listed
@@ -255,14 +258,19 @@ gazetteer is read and no city is invented. The first step that answers wins;
    start with one of `pincode_prefixes`, to a city. `aliases` (old or other
    names) are written to `city_aliases`.
 2. **`head_office`** - the pincode holds exactly one head office (office type
-   `HO`) and either (a) the postal division of that head office is named
-   after it, comparing the two names without case, punctuation, the word
-   `Division` and the qualifiers `North`, `South`, `East`, `West`, `Central`,
-   `City`, `Moffusil`, `GPO`, `HO`, `HQ`, or (b) at least two other offices
-   of the same district carry its name as their first or last words (for a head office `Sampleganj`:
-   `Sampleganj Bazaar`, `East Sampleganj`). The city is the head office's name without its
-   suffix. If the tables know that name as another name of the district, the
-   district's name becomes an alias.
+   `HO`) and the postal division of that head office is named after it,
+   comparing the two names without case, punctuation, the word `Division`
+   and the qualifiers `North`, `South`, `East`, `West`, `Central`, `City`,
+   `Moffusil`, `GPO`, `HO`, `HQ` (guard (a)). The city is the head office's
+   name without its suffix. If the tables know that name as another name of
+   the district, the district's name becomes an alias.
+
+   A second guard, (b), is **switched off**: at least two other offices of
+   the same district carry the head office's name as their first or last
+   words (for a head office `Sampleganj`: `Sampleganj Bazaar`, `East
+   Sampleganj`). The code is kept behind `HEAD_OFFICE_CARRIER_GUARD = False`
+   in `cities.py`, with a test for each setting. See "Decided by the owner"
+   below.
 3. **`district`** - otherwise the district name. `city_aliases` then holds
    the old district names from `district_overlay.json` (`Allahabad` for
    `Prayagraj`, `Belgaum` for `Belagavi`).
@@ -270,11 +278,21 @@ gazetteer is read and no city is invented. The first step that answers wins;
 A metro entry with `"after_head_office": true` gives way to step 2, so a town
 with its own head office inside a mapped district keeps its name.
 
+### Decided by the owner (2026-12-24)
+
+- **Guard (a) only.** The second head-office guard (b) is removed from the
+  rule until the official directory file is available. The measured support
+  for it was weak (see "What was measured"). On the mirror it had added 204
+  pincodes; those now answer with the district.
+- **`Delhi`, with `New Delhi` as an alias.** All eleven districts of Delhi
+  answer `Delhi`, and `New Delhi` is in `city_aliases` on every Delhi
+  pincode.
+
 ### The metro map
 
 | City | Covers | Old names | Deliberate limits |
 |---|---|---|---|
-| Delhi | All eleven districts of Delhi | New Delhi | See the open questions |
+| Delhi | All eleven districts of Delhi | New Delhi | Decided by the owner: `Delhi` everywhere, the New Delhi district included |
 | Mumbai | Mumbai, Mumbai Suburban | Bombay | Thane district's prefix-400 pincodes (Thane, Navi Mumbai) are not included |
 | Bengaluru | Bengaluru Urban; Bengaluru Rural for prefix 560 only | Bangalore | The rest of Bengaluru Rural stays the district name (allow-listed in gate 11) |
 | Ramanagara | Bengaluru South, after the head-office step | | The directory still prints `RAMANAGARA`; that label is used instead of the 2025 name, which reads as part of the city |
@@ -329,7 +347,9 @@ What these numbers say:
 - **Division and region names** find the metro for Delhi, Mumbai, Chennai,
   Kolkata and Hyderabad but are wrong for most of the country. They are
   evidence for the reasons in the metro map, not a rule.
-- A **head office** names a town when one of the two guards holds. The
+- A **head office** was measured under two guards; the build now uses guard
+  (a) alone, and the figures in this bullet and in the two tables below it
+  were taken with both guards on and have not been taken again. The
   references do not settle this: against the shipped table the
   `head_office` records agree less often than the district name does on the
   same keys (58.6% against 60.4% of 543), and only the gold rows favour them
@@ -350,7 +370,11 @@ as `#N/A` left out) and counts an old name through `city_aliases` and the
 district tables. That is why the district rule reads 51.5% there and 50.6%
 here.
 
-The rule as built, against the old district rule:
+The rule as it was built with both head-office guards, against the old
+district rule. Not measured again with guard (a) alone: the 204 pincodes that
+guard (b) added now answer with the district, so the `head_office` row
+describes 543 records where the build now has 339, and the "New rule" row
+and the evaluation figures below it will have moved a little:
 
 | | Shipped city, 18,922 keys | Ten metros, 780 | Gold rows, 185 | Gold, metros, 98 |
 |---|---|---|---|---|
@@ -360,7 +384,7 @@ The rule as built, against the old district rule:
 | New rule, `head_office` records only | 58.6% of 543 (district: 60.4%) | | 70.7% of 41 (65.9%) | |
 
 Public evaluation (`scripts/evaluate.py`, 200 rows) in a scratch copy with
-the rebuilt data: city F1 0.662 (shipped data 0.959; city = district 0.585),
+the data rebuilt under both guards: city F1 0.662 (shipped data 0.959; city = district 0.585),
 district F1 0.647 (0.965), state 0.968 (0.971). 61 rows that matched on city
 with the shipped data no longer do, and 3 are gained:
 
@@ -385,7 +409,7 @@ the absent pincode.
 
 ### What remains unresolved
 
-- 18,155 of 19,486 records still answer with the district name. Towns that
+- 18,359 of 19,486 records still answer with the district name. Towns that
   have only a sub office (Sohna, Kasauli, Savner) cannot be told from
   neighbourhoods with the directory alone.
 - The head office gives a town to its own pincode only. Other pincodes of
@@ -393,8 +417,9 @@ the absent pincode.
 - A head-office town can contradict the district the vote chose, where the
   district label in the mirror is wrong: `Agartala` under Telangana / Nirmal
   (799001, one of the five mislabelled pincodes), `Kanpur` under Fatehpur
-  (208001), `Dhampur` under Aligarh (246761). The town is the better answer
-  in each; the district needs the fix.
+  (208001). The town is the better answer in each; the district needs the
+  fix. (246761, where the mirror's district is Aligarh and the head office
+  is Dhampur, answers `Aligarh` now that guard (b) is off.)
 - Head-office names follow the directory, including its old spellings and
   errors: `Calicut`, `Cuddapah`, `Burdwan`, `Faizabad`, `Osmanabad`,
   `Sriganganagar`, and `BDeoghar` in the mirror. Where the tables know the
@@ -406,13 +431,10 @@ the absent pincode.
 
 ## 9. Open questions for the owner
 
-1. **`Delhi` or `New Delhi`.** All eleven districts now answer `Delhi`, with
-   `New Delhi` in `city_aliases` on every Delhi pincode. The shipped table
-   said `New Delhi` for all of them, and the gold set says `New Delhi` on 14
-   rows. The public evaluation cannot settle it: its matcher accepts either
-   against the other. The alternative is `New Delhi` for the New Delhi
-   district (17 pincodes in the mirror) or for all.
-2. **Metro boundaries left out on purpose** (section 8): prefix-600
+Decided and no longer open (section 8, "Decided by the owner"): `Delhi` with
+`New Delhi` as an alias; head-office guard (a) only.
+
+1. **Metro boundaries left out on purpose** (section 8): prefix-600
    pincodes outside Chennai district (40; a head office names Tambaram for
    one), prefix-700 pincodes in the 24 Parganas (89; head offices name
    Barrackpore, Barasat and Baruipur), Thane and Navi Mumbai under prefix 400
@@ -420,13 +442,10 @@ the absent pincode.
    Also `Ramanagara` for the Bengaluru South district; `Ahmedabad`,
    `Gurugram` and `Kanpur` for their whole districts (an address written
    `Sohna` now answers `Gurugram`); and whether `Ernakulam` district should answer
-   `Kochi` (a head office says so for 682001 only).
-3. **The second head-office guard** (two other offices of the district carry
-   the name): 204 pincodes in the mirror, four known parts of larger cities
-   among them. Confirm it, raise the threshold, or drop it and keep guard (a)
-   alone (339 pincodes).
-4. **Existing tests on rebuilt data** (run in a scratch copy, nothing
-   committed): 2 of the 199 that run change from pass to fail, the same two
+   `Kochi` (the head office of 682001 says so, but its division is not
+   named after it, so with guard (a) alone no pincode answers `Kochi`).
+2. **Existing tests on rebuilt data** (run in a scratch copy with both
+   head-office guards on, nothing committed, not run again since): 2 of the 199 that run change from pass to fail, the same two
    as under the district rule; the 4 skipped tests need the optional
    transliteration extra and were not evaluated.
    - `test_parse_components[bangalore_mg]` expects city `Bangalore` and gets
@@ -436,37 +455,37 @@ the absent pincode.
      district F1 0.965 to 0.647; the causes are in section 8. The set's
      labels were aligned to the old table, so the set needs relabelling, or
      the gate rebaselining, before rebuilt data can ship.
-5. **Teaching the parser `city_aliases`**: match the old name in the text,
+3. **Teaching the parser `city_aliases`**: match the old name in the text,
    and decide whether to answer with the name the person wrote.
-6. **`state_languages.json`** is keyed by the old labels `Pondicherry`,
+4. **`state_languages.json`** is keyed by the old labels `Pondicherry`,
    `Lakshdweep` and `Chattisgarh`. The rebuilt table says `Puducherry` and
    `Lakshadweep`, so those lookups stop matching until that file is updated.
-7. **State display strings.** `Dadra and Nagar Haveli and Daman and Diu`
+5. **State display strings.** `Dadra and Nagar Haveli and Daman and Diu`
    (LGD prefixes "The"), `Jammu and Kashmir` (was `Jammu & Kashmir`),
    `Andaman and Nicobar Islands` (was `Andaman Nicobar`).
-8. **District display strings** follow the directory: `Y.S.R.`, `SPSR
+6. **District display strings** follow the directory: `Y.S.R.`, `SPSR
    Nellore`, `Leh Ladakh`, `Ahmadabad`, `24 Paraganas North`, `Lakshadweep
    District`. Decide whether to adopt LGD spellings once the official list is
    in hand.
-9. **The five mislabelled pincodes** in section 7, and whether Army Postal
+7. **The five mislabelled pincodes** in section 7, and whether Army Postal
    Service pincodes (prefix 90) belong in the table at all.
-10. **Transposed coordinates** (791 rows in the mirror) are rejected. Swapping
+8. **Transposed coordinates** (791 rows in the mirror) are rejected. Swapping
    them back would be a repair of the source; coverage passes without it.
-11. **Centroid quality.** Against the shipped centroids on 15,912 shared keys
+9. **Centroid quality.** Against the shipped centroids on 15,912 shared keys
    the median distance is 3.4 km, the 90th percentile 28.9 km and the 99th
    146.9 km. State extents for states with fewer than 100 pincodes are a
    plain minimum and maximum, so one bad value widens them (Nagaland,
    Tripura). Coverage is 99.30%, but a single-office pincode with a
    wrong coordinate inside its own state and within 200 km of its sorting
    district is accepted. The thresholds (50, 100, 200 km) are judgement.
-12. **Size.** `pincodes.json` is 5.57 MB (4.27 MB today) and `localities.json`
+10. **Size.** `pincodes.json` is 5.57 MB (4.27 MB today) and `localities.json`
    2.26 MB (2.57 MB). The pre-commit hook rejects files over 1 MB, so
    committing the rebuilt data needs a decision on the hook, not a bypass.
-13. **`district_aliases.json`** is a new file. Shipping it and teaching the
+11. **`district_aliases.json`** is a new file. Shipping it and teaching the
     parser and validator to read it is work for the parser side.
-14. **Dropped keys.** 7,740 shipped keys are absent from the mirror and 515
+12. **Dropped keys.** 7,740 shipped keys are absent from the mirror and 515
     are new. 100 mirror pincodes are dropped because every row has `NA` for
     state or district.
-15. **`DATA_LICENSES.md`, `NOTICE` and the old scripts**
+13. **`DATA_LICENSES.md`, `NOTICE` and the old scripts**
     (`build_pincode_data.py`, `build_pincode_centroids.py`) are untouched.
     They change when the rebuilt data is committed.

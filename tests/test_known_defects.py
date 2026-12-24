@@ -33,6 +33,7 @@ Run with: ``PYTHONPATH=. python3 -m pytest tests/test_known_defects.py -q -rxX``
 """
 from __future__ import annotations
 
+import inspect
 import re
 import socket
 
@@ -87,8 +88,7 @@ def test_contradicting_pincode_is_not_applied_at_full_confidence(address, stated
     strict=True,
     raises=AssertionError,
     reason="C4: spaced, hyphenated and glued pincodes are not extracted. "
-    "Baseline: pincode is None for all three forms; 0 of 128 spaced pincodes "
-    "extracted on the synthetic set.",
+    "Baseline: pincode is None for all three forms.",
 )
 @pytest.mark.parametrize(
     "address,expected",
@@ -262,10 +262,13 @@ def test_geocoder_docstring_matches_its_online_lookup():
     strict=True,
     raises=AssertionError,
     reason="M1: parse() takes a geocode flag that can send address text to a third party, "
-    "and its docstring does not mention the flag. Baseline: 'geocode' absent from parse.__doc__.",
+    "and its docstring does not mention the flag. Baseline: flag present, 'geocode' absent "
+    "from parse.__doc__. Fix by documenting the flag or by removing it from parse().",
 )
-def test_parse_docstring_documents_the_geocode_flag():
-    assert "geocode" in (parse.__doc__ or "")
+def test_parse_geocode_flag_is_documented_or_absent():
+    has_flag = "geocode" in inspect.signature(parse).parameters
+    documented = "geocode" in (parse.__doc__ or "")
+    assert documented or not has_flag
 
 
 # --------------------------------------------------------------------------

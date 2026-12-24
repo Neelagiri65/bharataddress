@@ -517,6 +517,85 @@ def test_overrides_are_validated_and_applied(tmp_path):
         run_build(tmp_path, fixture_rows(), name="bad", overrides=bad)
 
 
+def _unverified_rows():
+    # Invented pincodes: three neighbours with the same first four digits in
+    # Telangana and one whose only office is labelled with another state.
+    return fixture_rows() + [
+        row("504901", "Sample One B.O", "TELANGANA", "ADILABAD", 19.6, 78.5),
+        row("504902", "Sample Two B.O", "TELANGANA", "ADILABAD", 19.6, 78.5),
+        row("504903", "Sample Three B.O", "TELANGANA", "NIRMAL", 19.1, 78.3),
+        row("504946", "Sample Four B.O", "ANDHRA PRADESH", "PRAKASAM", 19.5, 78.6),
+    ]
+
+
+def test_an_override_without_a_verified_district_uses_the_fallback_and_is_reported(tmp_path):
+    entry = {"state": "Telangana", "district_unverified": True, "reason": "test",
+             "source": "test", "reviewed": "2026-01-02"}
+    _, out, report = run_build(tmp_path, _unverified_rows(), overrides={"504946": entry})
+    rec = load(out, "pincodes.json")["504946"]
+    # The state is the reviewed one; the district is the plurality district
+    # of the neighbouring pincodes (same first four digits) in that state.
+    assert rec["state"] == "Telangana" and rec["district"] == "Adilabad"
+    assert rec["ambiguous"] is True
+    assert report["input"]["pincodes_overridden"] == 1
+    assert report["input"]["overrides_district_unverified"] == {
+        "504946": {"state": "Telangana", "district": "Adilabad", "prefix": "5049",
+                   "neighbours": {"Adilabad": 2, "Nirmal": 1}}}
+    import io
+    text = io.StringIO()
+    B.print_report(report, out=text)
+    assert "district unverified" in text.getvalue() and "504946" in text.getvalue()
+    # A verified override is not listed there and is not flagged.
+    good = {"504946": {"state": "Telangana", "district": "Nirmal", "reason": "test",
+                       "source": "test", "reviewed": "2026-01-02"}}
+    _, out2, report2 = run_build(tmp_path, _unverified_rows(), name="good", overrides=good)
+    assert load(out2, "pincodes.json")["504946"]["district"] == "Nirmal"
+    assert "ambiguous" not in load(out2, "pincodes.json")["504946"]
+    assert report2["input"]["overrides_district_unverified"] == {}
+
+
+def test_the_fallback_breaks_ties_alphabetically_and_widens_to_three_digits(tmp_path):
+    entry = {"state": "Telangana", "district_unverified": True, "reason": "test",
+             "source": "test", "reviewed": "2026-01-02"}
+    rows = [r for r in _unverified_rows() if r[4] != "504902"]
+    _, out, report = run_build(tmp_path, rows, overrides={"504946": entry})
+    assert load(out, "pincodes.json")["504946"]["district"] == "Adilabad"
+    # No neighbour shares four digits: the first three decide.
+    rows = [["504846" if c == "504946" else c for c in r] for r in _unverified_rows()]
+    _, out, report = run_build(tmp_path, rows, name="wide", overrides={"504846": entry})
+    assert load(out, "pincodes.json")["504846"]["district"] == "Adilabad"
+    assert report["input"]["overrides_district_unverified"]["504846"]["prefix"] == "504"
+    # Neighbours of another state do not vote; with none left the build stops.
+    lonely = {**entry, "state": "Kerala"}
+    with pytest.raises(SystemExit):
+        run_build(tmp_path, _unverified_rows(), name="lonely", overrides={"504946": lonely})
+
+
+def test_an_override_names_a_district_or_says_it_is_unverified_never_both(tmp_path):
+    base = {"state": "Telangana", "reason": "x", "source": "x", "reviewed": "x"}
+    for bad in (base,
+                {**base, "district": "Adilabad", "district_unverified": True},
+                {**base, "district_unverified": "yes"},
+                {**base, "district_unverified": False}):
+        with pytest.raises(SystemExit):
+            run_build(tmp_path, _unverified_rows(), name="bad", overrides={"504946": bad})
+
+
+def test_the_committed_overrides_are_complete():
+    table = A.load_district_table()
+    overrides = A.load_overrides()
+    assert set(overrides) == {"334002", "384316", "504346", "612906", "799001"}
+    for pin, o in overrides.items():
+        assert o["state"] in A.STATES and not A.prefix_violation(pin, o["state"]), pin
+        assert o["reason"].strip() and o["source"].strip() and o["reviewed"], pin
+        assert o["state_evidence"].strip() and o["district_evidence"].strip(), pin
+        if o.get("district_unverified"):
+            assert "district" not in o, pin
+        else:
+            assert table.resolve(o["state"], o["district"]) == o["district"], pin
+    assert [p for p, o in overrides.items() if o.get("district_unverified")] == ["504346"]
+
+
 def test_refuses_to_write_inside_the_repository(tmp_path):
     with pytest.raises(SystemExit):
         B.resolve_out_dir(str(ROOT / "bharataddress" / "data"), write_package=False)

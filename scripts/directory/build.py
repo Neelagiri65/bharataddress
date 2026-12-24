@@ -60,7 +60,7 @@ import aliases as A  # noqa: E402
 import cities as C  # noqa: E402
 
 BUILD_SCRIPT = "scripts/directory/build.py"
-BUILD_VERSION = "1.3.0"
+BUILD_VERSION = "1.4.0"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DATA = REPO_ROOT / "bharataddress" / "data"
 
@@ -367,19 +367,65 @@ def centroid_from_neighbours(pts, neighbours, counts):
 # --------------------------------------------------------------------------
 # build
 
-def apply_overrides(winners: dict, overrides: dict, table: A.DistrictTable) -> int:
+def override_fallback_district(pin: str, state: str, votes: dict, skip) -> tuple[str, str, dict]:
+    """District for an override whose district could not be verified.
+
+    The plurality district among the other pincodes that share the first
+    four digits and that the vote placed in `state` (one vote per pincode,
+    ties broken alphabetically); the first three digits when no pincode
+    shares four. `votes` holds the winners before any override, and the
+    overridden pincodes (`skip`) do not vote. Returns (district, prefix,
+    {district: pincodes}). This is a placeholder, not evidence: the record is
+    flagged `ambiguous` and listed in the build report.
+    """
+    for width in (4, 3):
+        tally = collections.Counter(
+            w["district"] for other, w in votes.items()
+            if w is not None and other not in skip and other[:width] == pin[:width]
+            and w["state"] == state)
+        if tally:
+            return _top(tally), pin[:width], dict(sorted(tally.items()))
+    raise SystemExit(f"pincode_overrides.json: {pin}: district_unverified is set and no "
+                     f"neighbouring pincode with prefix {pin[:3]} is in {state}")
+
+
+def apply_overrides(winners: dict, overrides: dict, table: A.DistrictTable) -> tuple[int, dict]:
+    """Apply the reviewed corrections. Returns (applied, unverified).
+
+    An entry gives `state`, `reason`, `source`, `reviewed` and either a
+    canonical `district` or `"district_unverified": true` (never both): the
+    district then comes from override_fallback_district().
+    """
     applied = 0
+    unverified: dict[str, dict] = {}
+    before = {pin: (None if w is None else {"state": w["state"], "district": w["district"]})
+              for pin, w in winners.items()}
     for pin, o in sorted(overrides.items()):
-        missing = [f for f in ("state", "district", "reason", "source", "reviewed") if not o.get(f)]
-        if missing or o["state"] not in A.STATES or table.resolve(o["state"], o["district"]) != o["district"]:
+        missing = [f for f in ("state", "reason", "source", "reviewed") if not o.get(f)]
+        flag = o.get("district_unverified", False)
+        if missing or o["state"] not in A.STATES or type(flag) is not bool:
+            raise SystemExit(f"pincode_overrides.json: {pin}: incomplete entry or a name "
+                             f"that is not canonical (missing {missing})")
+        if flag == ("district" in o):
+            raise SystemExit(f"pincode_overrides.json: {pin}: give a canonical 'district' or "
+                             "'district_unverified': true, not both and not neither")
+        if not flag and table.resolve(o["state"], o["district"]) != o["district"]:
             raise SystemExit(f"pincode_overrides.json: {pin}: incomplete entry or a name "
                              f"that is not canonical (missing {missing})")
         w = winners.get(pin)
         if w is None:
             continue
-        w["state"], w["district"] = o["state"], o["district"]
+        if flag:
+            district, prefix, tally = override_fallback_district(pin, o["state"], before,
+                                                                 overrides)
+            unverified[pin] = {"state": o["state"], "district": district, "prefix": prefix,
+                               "neighbours": tally}
+            w["ambiguous"] = True
+        else:
+            district = o["district"]
+        w["state"], w["district"] = o["state"], district
         applied += 1
-    return applied
+    return applied, unverified
 
 
 def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | None = None,
@@ -394,7 +440,7 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
     old_names = C.district_old_names(table)
     pins, stats = read_directory(input_path, table)
     winners = {pin: vote(e["rows"]) for pin, e in pins.items()}
-    n_overridden = apply_overrides(winners, overrides or {}, table)
+    n_overridden, unverified_overrides = apply_overrides(winners, overrides or {}, table)
     extents = state_extents(pins, winners)
     counts = collections.Counter()
     pincodes: dict[str, dict] = {}
@@ -486,6 +532,7 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
             rec.update(extra)
     stats["input_distinct_pincodes"] = len(pins)
     stats["pincodes_overridden"] = n_overridden
+    stats["overrides_district_unverified"] = unverified_overrides
     stats["dropped_no_usable_state_or_district"] = len(dropped)
     stats["dropped_pincodes"] = dropped
     stats.update(sorted(counts.items()))
@@ -764,6 +811,9 @@ def print_report(report: dict, out=sys.stdout) -> None:
     p(f"states {report['distinct_states']}; districts {report['distinct_districts']}; "
       f"rows moved to a successor state {i.get('rows_moved_to_successor_state', 0):,}; "
       f"pincodes overridden {i.get('pincodes_overridden', 0)}")
+    for pin, u in sorted(i.get("overrides_district_unverified", {}).items()):
+        p(f"  override {pin}: district unverified; {u['state']} / {u['district']} is the "
+          f"plurality of the neighbouring pincodes with prefix {u['prefix']} {u['neighbours']}")
     c = report["city"]
     p(f"city: {c['sources']}; distinct (state, city) {c['distinct_cities']:,}; distinct names "
       f"{c['distinct_city_names']:,}; with aliases {c['with_aliases']:,}; equal to the district "

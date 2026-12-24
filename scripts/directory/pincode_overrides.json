@@ -1,4 +1,50 @@
 {
- "note": "Reviewed corrections for pincodes whose every office is mislabelled in the source, applied after the vote. Each entry needs 'state', 'district' (both must resolve through the tables), 'reason', 'source' and 'reviewed'. Empty on purpose: the five candidates found on the public mirror are listed in docs/DIRECTORY_BUILD.md and wait for the official file and the owner's decision.",
- "pincodes": {}
+ "note": "Reviewed corrections for pincodes whose every usable office row is mislabelled in the source, applied after the vote. Each entry needs 'state', 'reason', 'source' and 'reviewed', and either 'district' (a canonical name of that state) or '\"district_unverified\": true', never both. 'state_evidence' and 'district_evidence' say what in the official file the entry rests on; counts are office rows of that file. The district is taken from the file only when every row of the other pincodes that share the first five digits carries one district of the corrected state; otherwise the entry is 'district_unverified', the build fills the district with the plurality district of the neighbouring pincodes that share the first four digits in that state (three digits when none shares four), flags the record 'ambiguous' and lists it in the build report. Nothing here comes from memory or from a source other than the file.",
+ "pincodes": {
+  "334002": {
+   "state": "Rajasthan",
+   "district": "Bikaner",
+   "reason": "The file labels the pincode's one office Chhattisgarh / Raipur; the postal circle and the pincode prefix both say Rajasthan.",
+   "state_evidence": "Its one office row is in Rajasthan Circle, Jodhpur Region, Bikaner Division; prefix 33 is a Rajasthan prefix.",
+   "district_evidence": "Its office is named after Bikaner. The 4 other pincodes that share the first five digits (41 rows) and all 86 rows that share the first four are labelled Rajasthan / Bikaner; 330 of the 331 rows of Bikaner Division are, the other being this one.",
+   "source": "All India Pincode Directory, official file from https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month, retrieved 2026-12-24, 165,627 rows, sha256 701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5; no other source was used",
+   "reviewed": "2026-12-24"
+  },
+  "384316": {
+   "state": "Gujarat",
+   "district": "Mahesana",
+   "reason": "The file labels the pincode's one office Rajasthan / Nagaur; the postal circle and the pincode prefix both say Gujarat.",
+   "state_evidence": "Its one office row is in Gujarat Circle, Ahmedabad HQ Region, Mahesana Division; prefix 38 is a Gujarat prefix.",
+   "district_evidence": "The 2 other pincodes that share the first five digits (19 rows) and all 86 rows that share the first four are labelled Gujarat / Mahesana; 308 of the 309 rows of Mahesana Division are, the other being this one.",
+   "source": "All India Pincode Directory, official file from https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month, retrieved 2026-12-24, 165,627 rows, sha256 701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5; no other source was used",
+   "reviewed": "2026-12-24"
+  },
+  "504346": {
+   "state": "Telangana",
+   "district_unverified": true,
+   "reason": "The file labels the pincode's offices Andhra Pradesh / Prakasam; the postal circle and the pincode prefix both say Telangana.",
+   "state_evidence": "18 of its 19 office rows are in Telangana Circle, Hyderabad Region, Adilabad Division (the 19th, in Andhra Pradesh Circle, has no state or district); prefix 50 is a Telangana prefix.",
+   "district_evidence": "Not determined by the file. No other pincode shares the first five digits. The rows that share the first four are split over four Telangana districts (Adilabad 118, Nirmal 20, Kumuram Bheem Asifabad 17, Mancherial 7), and Adilabad Division serves all four. The office names were not matched against any outside source.",
+   "source": "All India Pincode Directory, official file from https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month, retrieved 2026-12-24, 165,627 rows, sha256 701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5; no other source was used",
+   "reviewed": "2026-12-24"
+  },
+  "612906": {
+   "state": "Tamil Nadu",
+   "district": "Ariyalur",
+   "reason": "The file labels the pincode's one office Kerala / Kozhikode; the postal circle and the pincode prefix both say Tamil Nadu.",
+   "state_evidence": "Its one office row is in Tamilnadu Circle, Central Region, Tiruchirapalli Division; prefix 61 is a Tamil Nadu prefix.",
+   "district_evidence": "The 5 other pincodes that share the first five digits (39 rows, which are also all the rows that share the first four) are labelled Tamil Nadu / Ariyalur.",
+   "source": "All India Pincode Directory, official file from https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month, retrieved 2026-12-24, 165,627 rows, sha256 701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5; no other source was used",
+   "reviewed": "2026-12-24"
+  },
+  "799001": {
+   "state": "Tripura",
+   "district": "West Tripura",
+   "reason": "The file labels four of the pincode's five offices Telangana / Nirmal (the fifth has no state or district); the postal circle and the pincode prefix both say Tripura.",
+   "state_evidence": "All five office rows are in North Eastern Circle, North East - I Region, Agartala Division; prefix 79 covers the north-eastern states and 799 pincodes are otherwise labelled Tripura.",
+   "district_evidence": "The 8 other pincodes that share the first five digits (53 rows) are all labelled Tripura / West Tripura. Of the rows that share the first four digits, 84 are West Tripura, 11 Gomati and 7 Sepahijala. Its head office and three other offices carry the name of Agartala Division.",
+   "source": "All India Pincode Directory, official file from https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month, retrieved 2026-12-24, 165,627 rows, sha256 701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5; no other source was used",
+   "reviewed": "2026-12-24"
+  }
+ }
 }

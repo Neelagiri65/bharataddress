@@ -3,23 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>bharataddress — Open-source Indian address parser with native script support</title>
-    <meta name="description" content="Parse Indian addresses in 6 Indic scripts. 26,711 embedded pincodes, phonetic city matching, zero runtime dependencies. Free, offline, MIT licensed.">
+    <title>bharataddress — open-source Indian address parser for Python (alpha)</title>
+    <meta name="description" content="Alpha software. Python library that extracts a pincode from an Indian address and looks up state, district and city in an embedded pincode directory.">
     <meta name="author" content="Nativerse Ventures">
     <link rel="canonical" href="https://bharataddress.nativerse-ventures.com/">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://bharataddress.nativerse-ventures.com/">
-    <meta property="og:title" content="bharataddress — Open-source Indian address parser">
-    <meta property="og:description" content="Parse Indian addresses in 6 Indic scripts. 26,711 embedded pincodes, phonetic city matching, zero dependencies. Free, offline, MIT licensed.">
+    <meta property="og:title" content="bharataddress — open-source Indian address parser (alpha)">
+    <meta property="og:description" content="Alpha software. Python library that extracts a pincode from an Indian address and looks up state, district and city in an embedded pincode directory.">
     <meta property="og:site_name" content="bharataddress">
     <meta property="og:locale" content="en_GB">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="bharataddress — Open-source Indian address parser">
-    <meta name="twitter:description" content="Parse Indian addresses in 6 Indic scripts. 26,711 embedded pincodes, phonetic city matching, zero dependencies.">
+    <meta name="twitter:title" content="bharataddress — open-source Indian address parser (alpha)">
+    <meta name="twitter:description" content="Alpha software. Extracts a pincode from an Indian address and looks up state, district and city in an embedded pincode directory.">
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23E9C46A'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='%233B1C32' font-family='sans-serif' font-weight='bold'>B</text></svg>">
@@ -32,7 +32,7 @@
       "name": "bharataddress",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any",
-      "description": "Parse Indian addresses in 6 Indic scripts. 26,711 embedded pincodes, phonetic city matching, zero runtime dependencies. Free, offline, MIT licensed.",
+      "description": "Alpha software. Python library that extracts a pincode from an Indian address and looks up state, district and city in an embedded pincode directory.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -169,8 +169,9 @@
             border-radius: 12px; padding: 14px 20px; margin-bottom: 28px;
             font-family: var(--mono); font-size: 15px;
         }
+        .install-box { max-width: 100%; }
         .install-box .prompt { color: var(--gold); }
-        .install-box code { color: var(--text); }
+        .install-box code { color: var(--text); min-width: 0; overflow-wrap: anywhere; text-align: left; }
         .install-box button {
             background: none; border: none; color: var(--text-muted);
             cursor: pointer; padding: 4px; transition: color 0.2s;
@@ -368,9 +369,9 @@
             <span class="nav-logo-text">bharataddress</span>
         </a>
         <div class="nav-links">
-<a href="#accuracy">Accuracy</a>            <a href="#features">Features</a>
+            <a href="#features">Features</a>
             <a href="#use-cases">Use Cases</a>
-<a href="#enterprise">Enterprise</a>        </div>
+        </div>
         <div style="display:flex;gap:12px;align-items:center;">
             <a href="https://github.com/Neelagiri65/bharataddress" target="_blank" rel="noopener" style="color:var(--text-secondary);transition:color 0.2s;" aria-label="GitHub">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -388,14 +389,11 @@
         <div class="hero-badge-row" style="display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:24px;">
             <div class="hero-badge" style="margin-bottom:0;">
                 <span class="hero-badge-dot"></span>
-                v0.4.0 — Multilingual Release
+                v0.4.0 — alpha
             </div>
-            <a href="https://github.com/Neelagiri65/bharataddress" target="_blank" rel="noopener" aria-label="Star on GitHub" style="line-height:0;">
-                <img src="https://img.shields.io/github/stars/Neelagiri65/bharataddress?style=for-the-badge&logo=github&label=STAR%20ON%20GITHUB&color=E9C46A&labelColor=3B1C32" alt="GitHub stars" style="height:32px;display:block;">
-            </a>
         </div>
-        <h1>The open-source<br><span class="gold">Indian address parser</span></h1>
-        <p class="hero-sub">Parse addresses in Hindi, Tamil, Telugu, Kannada, Bengali, and Malayalam. No API keys. No rate limits. 26,711 embedded pincodes. Zero dependencies.</p>
+        <h1>An open-source<br><span class="gold">Indian address parser</span></h1>
+        <p class="hero-sub">A Python library that extracts a pincode from an Indian address and looks up state, district and city in an embedded pincode directory.<br><br><strong>Status (December 2026): alpha software.</strong> Accuracy figures shown here earlier have been withdrawn because they were measured against the project's own data. The embedded pincode directory is being rebuilt, and <code>district</code> values in particular are unreliable. A pincode currently overrides conflicting city or state text without warning. <code>parse(geocode=True)</code> makes a network call (to OpenStreetMap Nominatim). A corrected release is in preparation.</p>
 
         <div class="install-box">
             <span class="prompt">$</span>
@@ -419,211 +417,64 @@
     <div class="container">
         <div class="stats-grid">
             <div>
-                <div class="stat-value">26,711</div>
-                <div class="stat-label">Embedded Pincodes</div>
+                <div class="stat-value">0</div>
+                <div class="stat-label">Runtime Dependencies</div>
             </div>
             <div>
-                <div class="stat-value">6</div>
-                <div class="stat-label">Indic Scripts</div>
+                <div class="stat-value">MIT</div>
+                <div class="stat-label">Code Licence</div>
             </div>
             <div>
-                <div class="stat-value">19K+</div>
-                <div class="stat-label">Addresses / Second</div>
+                <div class="stat-value">3.10+</div>
+                <div class="stat-label">Python</div>
             </div>
             <div>
-                <div class="stat-value">162</div>
-                <div class="stat-label">Tests Passing</div>
+                <div class="stat-value">Alpha</div>
+                <div class="stat-label">Development Status</div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Accuracy / Benchmarks -->
-<section id="accuracy">
-    <div class="container">
-        <div style="text-align:center;">
-            <h2 class="section-heading">Real numbers, not marketing</h2>
-            <p class="section-sub">Evaluated on 200 real Indian addresses from the public gold set. Every number here is reproducible — run evaluate.py yourself.</p>
-        </div>
-
-        <div style="overflow-x:auto;">
-            <table class="benchmark-table">
-                <thead>
-                    <tr>
-<th>Approach</th><th>Pincode F1</th><th>State F1</th><th>City F1</th><th>District F1</th><th>Speed</th><th>Cost</th>                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="highlight">
-                        <td><strong>bharataddress</strong></td>
-                        <td><span class="val">0.995</span></td>
-                        <td><span class="val">0.971</span></td>
-                        <td><span class="val">0.959</span></td>
-                        <td><span class="val">0.965</span></td>
-                        <td><span class="val">19K addr/s</span></td>
-                        <td><span class="val">Free</span></td>
-                    </tr>
-                    <tr>
-                        <td>6-digit regex</td>
-                        <td>Format only</td>
-                        <td>N/A</td>
-                        <td>N/A</td>
-                        <td>N/A</td>
-                        <td>Fast</td>
-                        <td>Free</td>
-                    </tr>
-                    <tr>
-                        <td>India Post API</td>
-                        <td>Lookup only</td>
-                        <td>Lookup only</td>
-                        <td>N/A</td>
-                        <td>N/A</td>
-                        <td>API latency</td>
-                        <td>Free</td>
-                    </tr>
-                    <tr>
-                        <td>Google Maps Geocoding</td>
-                        <td>High</td>
-                        <td>High</td>
-                        <td>High</td>
-                        <td>High</td>
-                        <td>API latency</td>
-                        <td>~$5/1K req</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <p class="benchmark-note">bharataddress numbers from <a href="https://github.com/Neelagiri65/bharataddress/blob/main/tests/data/gold_200.jsonl">gold_200.jsonl</a>. Competitor rows show capability class, not head-to-head scores — they solve different problems.</p>
-
-        <div class="field-grid">
-            <div class="field-card">
-                <div class="field-name">Pincode</div>
-                <div class="field-f1">0.995</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:99.5%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">State</div>
-                <div class="field-f1">0.971</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:97.1%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">District</div>
-                <div class="field-f1">0.965</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:96.5%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">City</div>
-                <div class="field-f1">0.959</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:95.9%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">Building Number</div>
-                <div class="field-f1">0.962</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:96.2%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">Landmark</div>
-                <div class="field-f1">0.918</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:91.8%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">Locality</div>
-                <div class="field-f1">0.796</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:79.6%"></div></div>
-            </div>
-            <div class="field-card">
-                <div class="field-name">Building Name</div>
-                <div class="field-f1">0.679</div>
-                <div class="field-bar"><div class="field-bar-fill" style="width:67.9%"></div></div>
-            </div>
-        </div>
-    </div>
-</section>
 
 <!-- Features -->
 <section id="features" class="section-dark">
     <div class="container">
-        <div class="features-grid">
+        <div class="features-grid single">
             <div>
-                <h2 class="section-heading">Why Indian addresses break every parser</h2>
+                <h2 class="section-heading">What it does</h2>
                 <div class="feature-list" style="margin-top:28px;">
                     <div class="feature-item">
-                        <div class="feature-icon"><span class="num">28</span></div>
+                        <div class="feature-icon"><span class="num" style="font-size:14px;">PIN</span></div>
                         <div>
-                            <div class="feature-title">States & Union Territories</div>
-                            <div class="feature-desc">Each with different address conventions, administrative structures, and local naming patterns.</div>
+                            <div class="feature-title">Pincode to state, district and city</div>
+                            <div class="feature-desc">Extracts a six-digit pincode from an address and looks up state, district and city in the embedded directory. District values are currently unreliable; see the status note at the top of this page.</div>
                         </div>
                     </div>
                     <div class="feature-item">
-                        <div class="feature-icon"><span class="num">22</span></div>
+                        <div class="feature-icon"><span class="num">0</span></div>
                         <div>
-                            <div class="feature-title">Official Languages</div>
-                            <div class="feature-desc">Addresses written in scripts that most parsers can't read. bharataddress handles 6 of them natively.</div>
+                            <div class="feature-title">Zero runtime dependencies</div>
+                            <div class="feature-desc">The core install has no runtime dependencies. Requires Python 3.10 or later.</div>
                         </div>
                     </div>
                     <div class="feature-item">
-                        <div class="feature-icon"><span class="num" style="font-size:14px;">409</span></div>
+                        <div class="feature-icon"><span class="num" style="font-size:14px;">NET</span></div>
                         <div>
-                            <div class="feature-title">Vernacular Terms</div>
-                            <div class="feature-desc">Marg, Salai, Rasta, Veedhi — 409 regional terms for street, area, and building mapped to structured fields.</div>
+                            <div class="feature-title">No network call by default</div>
+                            <div class="feature-desc">The default parse() path makes no network call. parse(geocode=True) is the exception; it calls an online geocoder (OpenStreetMap Nominatim).</div>
                         </div>
                     </div>
                     <div class="feature-item">
-                        <div class="feature-icon"><span class="num">🔄</span></div>
+                        <div class="feature-icon"><span class="num">=</span></div>
                         <div>
-                            <div class="feature-title">City Renames & Misspellings</div>
-                            <div class="feature-desc">Gurgaon/Gurugram, Bombay/Mumbai, Madras/Chennai — phonetic matching handles official renames and common typos.</div>
+                            <div class="feature-title">Deterministic</div>
+                            <div class="feature-desc">Rules and an embedded directory, no ML model. The same input gives the same output.</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div>
-                <h3 style="font-weight:600;margin-bottom:16px;">Supported Scripts</h3>
-                <div class="lang-grid">
-                    <div class="lang-card">
-                        <div>
-                            <div class="lang-name">Hindi</div>
-                            <div class="lang-sample">गांधी मार्ग, नई दिल्ली</div>
-                        </div>
-                        <span class="lang-script">हिन्दी</span>
-                    </div>
-                    <div class="lang-card">
-                        <div>
-                            <div class="lang-name">Tamil</div>
-                            <div class="lang-sample">அண்ணா சாலை, சென்னை</div>
-                        </div>
-                        <span class="lang-script">தமிழ்</span>
-                    </div>
-                    <div class="lang-card">
-                        <div>
-                            <div class="lang-name">Telugu</div>
-                            <div class="lang-sample">గాంధీ రోడ్, హైదరాబాద్</div>
-                        </div>
-                        <span class="lang-script">తెలుగు</span>
-                    </div>
-                    <div class="lang-card">
-                        <div>
-                            <div class="lang-name">Kannada</div>
-                            <div class="lang-sample">ಎಂ.ಜಿ. ರಸ್ತೆ, ಬೆಂಗಳೂರು</div>
-                        </div>
-                        <span class="lang-script">ಕನ್ನಡ</span>
-                    </div>
-                    <div class="lang-card">
-                        <div>
-                            <div class="lang-name">Bengali</div>
-                            <div class="lang-sample">পার্ক স্ট্রিট, কলকাতা</div>
-                        </div>
-                        <span class="lang-script">বাংলা</span>
-                    </div>
-                    <div class="lang-card">
-                        <div>
-                            <div class="lang-name">Malayalam</div>
-                            <div class="lang-sample">എം.ജി. റോഡ്, കൊച്ചി</div>
-                        </div>
-                        <span class="lang-script">മലയാളം</span>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </section>
@@ -632,8 +483,8 @@
 <section>
     <div class="container">
         <div style="text-align:center;">
-            <h2 class="section-heading">Three lines to structured data</h2>
-            <p class="section-sub">Parse a single address or process thousands. Get structured fields with confidence scores and coordinates.</p>
+            <h2 class="section-heading">Usage</h2>
+            <p class="section-sub">Parse an address with the default parse() call, or use the DIGIPIN module on its own.</p>
         </div>
 
         <div class="code-grid">
@@ -645,42 +496,34 @@
 
 result = <span class="fn">parse</span>(<span class="str">"42 MG Road, Bangalore 560001"</span>)
 
-<span class="cmt"># result.pincode     &rarr; '560001'</span>
-<span class="cmt"># result.state       &rarr; 'Karnataka'</span>
-<span class="cmt"># result.district    &rarr; 'Bangalore'</span>
-<span class="cmt"># result.city        &rarr; 'Bangalore'</span>
-<span class="cmt"># result.locality    &rarr; 'MG Road'</span>
-<span class="cmt"># result.building_number &rarr; '42'</span>
-<span class="cmt"># result.latitude    &rarr; 12.9766</span>
-<span class="cmt"># result.longitude   &rarr; 77.60195</span>
-<span class="cmt"># result.confidence  &rarr; 0.9</span>
+print(result.pincode)
+<span class="cmt"># 560001</span>
+print(result.state)
+<span class="cmt"># Karnataka</span>
+print(result.city)
+<span class="cmt"># Bangalore</span>
 
-<span class="cmt"># As a dictionary:</span>
-print(result.<span class="fn">to_dict</span>())
+<span class="cmt"># All fields as a dictionary:</span>
+fields = result.<span class="fn">to_dict</span>()
 </pre>
             </div>
             <div>
                 <div class="code-block-title">
-                    <span class="icon">&#9654;</span> Phonetic city matching
+                    <span class="icon">&#9654;</span> DIGIPIN encode and decode
                 </div>
-                <pre class="code"><span class="kw">from</span> bharataddress.phonetic <span class="kw">import</span> <span class="fn">normalise</span>, <span class="fn">fuzzy_ratio</span>
+                <pre class="code"><span class="kw">from</span> bharataddress <span class="kw">import</span> digipin
 
-<span class="cmt"># Official city renames</span>
-<span class="fn">normalise</span>(<span class="str">"Gurgaon"</span>) == <span class="fn">normalise</span>(<span class="str">"Gurugram"</span>)
-<span class="cmt"># &rarr; True</span>
+<span class="cmt"># Latitude and longitude to DIGIPIN</span>
+print(digipin.<span class="fn">encode</span>(28.6129, 77.2295))
+<span class="cmt"># 39J-429-L4TK</span>
 
-<span class="fn">normalise</span>(<span class="str">"Bombay"</span>) == <span class="fn">normalise</span>(<span class="str">"Mumbai"</span>)
-<span class="cmt"># &rarr; True</span>
+<span class="cmt"># Back to the centre of the cell</span>
+lat, lng = digipin.<span class="fn">decode</span>(<span class="str">"39J-429-L4TK"</span>)
 
-<span class="cmt"># Fuzzy matching for misspellings</span>
-<span class="fn">fuzzy_ratio</span>(<span class="str">"Bengaluru"</span>, <span class="str">"Bangalore"</span>)
-<span class="cmt"># &rarr; 1.0</span>
-
-<span class="cmt"># Native script (requires bharataddress[indic])</span>
-result = <span class="fn">parse</span>(
-    <span class="str">"गांधी मार्ग, दिल्ली 110005"</span>,
-    transliterate=<span class="kw">True</span>
-)
+print(digipin.<span class="fn">validate</span>(<span class="str">"39J-429-L4TK"</span>))
+<span class="cmt"># True</span>
+print(digipin.<span class="fn">validate</span>(<span class="str">"AAA-BBB-CCCC"</span>))
+<span class="cmt"># False</span>
 </pre>
             </div>
         </div>
@@ -691,74 +534,36 @@ result = <span class="fn">parse</span>(
 <section id="use-cases" class="section-dark">
     <div class="container">
         <div style="text-align:center;">
-            <h2 class="section-heading">Built for real-world use cases</h2>
-            <p class="section-sub">From logistics to fintech, teams use bharataddress to handle the messy reality of Indian addresses.</p>
+            <h2 class="section-heading">Also in the package</h2>
+            <p class="section-sub">Other parts of the current release. Read the status note at the top of this page before relying on any of them.</p>
         </div>
 
-        <div class="use-cases-grid">
+        <div class="use-cases-grid three">
             <div class="use-case-card">
-                <div class="use-case-icon">🚚</div>
-                <div class="use-case-title">Logistics</div>
-                <div class="use-case-desc">Normalise delivery addresses for route optimisation. Handle vernacular street names, missing pincodes, and non-standard formats.</div>
+                <div class="use-case-icon">📮</div>
+                <div class="use-case-title">Pincode lookup without parsing</div>
+                <div class="use-case-desc">pincode.lookup() returns the embedded directory entry for a six-digit pincode.</div>
             </div>
             <div class="use-case-card">
-                <div class="use-case-icon">🏦</div>
-                <div class="use-case-title">Fintech KYC</div>
-                <div class="use-case-desc">Verify customer addresses during onboarding. Extract structured components for regulatory compliance and fraud detection.</div>
+                <div class="use-case-icon">🧩</div>
+                <div class="use-case-title">Optional extras</div>
+                <div class="use-case-desc">bharataddress[fuzzy] adds rapidfuzz for fuzzy matching. bharataddress[indic] adds indic-transliteration, which parse(transliterate=True) needs for Indic-script input.</div>
             </div>
             <div class="use-case-card">
-                <div class="use-case-icon">🛒</div>
-                <div class="use-case-title">E-commerce</div>
-                <div class="use-case-desc">Auto-fill city and state from pincode. Reduce checkout friction and eliminate address typos. One field replaces three.</div>
-            </div>
-            <div class="use-case-card">
-                <div class="use-case-icon">🏛️</div>
-                <div class="use-case-title">Government</div>
-                <div class="use-case-desc">Parse citizen addresses for welfare schemes, tax records, and identity verification across 28 states and 8 union territories.</div>
+                <div class="use-case-icon">📍</div>
+                <div class="use-case-title">DIGIPIN module</div>
+                <div class="use-case-desc">Encodes a latitude and longitude as a DIGIPIN and decodes a DIGIPIN back to a latitude and longitude.</div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Enterprise -->
-<section id="enterprise">
-    <div class="container">
-        <div class="enterprise-box">
-            <div class="hero-badge" style="margin-bottom:20px;">Commercial Support</div>
-            <h2 class="section-heading">Enterprise-grade support</h2>
-            <p style="color:var(--text-secondary);max-width:500px;margin:0 auto;">Need SLA guarantees, custom language support, or on-premise deployment? We offer commercial support for mission-critical address parsing.</p>
-
-            <div class="enterprise-features">
-                <div class="enterprise-feature">
-                    <div class="icon">🛡️</div>
-                    <div class="title">SLA Support</div>
-                    <div class="desc">24-hour response, 4-hour critical</div>
-                </div>
-                <div class="enterprise-feature">
-                    <div class="icon">🌐</div>
-                    <div class="title">Custom Languages</div>
-                    <div class="desc">Add support for new Indic scripts</div>
-                </div>
-                <div class="enterprise-feature">
-                    <div class="icon">⚡</div>
-                    <div class="title">On-Premise</div>
-                    <div class="desc">Deploy within your infrastructure</div>
-                </div>
-            </div>
-
-            <div class="hero-ctas">
-                <a href="mailto:hello@nativerse-ventures.com" class="btn-primary">Contact Sales</a>
-                <a href="mailto:hello@nativerse-ventures.com" class="btn-secondary">Request Demo</a>
-            </div>
-        </div>
-    </div>
-</section>
 
 <!-- Final CTA -->
 <section class="section-dark" style="padding:60px 0;">
     <div class="container" style="text-align:center;">
-        <h2 class="section-heading">Ready to parse Indian addresses?</h2>
-        <p style="color:var(--text-secondary);margin-bottom:28px;">Install in seconds. No API keys. No rate limits. MIT licensed.</p>
+        <h2 class="section-heading">Try it</h2>
+        <p style="color:var(--text-secondary);margin-bottom:28px;">Alpha software; read the status note at the top of this page first. The code is MIT-licensed.</p>
         <div class="install-box" style="margin-bottom:28px;">
             <span class="prompt">$</span>
             <code>pip install bharataddress</code>
@@ -791,7 +596,7 @@ result = <span class="fn">parse</span>(
                 <a href="https://nativerse-ventures.com" target="_blank" rel="noopener">Nativerse Ventures</a>
             </div>
         </div>
-        <div class="footer-credit">Built by <a href="https://nativerse-ventures.com">Nativerse Ventures</a>. Open source under MIT Licence.</div>
+        <div class="footer-credit">Built by <a href="https://nativerse-ventures.com">Nativerse Ventures</a>. Code released under the MIT Licence.</div>
     </div>
 </footer>
 

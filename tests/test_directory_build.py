@@ -293,6 +293,24 @@ def test_far_office_is_dropped_by_the_spread_rule():
     assert B.centroid_from_neighbours(left, near[:1], counts) is None
 
 
+def test_centroid_far_from_its_sorting_district_is_withheld_or_recomputed(tmp_path):
+    rows = fixture_rows() + [
+        row("411903", "Hill Road S.O", "MAHARASHTRA", "PUNE", 18.52, 73.86),
+        row("411904", "Camp S.O", "MAHARASHTRA", "PUNE", 18.51, 73.88),
+        # One office, 600 km from every other 411 pincode: no centroid.
+        row("411905", "Lone S.O", "MAHARASHTRA", "PUNE", 21.1, 79.1),
+        # Two of three offices are 600 km away; the one in the district is kept.
+        row("411906", "Stray One B.O", "MAHARASHTRA", "PUNE", 21.1, 79.1),
+        row("411906", "Stray Two B.O", "MAHARASHTRA", "PUNE", 21.11, 79.11),
+        row("411906", "Home B.O", "MAHARASHTRA", "PUNE", 18.55, 73.95),
+    ]
+    _, out, report = run_build(tmp_path, rows)
+    p = load(out, "pincodes.json")
+    assert "latitude" not in p["411905"] and "longitude" not in p["411905"]
+    assert (p["411906"]["latitude"], p["411906"]["longitude"]) == (18.55, 73.95)
+    assert report["input"]["pincodes_no_centroid_far_from_sorting_district"] == 1
+
+
 def test_state_extent_rejects_a_point_in_the_wrong_state():
     counts = B.collections.Counter()
     extent = (15.0, 22.0, 72.0, 81.0)

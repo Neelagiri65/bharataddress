@@ -71,6 +71,7 @@ COLUMN_ALIASES = {"districtname": "district", "state": "statename",
 MAX_SPREAD_KM = 50.0      # an office further than this from the median is dropped
 NEIGHBOUR_KM = 100.0      # used only when a pincode's own offices disagree
 NEIGHBOUR_MIN_N = 3
+NEIGHBOUR_REJECT_KM = 200.0  # a centroid this far from its sorting district is not trusted
 EXTENT_MARGIN_DEG = 0.5   # padding added around a state's extent
 EXTENT_TRIM_MIN_N = 100   # below this many pincodes, use min/max instead of fences
 EXTENT_FENCE = 3.0        # Tukey "far out" fence multiplier
@@ -404,6 +405,23 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
         else:
             counts["pincodes_centroid_settled_by_neighbouring_pincodes"] += 1
             centroids[pin] = c
+    # Last check: a centroid far from the rest of its sorting district is
+    # recomputed from the offices that do sit there, or withheld.
+    region = {k: (statistics.median(c[0] for c in v), statistics.median(c[1] for c in v))
+              for k, v in sorted(by_prefix.items()) if len(v) >= NEIGHBOUR_MIN_N}
+    for pin in sorted(centroids):
+        mid = region.get(pin[:3])
+        if mid is None or haversine_km(*mid, *centroids[pin]) <= NEIGHBOUR_REJECT_KM:
+            continue
+        own = [p for p in pins[pin]["coords"]
+               if haversine_km(*mid, p[0], p[1]) <= NEIGHBOUR_KM]
+        if own:
+            counts["pincodes_centroid_settled_by_neighbouring_pincodes"] += 1
+            centroids[pin] = (round(statistics.median(p[0] for p in own), 5),
+                              round(statistics.median(p[1] for p in own), 5))
+        else:
+            counts["pincodes_no_centroid_far_from_sorting_district"] += 1
+            del centroids[pin]
     for pin, rec in pincodes.items():
         if pin in centroids:
             # Rebuild the record so that the key order stays stable.
@@ -654,7 +672,8 @@ def print_report(report: dict, out=sys.stdout) -> None:
     p(f"centroids {report['centroids']:,} of {report['keys']:,} "
       f"({100 * report['centroid_coverage']:.2f}%); settled by neighbouring pincodes "
       f"{i.get('pincodes_centroid_settled_by_neighbouring_pincodes', 0):,}; offices disagree, "
-      f"no centroid {i.get('pincodes_no_centroid_offices_disagree', 0):,}")
+      f"no centroid {i.get('pincodes_no_centroid_offices_disagree', 0):,}; far from the sorting "
+      f"district, no centroid {i.get('pincodes_no_centroid_far_from_sorting_district', 0):,}")
     p(f"prefix-rule violations {len(report['prefix_violations'])}: {report['prefix_violations']}")
     for name, size in report["file_bytes"].items():
         p(f"  {name}: {size:,} bytes ({report['file_bytes_gzip'][name]:,} gzipped)")

@@ -67,8 +67,9 @@ PLAIN = [
 ]
 
 
-def row(pin, name, state, district, lat="", lon="", delivery="Delivery", kind="BO"):
-    return ["Fixture Circle", "Fixture Region", "Fixture Division", name, pin, kind,
+def row(pin, name, state, district, lat="", lon="", delivery="Delivery", kind="BO",
+        division="Fixture Division"):
+    return ["Fixture Circle", "Fixture Region", division, name, pin, kind,
             delivery, district, state, str(lat), str(lon)]
 
 
@@ -120,9 +121,50 @@ def fixture_rows() -> list[list[str]]:
     rows.append(row("600902", "Beat Office S.O", "TAMIL NADU", "THIRUVALLUR", 13.12, 80.25))
     # A pincode with no delivery office at all still gets an answer.
     rows.append(row("700902", "Counter Only S.O", "WEST BENGAL", "HOWRAH", 22.59, 88.31, "Non Delivery"))
+    rows.extend(city_rows())
     # Malformed pincodes are skipped.
     rows.append(row("12345", "Short Pin B.O", "DELHI", "NEW DELHI", 28.6, 77.2))
     rows.append(row("012345", "Zero Pin B.O", "DELHI", "NEW DELHI", 28.6, 77.2))
+    return rows
+
+
+def city_rows() -> list[list[str]]:
+    """Rows for the city rule (tests/test_directory_build_city.py). All invented."""
+    rows = []
+    # Metro map: a Delhi district that is a compass word, Mumbai Suburban, and
+    # the Hyderabad split (prefix 500 of a neighbouring district is the city,
+    # prefix 501 of the same district is not).
+    rows.append(row("110905", "Ring Market S.O", "DELHI", "SOUTH WEST", 28.58, 77.07, kind="PO"))
+    rows.append(row("400902", "Creek Side S.O", "MAHARASHTRA", "MUMBAI SUBURBAN", 19.12, 72.85,
+                    kind="PO"))
+    rows.append(row("500903", "Tech Park S.O", "TELANGANA", "RANGA REDDY", 17.44, 78.36, kind="PO"))
+    rows.append(row("501902", "Far Mandal S.O", "TELANGANA", "RANGA REDDY", 17.20, 78.10, kind="PO"))
+    rows.append(row("501902", "Far Mandal East B.O", "TELANGANA", "RANGA REDDY", 17.21, 78.11))
+    # A small town: its head office gives its name to the postal division.
+    rows.append(row("534902", "Fixtureganj H.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.54, 81.52,
+                    kind="HO", division="Fixtureganj Division"))
+    rows.append(row("534902", "Fixtureganj Bazaar S.O", "ANDHRA PRADESH", "WEST GODAVARI",
+                    16.54, 81.53, "Non Delivery", kind="PO", division="Fixtureganj Division"))
+    # A head office named after a neighbourhood: the division carries another name.
+    rows.append(row("534903", "Market Yard H.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.71, 81.10,
+                    kind="HO", division="Fixtureganj Division"))
+    # Two head offices in one pincode: no single town.
+    rows.append(row("534904", "Samplepur H.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.60, 81.40,
+                    kind="HO", division="Samplepur Division"))
+    rows.append(row("534904", "Samplepur Fort H.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.60,
+                    81.41, kind="HO", division="Samplepur Division"))
+    # A head office that still carries the old name of a renamed district.
+    rows.append(row("461903", "Hoshangabad H.O", "MADHYA PRADESH", "HOSHANGABAD", 22.75, 77.72,
+                    kind="HO", division="Hoshangabad Division"))
+    # A head office printed in capitals, with a qualifier in the division name.
+    rows.append(row("141902", "FIXTUREKOT HO", "PUNJAB", "LUDHIANA", 30.70, 76.20,
+                    kind="HO", division="Fixturekot City Division"))
+    # A rural pincode with branch offices only: no town can be named.
+    rows.append(row("534905", "Canal Hamlet B.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.80, 81.30))
+    rows.append(row("534905", "Palm Grove B.O", "ANDHRA PRADESH", "WEST GODAVARI", 16.81, 81.31))
+    # A district whose name is a metro name plus "Rural" (allow-listed with a reason).
+    rows.append(row("562902", "Silk Farm S.O", "KARNATAKA", "BENGALURU RURAL", 13.25, 77.55,
+                    kind="PO"))
     return rows
 
 
@@ -204,7 +246,8 @@ def test_majority_vote_not_first_row(built):
 def test_single_district_pincode_has_no_extra_keys(built):
     rec = built["pincodes"]["110901"]
     assert "districts" not in rec and "ambiguous" not in rec
-    assert list(rec)[:5] == ["pincode", "district", "city", "state", "offices"]
+    assert list(rec)[:7] == ["pincode", "district", "city", "city_source", "city_aliases",
+                             "state", "offices"]
 
 
 def test_two_state_pincode_is_ambiguous_even_with_a_clear_majority(built):
@@ -347,10 +390,6 @@ def test_localities_schema(built):
     assert loc["110901"] == ["fixture 110901", "sample 110901"]
 
 
-def test_city_follows_the_district(built):
-    assert all(r["city"] == r["district"] for r in built["pincodes"].values())
-
-
 def test_manifest(built):
     m = load(built["out"], "SOURCES.json")
     src = m["sources"][0]
@@ -403,7 +442,7 @@ def test_all_gates_pass_on_the_fixture(built):
     results = G.run_gates(built["out"], built["src"])
     assert [r["name"] for r in results] == [
         "key-count", "states", "no-nulls", "prefix-rule", "districts", "india-box",
-        "centroids", "schema", "manifest", "deterministic"]
+        "centroids", "schema", "manifest", "deterministic", "city-names"]
     assert all(r["passed"] for r in results), [r for r in results if not r["passed"]]
 
 
@@ -498,7 +537,7 @@ def test_command_line_round_trip(tmp_path):
     assert "== build report ==" in r.stdout and "centroids" in r.stdout
     r = _cli("gates.py", "--out-dir", out, "--input", src, "--baseline", "none")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "10 of 10 gates passed" in r.stdout
+    assert "11 of 11 gates passed" in r.stdout
 
     # Any failing gate makes the command exit non-zero.
     (out / "localities.json").write_text("{}", encoding="utf-8")

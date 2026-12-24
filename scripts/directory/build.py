@@ -8,7 +8,8 @@ one row per post office, with the columns
 
 Output, written to --out-dir:
 
-    pincodes.json          pincode -> record (same schema as today, keys added)
+    pincodes.json          pincode -> record (same schema as today, keys added:
+                           city_source, city_aliases, districts, ambiguous)
     localities.json        pincode -> sorted lower-case office names
     district_aliases.json  state -> {old or variant district name -> canonical}
     SOURCES.json           provenance manifest for the three files above
@@ -21,6 +22,9 @@ Rules (see docs/DIRECTORY_BUILD.md):
   * state names are normalised to the 36 current states and union territories;
   * districts resolve through the closed reference list and the alias and
     rename overlay in this directory, always keyed by (state, district);
+  * `city` comes from the metro map, else from the pincode's head office when
+    its postal division is named after it, else it is the district name;
+    `city_source` says which (scripts/directory/cities.py);
   * centroids are the per-pincode median of the directory's own office
     coordinates, after rejecting points outside India, outside the pincode's
     state extent or far from the pincode's other offices.
@@ -50,9 +54,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aliases as A  # noqa: E402
+import cities as C  # noqa: E402
 
 BUILD_SCRIPT = "scripts/directory/build.py"
-BUILD_VERSION = "1.0.0"
+BUILD_VERSION = "1.1.0"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DATA = REPO_ROOT / "bharataddress" / "data"
 
@@ -169,7 +174,11 @@ def read_directory(path: Path, table: A.DistrictTable):
     """Read the input once. Returns (pins, stats).
 
     pins[pincode] = {"rows": [(state, district, is_delivery)], "offices": set,
-                     "coords": [(lat, lon)], "n": int}
+                     "coords": [(lat, lon)], "n": int,
+                     "head_offices": {(cleaned name, division name)}}
+
+    The office type and division columns are optional: without them no
+    head office is seen and the city rule has one step fewer.
     """
     stats = collections.Counter()
     unresolved_states = collections.Counter()
@@ -187,6 +196,9 @@ def read_directory(path: Path, table: A.DistrictTable):
             raise SystemExit(f"{path}: missing column(s) {missing}; found {header}")
         ix = {c: cols.index(c) for c in REQUIRED_COLUMNS}
         width = max(ix.values()) + 1
+        type_ix = cols.index("officetype") if "officetype" in cols else None
+        division_ix = cols.index("divisionname") if "divisionname" in cols else None
+        stats["head_office_columns_present"] = int(type_ix is not None and division_ix is not None)
         for raw in reader:
             if not raw or all(not c.strip() for c in raw):
                 continue
@@ -201,12 +213,18 @@ def read_directory(path: Path, table: A.DistrictTable):
             e = pins.get(pin)
             if e is None:
                 e = pins[pin] = {"rows": [], "offices": set(), "coords": [], "n": 0,
-                                 "seen": set()}
+                                 "seen": set(), "head_offices": set()}
             e["n"] += 1
             office = clean_office_name(raw[ix["officename"]])
             if office and not A.is_junk(office):
                 e["offices"].add(office)
             delivery = A.norm(raw[ix["delivery"]]) == "DELIVERY"
+            if (type_ix is not None and division_ix is not None
+                    and len(raw) > max(type_ix, division_ix)
+                    and A.norm(raw[type_ix]) == "HO"):
+                stats["rows_head_office"] += 1
+                e["head_offices"].add((C.clean_head_office(raw[ix["officename"]]),
+                                       raw[division_ix].strip()))
             stats["rows_delivery" if delivery else "rows_non_delivery"] += 1
 
             lat, lon, cstat = parse_coord(raw[ix["latitude"]], raw[ix["longitude"]])
@@ -361,7 +379,12 @@ def apply_overrides(winners: dict, overrides: dict, table: A.DistrictTable) -> i
     return applied
 
 
-def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | None = None):
+def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | None = None,
+                 metro: C.MetroMap | None = None):
+    metro = metro or C.load_metro_map(table=table)
+    if metro.problems:
+        raise SystemExit("metro_cities.json is inconsistent:\n  " + "\n  ".join(metro.problems))
+    old_names = C.district_old_names(table)
     pins, stats = read_directory(input_path, table)
     winners = {pin: vote(e["rows"]) for pin, e in pins.items()}
     n_overridden = apply_overrides(winners, overrides or {}, table)
@@ -378,13 +401,15 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
             dropped.append(pin)
             continue
         offices = sorted(e["offices"])
-        rec = {
-            "pincode": pin,
-            "district": w["district"],
-            "city": city_for(w),
-            "state": w["state"],
-            "offices": offices,
-        }
+        city, city_source, city_aliases = C.choose_city(
+            pin, w["state"], w["district"], e["head_offices"], metro, table, old_names)
+        rec = {"pincode": pin, "district": w["district"], "city": city,
+               "city_source": city_source}
+        if city_aliases:
+            rec["city_aliases"] = city_aliases
+        rec["state"] = w["state"]
+        rec["offices"] = offices
+        counts["city_source_" + city_source] += 1
         c, left = centroid(e["coords"], extents.get(w["state"]), counts)
         if c is not None:
             centroids[pin] = c
@@ -444,15 +469,6 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
     return pincodes, localities, stats
 
 
-def city_for(winner: dict) -> str:
-    """The directory has no city column. `city` is set to the district name.
-
-    This is the rule the previous build used for every pincode it took from
-    India Post. It is an open question for the owner (docs/DIRECTORY_BUILD.md).
-    """
-    return winner["district"]
-
-
 def attribution(snapshot: str | None, retrieved: str) -> str:
     """The GODL-India attribution statement, in the licence's own template.
 
@@ -504,6 +520,19 @@ def compare_with_baseline(pincodes: dict, baseline: dict, table: A.DistrictTable
             dist_cls["different_district"] += 1
     city_changed = sum(1 for pin in shared
                        if A.key(baseline[pin].get("city")) != A.key(pincodes[pin]["city"]))
+    city_cls = collections.Counter()
+    for pin in shared:
+        old_city, new = baseline[pin].get("city"), pincodes[pin]
+        if A.is_junk(old_city) or A.key(old_city) == "":
+            city_cls["old_value_junk"] += 1
+        elif A.key(old_city) == A.key(new["city"]):
+            city_cls["same"] += 1
+        elif A.key(old_city) in {A.key(a) for a in new.get("city_aliases", [])}:
+            city_cls["old_name_is_now_an_alias"] += 1
+        elif table.resolve(new["state"], old_city) == new["district"]:
+            city_cls["old_value_is_the_district_under_another_name"] += 1
+        else:
+            city_cls["different"] += 1
     old_cent = sum(1 for v in baseline.values() if v.get("latitude") is not None)
     return {
         "baseline_keys": len(baseline),
@@ -516,6 +545,7 @@ def compare_with_baseline(pincodes: dict, baseline: dict, table: A.DistrictTable
         "state_change_pairs_top": dict(state_pairs.most_common(15)),
         "district_changes": dict(sorted(dist_cls.items())),
         "city_changed": city_changed,
+        "city_changes": dict(sorted(city_cls.items())),
         "baseline_distinct_state_labels": len({v.get("state") for v in baseline.values()}),
         "baseline_centroids": old_cent,
     }
@@ -564,7 +594,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
           obtained_via: str | None = None, snapshot: str | None = None,
           baseline_path: Path | None = None, lgd_path: Path | None = None,
           table: A.DistrictTable | None = None,
-          overrides: dict | None = None) -> dict:
+          overrides: dict | None = None,
+          metro: C.MetroMap | None = None) -> dict:
     """Run the build and write every output file. Returns the build report."""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", retrieved or ""):
         raise SystemExit("--retrieved must be an ISO date, YYYY-MM-DD")
@@ -580,7 +611,7 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
 
     if overrides is None:
         overrides = A.load_overrides()
-    pincodes, localities, stats = build_tables(input_path, table, overrides)
+    pincodes, localities, stats = build_tables(input_path, table, overrides, metro)
     alias_index = table.alias_index()
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -611,8 +642,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
         "attribution": attribution_text,
     }
     described = {
-        "pincodes.json": "pincode -> state, district, city, offices, latitude, longitude, "
-                         "districts, ambiguous",
+        "pincodes.json": "pincode -> state, district, city, city_source, city_aliases, "
+                         "offices, latitude, longitude, districts, ambiguous",
         "localities.json": "pincode -> sorted lower-case post office names",
         "district_aliases.json": "state -> {old or variant district name -> canonical name}; "
                                  "names from the directory, mapping from "
@@ -641,6 +672,9 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
         "modifications": "Records merged per pincode; state and district chosen by majority "
                          "vote over delivery offices; state and district names normalised "
                          "through scripts/directory/aliases.py and the JSON tables beside it; "
+                         "city taken from scripts/directory/metro_cities.json, else from the "
+                         "pincode's head office when its postal division carries its name, "
+                         "else set to the district name (city_source says which); "
                          "coordinates are the per-pincode median of office coordinates.",
     }
     (out_dir / "SOURCES.json").write_bytes(
@@ -652,6 +686,15 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
         "keys": len(pincodes),
         "distinct_states": len({r["state"] for r in pincodes.values()}),
         "distinct_districts": len({(r["state"], r["district"]) for r in pincodes.values()}),
+        "city": {
+            "sources": {src: sum(1 for r in pincodes.values() if r["city_source"] == src)
+                        for src in C.SOURCES},
+            "distinct_cities": len({(r["state"], r["city"]) for r in pincodes.values()}),
+            "distinct_city_names": len({r["city"] for r in pincodes.values()}),
+            "with_aliases": sum(1 for r in pincodes.values() if r.get("city_aliases")),
+            "city_equals_district": sum(1 for r in pincodes.values()
+                                        if A.key(r["city"]) == A.key(r["district"])),
+        },
         "centroids": with_centroid,
         "centroid_coverage": round(with_centroid / len(pincodes), 5) if pincodes else 0.0,
         "prefix_violations": {p: r["state"] for p, r in pincodes.items()
@@ -682,6 +725,10 @@ def print_report(report: dict, out=sys.stdout) -> None:
     p(f"states {report['distinct_states']}; districts {report['distinct_districts']}; "
       f"rows moved to a successor state {i.get('rows_moved_to_successor_state', 0):,}; "
       f"pincodes overridden {i.get('pincodes_overridden', 0)}")
+    c = report["city"]
+    p(f"city: {c['sources']}; distinct (state, city) {c['distinct_cities']:,}; distinct names "
+      f"{c['distinct_city_names']:,}; with aliases {c['with_aliases']:,}; equal to the district "
+      f"{c['city_equals_district']:,}; head-office rows {i.get('rows_head_office', 0):,}")
     p(f"unresolved state labels {len(i['unresolved_state_labels'])}: {i['unresolved_state_labels']}")
     p(f"unresolved district labels {len(i['unresolved_district_labels'])}: "
       f"{i['unresolved_district_labels']}")
@@ -710,7 +757,7 @@ def print_report(report: dict, out=sys.stdout) -> None:
         p(f"  state on shared keys: {b['state_changes']}")
         p(f"  top state changes: {b['state_change_pairs_top']}")
         p(f"  district on shared keys: {b['district_changes']}")
-        p(f"  city differs on {b['city_changed']:,} shared keys (city is now the district name)")
+        p(f"  city differs on {b['city_changed']:,} shared keys: {b['city_changes']}")
     else:
         p("no baseline table compared")
     lg = report["lgd"]

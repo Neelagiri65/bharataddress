@@ -1,4 +1,4 @@
-"""The ten build gates for the pincode directory. Standard library only.
+"""The eleven build gates for the pincode directory. Standard library only.
 
     python3 scripts/directory/gates.py --out-dir DIR --input pincode.csv
 
@@ -15,6 +15,7 @@ the output must not be shipped; it is never a warning.
  8 schema         backward compatible with the shipped files
  9 manifest       SOURCES.json is complete and its hashes match
 10 deterministic  a second run produces byte-identical files
+11 city-names     no city is a bare compass or administrative fragment
 """
 from __future__ import annotations
 
@@ -28,13 +29,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aliases as A  # noqa: E402
 import build as B  # noqa: E402
+import cities as C  # noqa: E402
 
 KEY_COUNT_TOLERANCE = 0.02
 MAX_PREFIX_VIOLATIONS = 10
 MIN_CENTROID_COVERAGE = 0.99
 
-REQUIRED_KEYS = {"pincode": str, "district": str, "city": str, "state": str, "offices": list}
-OPTIONAL_KEYS = {"latitude": float, "longitude": float, "districts": list, "ambiguous": bool}
+REQUIRED_KEYS = {"pincode": str, "district": str, "city": str, "city_source": str,
+                 "state": str, "offices": list}
+OPTIONAL_KEYS = {"latitude": float, "longitude": float, "districts": list, "ambiguous": bool,
+                 "city_aliases": list}
 MANIFEST_FILE_FIELDS = ("source", "source_url", "retrieved", "input_rows", "input_sha256",
                         "licence", "attribution", "build_script_version", "bytes", "sha256")
 MANIFEST_SOURCE_FIELDS = ("name", "url", "retrieved", "input_rows", "input_sha256",
@@ -102,6 +106,9 @@ def gate_no_nulls(pincodes, localities, alias_index):
             elif k == "districts":
                 if any(_bad_value(x) for d in v for x in d.values()):
                     bad.append(f"{pin}.districts")
+            elif k == "city_aliases":
+                if not v or any(_bad_value(x) for x in v):
+                    bad.append(f"{pin}.city_aliases")
     for pin, names in localities.items():
         if not names or any(_bad_value(n) for n in names):
             bad.append(f"localities.{pin}")
@@ -191,6 +198,9 @@ def gate_schema(pincodes, localities, baseline):
             bad.append(f"{pin}: latitude without longitude")
         if isinstance(r.get("offices"), list) and not all(isinstance(o, str) for o in r["offices"]):
             bad.append(f"{pin}.offices: non-string")
+        if "city_aliases" in r and not (isinstance(r["city_aliases"], list) and r["city_aliases"]
+                                        and all(isinstance(a, str) for a in r["city_aliases"])):
+            bad.append(f"{pin}.city_aliases: not a non-empty list of strings")
         for x in r.get("districts", []) if isinstance(r.get("districts"), list) else []:
             if not (isinstance(x, dict) and isinstance(x.get("district"), str)
                     and isinstance(x.get("state"), str) and type(x.get("offices")) is int):
@@ -260,14 +270,54 @@ def gate_manifest(out_dir: Path, input_path: Path):
                      if not bad else f"{len(bad)} problems: {_few(bad)}")
 
 
-def gate_deterministic(out_dir: Path, input_path: Path, table, overrides):
+def gate_city_names(pincodes, metro, allowlist):
+    """No city may be a compass or administrative fragment.
+
+    Fails for a city (or a city alias) made only of such words ("North",
+    "South East", "Urban"), for a city that is a metro name with such a word
+    before or after it ("Mumbai Suburban", "South Delhi"), and for a
+    city_source outside cities.SOURCES. A value of the second kind passes when
+    'State / City' is in city_allowlist.json with a reason and the record's
+    city_source is 'district'; a bare fragment never passes.
+    """
+    names = metro.names()
+    bad: dict[str, int] = {}
+    allowed: dict[str, int] = {}
+    for pin, r in pincodes.items():
+        src, state, city = r.get("city_source"), r.get("state"), r.get("city")
+        if src not in C.SOURCES:
+            bad[f"city_source {src!r}"] = bad.get(f"city_source {src!r}", 0) + 1
+        why = C.fragment_problem(city if isinstance(city, str) else None, names)
+        if why:
+            label = f"{state} / {city}"
+            entry = allowlist.get(label) or {}
+            reason = entry.get("reason")
+            if (not C.is_bare_fragment(city) and src == "district"
+                    and isinstance(reason, str) and reason.strip()):
+                allowed[label] = allowed.get(label, 0) + 1
+            else:
+                bad[label] = bad.get(label, 0) + 1
+        for a in r.get("city_aliases") or []:
+            if not isinstance(a, str) or C.is_bare_fragment(a):
+                bad[f"{state} / alias {a!r}"] = bad.get(f"{state} / alias {a!r}", 0) + 1
+    detail = (f"{len({(r.get('state'), r.get('city')) for r in pincodes.values()}):,} distinct "
+              f"cities; {sum(bad.values())} records with a fragment for a city")
+    if bad:
+        detail += ": " + _few([f"{k} ({n})" for k, n in sorted(bad.items())], 12)
+    if allowed:
+        detail += "; allow-listed with a reason: " + _few(
+            [f"{k} ({n})" for k, n in sorted(allowed.items())], 12)
+    return not bad, detail
+
+
+def gate_deterministic(out_dir: Path, input_path: Path, table, overrides, metro):
     m = json.loads((out_dir / "SOURCES.json").read_text(encoding="utf-8"))
     src = m["sources"][0]
     differing = []
     with tempfile.TemporaryDirectory() as tmp:
         B.build(input_path, Path(tmp), retrieved=src["retrieved"], source_name=src["name"],
                 source_url=src["url"], obtained_via=src["obtained_via"],
-                snapshot=src.get("snapshot"), table=table, overrides=overrides)
+                snapshot=src.get("snapshot"), table=table, overrides=overrides, metro=metro)
         for name in B.DATA_FILES + ("SOURCES.json",):
             if (Path(tmp) / name).read_bytes() != (out_dir / name).read_bytes():
                 differing.append(name)
@@ -276,12 +326,14 @@ def gate_deterministic(out_dir: Path, input_path: Path, table, overrides):
 
 
 def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=None,
-              overrides=None) -> list[dict]:
-    """Run all ten gates. Returns [{"id", "name", "passed", "detail"}, ...]."""
+              overrides=None, metro=None, city_allowlist=None) -> list[dict]:
+    """Run all eleven gates. Returns [{"id", "name", "passed", "detail"}, ...]."""
     out_dir, input_path = Path(out_dir), Path(input_path)
     table = table or A.load_district_table()
     allowlist = A.load_prefix_allowlist() if allowlist is None else allowlist
     overrides = A.load_overrides() if overrides is None else overrides
+    metro = C.load_metro_map(table=table) if metro is None else metro
+    city_allowlist = C.load_city_allowlist() if city_allowlist is None else city_allowlist
 
     def load(name):
         return json.loads((out_dir / name).read_text(encoding="utf-8"))
@@ -302,7 +354,9 @@ def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=
         ("centroids", lambda: gate_centroids(pincodes)),
         ("schema", lambda: gate_schema(pincodes, localities, baseline)),
         ("manifest", lambda: gate_manifest(out_dir, input_path)),
-        ("deterministic", lambda: gate_deterministic(out_dir, input_path, table, overrides)),
+        ("deterministic", lambda: gate_deterministic(out_dir, input_path, table, overrides,
+                                                     metro)),
+        ("city-names", lambda: gate_city_names(pincodes, metro, city_allowlist)),
     ]
     results = []
     for i, (name, fn) in enumerate(checks, 1):
@@ -315,7 +369,7 @@ def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Run the ten directory build gates.")
+    ap = argparse.ArgumentParser(description="Run the eleven directory build gates.")
     ap.add_argument("--out-dir", required=True, help="directory written by build.py")
     ap.add_argument("--input", required=True, help="the input file the build read")
     ap.add_argument("--baseline", default=str(B.PACKAGE_DATA / "pincodes.json"),

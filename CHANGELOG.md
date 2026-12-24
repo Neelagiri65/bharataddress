@@ -38,6 +38,8 @@ The multilingual / vernacular release.
   gate. Output: `reports/pincode_crosscheck.md`.
 - **`tests/data/SOURCES.md`** documenting provenance, licences, and the
   AI4Bharat / BSTD rejection rationale for v0.4 gold sources.
+  > **Correction (2026-12-24):** `SOURCES.md` describes `gold_500.jsonl` as
+  > committed. It is not tracked in this repository.
 
 ### Changed
 - `preprocess()` now extracts the pincode **before** vernacular
@@ -53,6 +55,10 @@ The multilingual / vernacular release.
 ### Architectural constraints (still binding)
 - `parse()` makes **zero** network calls. Enforced by an extended socket
   monkeypatch test that now also covers `parse(transliterate=True)`.
+  > **Correction (2026-12-24):** this holds for the default path only.
+  > `parse(geocode=True)`, available since v0.3.0, calls OpenStreetMap
+  > Nominatim for pincodes without a bundled centroid, and the socket test
+  > does not cover that path.
 - Core import works without `indic-transliteration` installed; the
   optional extras only load on demand. Locked by `tests/test_no_indic_dep.py`.
 - v0.3 English regression gate: every per-field F1 on `gold_200.jsonl`

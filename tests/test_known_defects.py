@@ -26,7 +26,8 @@ Conventions:
 * Every address below was written for this file. None is a real address.
 
 Defect identifiers (C1, C4, M1, M5, M6) are those of the December 2026
-adversarial review. The ordinal defect that was pinned here is fixed; its tests
+adversarial review. C1, C4 and M6 were fixed in 0.6.0: their tests are still
+here, without markers, as ordinary regression tests. The ordinal defect that was pinned here is fixed; its tests
 are ordinary regression tests in ``tests/test_ordinals.py``. Each reason string also carries the baseline measured on
 ``main`` at ``2eca753``.
 
@@ -55,24 +56,16 @@ CONTRADICTIONS = [
 ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="C1: pincode contradicting the stated city/state raises no issue. "
-    "Baseline: validate().issues == [] and confidence 0.9 on both inputs.",
-)
+# Fixed in 0.6.0; kept as a regression test. The full tables are in
+# tests/test_contradictions.py and tests/test_contradiction_mutations.py.
 @pytest.mark.parametrize("address,stated,from_pincode", CONTRADICTIONS)
 def test_contradicting_pincode_raises_an_issue(address, stated, from_pincode):
     issues = validate(parse(address))["issues"]
     assert issues, f"text says {stated}, pincode says {from_pincode}, and no issue was raised"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="C1: the pincode's state silently replaces the stated one at full confidence. "
-    "Baseline: validate().fields['state'] == 1.0 on both inputs.",
-)
+# Fixed in 0.6.0; kept as a regression test. The full tables are in
+# tests/test_contradictions.py and tests/test_contradiction_mutations.py.
 @pytest.mark.parametrize("address,stated,from_pincode", CONTRADICTIONS)
 def test_contradicting_pincode_is_not_applied_at_full_confidence(address, stated, from_pincode):
     state_confidence = validate(parse(address))["fields"].get("state", 0.0)

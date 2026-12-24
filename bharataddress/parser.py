@@ -5,7 +5,9 @@ segments left-to-right and classifies each by pattern.
 
 Component priority (highest to lowest confidence):
     pincode  -> regex, validated against shipped India Post directory
-    state    -> from pincode lookup; with no pincode, the state written in the
+    state    -> from pincode lookup (the state written in the text is kept
+                in stated_state, and a disagreement raises an issue; nothing
+                is overridden silently); with no pincode, the state written in the
                 text (see states.py), or the state of a well-known city
     district -> from pincode lookup
     city     -> from pincode lookup; falls back to last non-pincode segment
@@ -142,6 +144,13 @@ class ParsedAddress:
     # Things the caller should check, each a dict with a stable "code" key.
     # Empty for an address that raised nothing. See README, "Issues".
     issues: list[dict[str, Any]] = field(default_factory=list)
+    # What the TEXT says, read independently of the pincode. ``state`` and
+    # ``city`` above hold the pincode's values whenever there is a pincode;
+    # these two hold the state (canonical name) and the well-known city named
+    # in the address, or None. When they contradict the pincode, ``issues``
+    # says so. Neither is overwritten by the other.
+    stated_state: str | None = None
+    stated_city: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -271,6 +280,82 @@ def _confidence(found: list[str], city_matches_pincode: bool) -> float:
     return round(min(score, 1.0), 3)
 
 
+def _read_stated_city(tagged: list[dict[str, str]]) -> str | None:
+    """The well-known city named in the text, as written, or ``None``.
+
+    A city counts only if the library knows its state (``states.city_state``).
+    It is the last whole segment that is such a city, or failing that the last
+    words of the final segment ("Indiranagar Bangalore"), unless the word
+    before them makes it another name ("Bank of Baroda"). Landmark segments are
+    not read. Nothing is removed from the segments.
+    """
+    eligible = [t for t in tagged if t["kind"] != "landmark"]
+    for t in reversed(eligible):
+        # Any kind but a building: "Puri" is a city and also a locality suffix.
+        if t["kind"] != "building" and _states.city_state(t["text"]):
+            return t["text"]
+    if eligible and eligible[-1]["kind"] != "building_name":
+        words = eligible[-1]["text"].split()
+        for n in (2, 1):
+            if len(words) > n:
+                written = " ".join(words[-n:])
+                if _states.city_state(written):
+                    if words[-n - 1].strip(".").lower() in _STATE_NAME_BLOCKERS:
+                        return None
+                    return written
+    return None
+
+
+def find_contradictions(
+    pincode: str | None, stated_state: str | None, stated_city: str | None
+) -> list[dict[str, Any]]:
+    """Issues for a pincode whose state differs from the one the text names.
+
+    * ``pincode_state_mismatch``: the address names a state, and it is not the
+      state of the pincode. Keys: ``pincode``, ``stated`` (canonical state name
+      from the text), ``from_pincode`` (the directory's state string).
+    * ``pincode_city_mismatch``: the address names a well-known city that lies
+      in a different state from the pincode. Keys: ``pincode``, ``stated``
+      (city as written), ``stated_city_state``, ``from_pincode`` (the
+      directory's city), ``pincode_state``. Not raised when the address also
+      names a state and that state agrees with the pincode.
+
+    States are compared with ``states.same_state``: old names, spellings and
+    the successor pairs are not differences. Two cities in one state are not
+    compared. A pincode that is not in the directory raises nothing here.
+    """
+    record = _pincode.lookup(pincode)
+    if not record:
+        return []
+    pin_state = record.get("state") or ""
+    if _states.canonical(pin_state) is None:
+        return []  # the directory names no usable state for this pincode
+    issues: list[dict[str, Any]] = []
+    state_agrees = bool(stated_state) and _states.same_state(stated_state, pin_state)
+    if stated_state and not state_agrees:
+        issues.append(
+            {
+                "code": "pincode_state_mismatch",
+                "pincode": pincode,
+                "stated": stated_state,
+                "from_pincode": pin_state,
+            }
+        )
+    city_state = _states.city_state(stated_city)
+    if city_state and not state_agrees and not _states.same_state(city_state, pin_state):
+        issues.append(
+            {
+                "code": "pincode_city_mismatch",
+                "pincode": pincode,
+                "stated": stated_city,
+                "stated_city_state": city_state,
+                "from_pincode": record.get("city") or "",
+                "pincode_state": pin_state,
+            }
+        )
+    return issues
+
+
 # How much each issue takes off the confidence. A second pincode means the one
 # used may be the wrong one of the two.
 _ISSUE_PENALTY = {
@@ -278,7 +363,14 @@ _ISSUE_PENALTY = {
 }
 
 
+# A pincode that contradicts the text halves the confidence, once: either the
+# pincode or the text is wrong, and the result follows the pincode.
+MISMATCH_CODES = frozenset({"pincode_state_mismatch", "pincode_city_mismatch"})
+
+
 def _lower_for_issues(confidence: float, issues: list[dict[str, Any]]) -> float:
+    if any(issue["code"] in MISMATCH_CODES for issue in issues):
+        confidence *= 0.5
     for issue in issues:
         confidence -= _ISSUE_PENALTY.get(issue["code"], 0.0)
     return round(max(confidence, 0.0), 3)
@@ -472,6 +564,11 @@ def parse(
     # it. The segment that held it is consumed, so a state name never reaches
     # city or locality.
     stated_state, tagged = _read_stated_state(tagged)
+    out.stated_state = stated_state
+    out.stated_city = _read_stated_city(tagged)
+    # Both readings are kept. With a pincode, state / city / district stay the
+    # pincode's; a disagreement is recorded, never resolved silently.
+    out.issues.extend(find_contradictions(pin, out.stated_state, out.stated_city))
 
     # Pull landmarks out first; they have a clear prefix and are unambiguous.
     landmark_parts = [_extract_landmark(t["text"]) for t in tagged if t["kind"] == "landmark"]

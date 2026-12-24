@@ -4,8 +4,10 @@ The parser is deterministic but the *input* may be wrong. ``validator`` answers
 two different questions:
 
 - ``validate(parsed)`` — for each populated field, give a 0.0–1.0 confidence
-  plus a list of consistency issues (e.g. parsed state disagrees with the
-  state India Post records for that pincode).
+  plus a list of consistency issues: the issues ``parse()`` raised
+  (``parsed.issues``), and a comparison of the state and city written in the
+  address (``parsed.stated_state``, ``parsed.stated_city``) with the directory
+  record of the pincode.
 - ``is_deliverable(parsed)`` — quick boolean: the pincode is a key in the
   embedded directory and a city and a state are present. It is a completeness
   check on the parsed result, not a statement about real-world delivery.
@@ -17,7 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import pincode as _pincode
-from .parser import ParsedAddress
+from .parser import MISMATCH_CODES, ParsedAddress, find_contradictions
 
 
 def is_deliverable(parsed: ParsedAddress) -> bool:
@@ -52,6 +54,17 @@ def _describe(issue: dict[str, Any]) -> str | None:
         return (
             f"six-digit number {', '.join(issue['values'])} not in India Post directory; "
             "not returned as pincode"
+        )
+    if code == "pincode_state_mismatch":
+        return (
+            f"pincode_state_mismatch: the address says {issue['stated']!r}, "
+            f"pincode {issue['pincode']} is in {issue['from_pincode']!r}"
+        )
+    if code == "pincode_city_mismatch":
+        return (
+            f"pincode_city_mismatch: the address says {issue['stated']!r} "
+            f"({issue['stated_city_state']}), pincode {issue['pincode']} is "
+            f"{issue['from_pincode']!r} in {issue['pincode_state']!r}"
         )
     return None
 
@@ -126,6 +139,24 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
             fields["city"] = 0.5
 
     details = [dict(issue) for issue in getattr(parsed, "issues", None) or []]
+    # The stated state and city are compared with the directory here as well,
+    # so a result that was built or edited by hand is checked too.
+    present = {issue.get("code") for issue in details}
+    for issue in find_contradictions(
+        parsed.pincode, getattr(parsed, "stated_state", None), getattr(parsed, "stated_city", None)
+    ):
+        if issue["code"] not in present:
+            details.append(issue)
+    mismatches = {issue["code"] for issue in details} & MISMATCH_CODES
+    if mismatches:
+        # The pincode and the text disagree about the state: neither the state
+        # nor (for a city mismatch) the city can be held at full confidence.
+        if "state" in fields:
+            fields["state"] = min(fields["state"], 0.4)
+        if "pincode_city_mismatch" in mismatches and "city" in fields:
+            fields["city"] = min(fields["city"], 0.4)
+        if "pincode" in fields:
+            fields["pincode"] = min(fields["pincode"], 0.5)
     for issue in details:
         text = _describe(issue)
         if text:

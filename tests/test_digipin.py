@@ -129,19 +129,20 @@ def test_validate_accepts_good():
 def test_parse_accepts_latlng_hint():
     addr = "Plot 88, Basheer Bagh, Hyderabad 500001"
     result = parse(addr, latlng=(17.3850, 78.4867))
-    assert result.digipin is not None
+    assert result.digipin == encode(17.3850, 78.4867) == "422594J546"
     # Round-trip the populated digipin and confirm it lands inside Hyderabad.
     rlat, rlng = decode(result.digipin)
     assert 17.0 < rlat < 18.0
     assert 78.0 < rlng < 79.0
 
 
-def test_parse_default_digipin_auto_populated_from_centroid():
-    """Since v0.2.2 pincodes.json carries centroids, parse() auto-fills digipin
-    for any input whose pincode resolves to a record with latitude/longitude."""
+def test_parse_default_does_not_derive_a_digipin_from_the_pincode_centroid():
+    """Until 0.5.0 parse() filled digipin from the pincode centroid. A centroid
+    is the middle of a postal area, not the address, so that is gone: the full
+    behaviour is pinned in test_digipin_centroid.py."""
     result = parse("Plot 88, Basheer Bagh, Hyderabad 500001")
-    assert result.digipin is not None
-    assert len(result.digipin.replace("-", "")) == 10
+    assert result.latitude is not None  # the centroid itself is still reported
+    assert result.digipin is None
 
 
 def test_parse_digipin_none_for_unknown_pincode():

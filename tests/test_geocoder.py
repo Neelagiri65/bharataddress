@@ -28,7 +28,7 @@ def test_geocode_none_for_no_pincode():
 def test_reverse_geocode_always_returns_digipin():
     r = reverse_geocode(28.6129, 77.2295)  # India Gate, Delhi
     assert r["digipin"] is not None
-    assert len(r["digipin"].replace("-", "")) == 10
+    assert r["digipin"] == "39J429L4TK"
 
 
 def test_reverse_geocode_out_of_bounds_digipin_none():

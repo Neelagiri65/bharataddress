@@ -475,23 +475,16 @@ def parse(
     if out.sub_locality:
         found.append("sub_locality")
 
-    # DIGIPIN: populated only when a lat/lng is supplied by the caller, or
-    # when the pincode record carries a centroid (pincodes.json may grow a
-    # `latitude`/`longitude` field in a later release; today it doesn't, so
-    # this branch is opt-in via the latlng= keyword).
+    # DIGIPIN: populated only when the caller supplies a lat/lng. It is never
+    # derived from the pincode centroid here: a centroid is the middle of a
+    # postal area, not the address. geocoder.digipin_for_pincode_centroid()
+    # gives that value to callers who ask for it.
     if latlng is not None:
         from . import digipin as _digipin
 
         try:
             out.digipin = _digipin.encode(latlng[0], latlng[1])
         except ValueError:
-            out.digipin = None
-    elif rec and rec.get("latitude") is not None and rec.get("longitude") is not None:
-        from . import digipin as _digipin
-
-        try:
-            out.digipin = _digipin.encode(float(rec["latitude"]), float(rec["longitude"]))
-        except (ValueError, TypeError):
             out.digipin = None
 
     # Populate lat/lng from pincode centroid (free, offline). If geocode=True

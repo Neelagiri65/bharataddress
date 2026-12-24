@@ -123,6 +123,32 @@ def geocode(
     return result
 
 
+def digipin_for_pincode_centroid(pincode: str | None) -> str | None:
+    """Return the DIGIPIN of a pincode's centroid, or ``None``.
+
+    Precision caveat: this is NOT the DIGIPIN of an address. The centroid is
+    one point in the middle of a postal area that can cover many square
+    kilometres, and the directory's centroids are themselves approximate. A
+    DIGIPIN names a cell of about 3.8 m, so the ten characters returned here
+    look far more precise than they are: the result identifies the centroid,
+    not the address, and must not be stored, shown or used for delivery as
+    if it located a building. Use it only as a coarse "somewhere in this
+    pincode" marker. For a real DIGIPIN, pass measured coordinates to
+    ``digipin.encode()`` or to ``parse(..., latlng=...)``.
+
+    ``parse()`` does not call this. Returns ``None`` when the pincode is not
+    in the directory, has no centroid, or the centroid lies outside the
+    DIGIPIN bounding box. Offline and deterministic.
+    """
+    ll = _pincode.coordinates(pincode)
+    if ll is None:
+        return None
+    try:
+        return _digipin.encode(ll[0], ll[1])
+    except ValueError:
+        return None
+
+
 def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     r = 6371.0
     p1, p2 = radians(lat1), radians(lat2)

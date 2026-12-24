@@ -6,8 +6,8 @@ embedded directory, they may be written contiguously, as two groups of three
 ``Pin code`` label, or glued to a neighbouring word (``bangalore560001``), and
 they are never part of a longer run of digits.
 
-When more than one directory-valid candidate is present the labelled one wins,
-otherwise the last one, and the others are recorded in an issue.
+When more than one directory-valid candidate is present the last one in the
+address wins, labelled or not, and the others are recorded in an issue.
 
 Every address below was written for this file. None is a real address.
 """
@@ -129,7 +129,7 @@ CASES = [
     ("letter-suffix-flat", "Camp, Pune, 411001A", None),
     # --- two directory-valid candidates ---
     ("two-last-wins", "Regd office Nariman Point, Mumbai 400021, deliver to Whitefield, Bangalore 560066", "560066"),
-    ("two-labelled-wins", "PIN 400021, Nariman Point, Mumbai, near old depot 560066", "400021"),
+    ("two-last-wins-over-a-label", "PIN 400021, Nariman Point, Mumbai, near old depot 560066", "560066"),
     ("two-same-value", "Mumbai 400021, Nariman Point, 400021", "400021"),
     ("two-mixed-forms", "Mumbai 400 021, then Bangalore 560-066", "560066"),
 ]
@@ -205,10 +205,12 @@ def test_two_candidates_record_the_one_not_used():
     ]
 
 
-def test_a_labelled_candidate_wins_and_the_other_is_recorded():
+def test_the_last_candidate_wins_over_a_labelled_one_and_the_label_is_recorded():
+    # Chosen behaviour: position decides, a label does not. The labelled
+    # number is still listed, so the caller can see there was a choice.
     result = parse("PIN 400021, Nariman Point, Mumbai, near old depot 560066")
-    assert result.pincode == "400021"
-    assert _issue(result, "multiple_pincodes")[0]["others"] == ["560066"]
+    assert result.pincode == "560066"
+    assert _issue(result, "multiple_pincodes")[0]["others"] == ["400021"]
 
 
 def test_the_same_pincode_twice_is_not_an_issue():

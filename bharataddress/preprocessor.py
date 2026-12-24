@@ -252,9 +252,9 @@ def find_pincode_candidates(text: str) -> list[dict]:
 def select_pincode(candidates: list[dict]) -> tuple[str | None, list[dict]]:
     """Choose the pincode among ``candidates`` and describe what was not chosen.
 
-    Only directory-valid candidates can be chosen. A labelled one ("PIN
-    400001") beats an unlabelled one; otherwise the last one in the address
-    wins. Returns ``(pincode_or_None, issues)`` where issues may hold:
+    Only directory-valid candidates can be chosen, and the last one in the
+    address wins, labelled or not. Returns ``(pincode_or_None, issues)`` where
+    issues may hold:
 
     * ``{"code": "multiple_pincodes", "used": ..., "others": [...]}`` when other,
       different directory-valid candidates were present;
@@ -267,8 +267,7 @@ def select_pincode(candidates: list[dict]) -> tuple[str | None, list[dict]]:
     issues: list[dict] = []
     chosen: dict | None = None
     if valid:
-        labelled = [c for c in valid if c["labelled"]]
-        chosen = (labelled or valid)[-1]
+        chosen = valid[-1]
         others: list[str] = []
         for c in valid:
             if c["digits"] != chosen["digits"] and c["digits"] not in others:

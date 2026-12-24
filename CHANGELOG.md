@@ -5,7 +5,8 @@ All notable changes to `bharataddress` are recorded here.
 ## Unreleased (0.6.0 in preparation)
 
 Built on the unreleased 0.5.0 work below. The version number is not bumped.
-This section lists the extraction and contradiction work only.
+This section lists the extraction and contradiction work, and four
+follow-ups to it and to the 0.5.0 work (marked "follow-up").
 
 ### Changed (behaviour a current user can notice)
 - **Six digits are a pincode only if they are a key of the embedded
@@ -44,6 +45,38 @@ This section lists the extraction and contradiction work only.
   key in the embedded directory and a city and a state are present. A pincode
   outside the directory used to count. It remains a completeness check and
   says nothing about real-world delivery.
+- **Follow-up: six digits beginning with 0 or 9, written where a pincode
+  goes, are reported.** India Post allocates no such pincode, and these
+  numbers used to be ignored: `Plot 9, MG Road, Pune 999999` gave no issue
+  and `city` `Pune 999999`. Now the number is reported in
+  `pincode_not_in_directory`, `city` is `Pune`, and `state` is read from the
+  text. `pincode` stays `None`. The rule: six contiguous digits, first digit
+  0 or 9, touching no other digit and no letter except a label, passing the
+  same context checks as any candidate, and either directly after a `PIN` /
+  `Pincode` / `Postal code` label, or with no digit group directly before
+  them and nothing after them to the end of the address except punctuation,
+  a state name and `India`. Anywhere else (an order number, a flat, an
+  amount, part of a telephone number, spaced or hyphenated, glued to a word)
+  they are still ignored.
+- **Follow-up: a labelled number that is not in the directory no longer
+  leaves its label behind.** `Camp, Pune, PIN 499999` gave `city` `PIN`; it
+  now gives `Pune`, and `cleaned` holds the number without the label.
+- **Follow-up: `parse_csv` and `parse_dataframe` output has three more
+  columns**, appended after the existing ones: `parsed_issues`,
+  `parsed_stated_state`, `parsed_stated_city`. Existing columns keep their
+  names and order. Code that reads the output by column name is unaffected;
+  code that counts columns or reads the last one by position is not.
+- **Follow-up: `parse(geocode=True)` and `geocode(parsed, online=True)` emit
+  `FutureWarning`, not `DeprecationWarning`.** Python hides a
+  `DeprecationWarning` raised from library code by default, so the notice
+  that these flags no longer go online was not being seen. A filter written
+  for `DeprecationWarning` no longer silences it.
+- **Follow-up: `digipin.decode()`, `validate()`, `canonical()` and
+  `format_display()` accept a fourth input form**, `XXX XXX XXXX` (single
+  spaces, 3-3-4). India Post's technical document prints its own example as
+  `39J 49L L8T4` although its rule is 3-4-3. That string used to be
+  rejected. Output is unchanged: the canonical form and the 3-4-3 display
+  form only. Every other stray separator is still rejected.
 - `validate()` reports the issues above, lowers the `state`, `city` and
   `pincode` field scores on a contradiction, and compares the stated state
   and city with the directory itself, so it now works on `parse()` output
@@ -61,6 +94,21 @@ This section lists the extraction and contradiction work only.
   `preprocess_detail()`. `preprocess()` and `extract_pincode()` keep their
   signatures.
 - `parser.find_contradictions()`.
+- Follow-up: batch columns `parsed_issues` (issue codes joined with `;`,
+  empty when there are none), `parsed_stated_state` and `parsed_stated_city`
+  in `parse_csv` and `parse_dataframe` output.
+- Follow-up: support for two optional keys on a pincode record,
+  `city_aliases` (list of other names of the record's city) and
+  `city_source`. **No record in the bundled directory has them, so nothing
+  changes today**; they are for a rebuilt directory. Where `city_aliases` is
+  present, a city written in the address that is one of the aliases agrees
+  with the pincode: no `pincode_city_mismatch`, and it counts as the agreeing
+  city beside `Delhi` / `Chandigarh` / `Puducherry` used as an area name.
+  `city` is still the record's `city`; the spelling in the address is kept
+  in `stated_city`, also for an alias the library does not otherwise know as
+  a city (whole segments only), and the alias does not land in `locality`.
+  `pincode.lookup()` and `pincode.iter_records()` return both keys as
+  stored, and `PincodeRecord` declares them.
 
 ### Tests
 - `tests/test_pincode_extraction.py` (table of written forms and
@@ -70,6 +118,20 @@ This section lists the extraction and contradiction work only.
   pincodes flagged, 0 of 400 originals flagged) and
   `tests/test_readme_examples.py`, which runs the marked README examples.
 - The known-defect tests for C1, C4 and M6 pass and have lost their markers.
+- Follow-up: `tests/test_pincode_leading_zero_nine.py`,
+  `tests/test_city_aliases.py` (in-memory table; no data file is touched),
+  and new cases in `tests/test_batch.py` (`parse_dataframe` against a
+  stand-in frame, since pandas is not a test dependency) and
+  `tests/test_digipin_v2.py`. Two existing assertions in
+  `tests/test_digipin_v2.py` changed on purpose: `39J 49L L8T4` moved from
+  the rejected list to the accepted list, and the misplaced-separator error
+  test now uses `39J 49L-L8T4`. The tests that asserted `DeprecationWarning`
+  assert `FutureWarning`.
+- Public evaluation (`scripts/evaluate.py`, gold_200) before and after the
+  follow-ups: 131 of 200 exact both times. One field moves, `state`: recall
+  0.990 to 0.995 (193 to 194 true positives, F1 0.995 to 0.997). The row is
+  `Flat 5, MG Road, Bangalore 960001`, where `state` was `None` and is now
+  `Karnataka`. Every other per-field count is unchanged.
 
 ### Known limits
 - A wrong pincode in the same state as the right one is not detected.
@@ -104,9 +166,10 @@ Read these before upgrading if you use DIGIPIN, `geocode=True`, or the
    `digipin.canonical()`. If you sliced on the hyphens, use
    `digipin.format_display()`, which gives the one display grouping the
    standard permits, `39J 429L 4TK` (3-4-3 with spaces).
-2. **`digipin.decode()` and `digipin.validate()` accept exactly three forms**,
+2. **`digipin.decode()` and `digipin.validate()` accept exactly four forms**,
    in any letter case, ignoring surrounding whitespace: `XXXXXXXXXX`,
-   `XXX XXXX XXX`, and the legacy `XXX-XXX-XXXX` (input only). Hyphens used to
+   `XXX XXXX XXX`, the legacy `XXX-XXX-XXXX` (input only) and `XXX XXX XXXX`
+   (input only; added in the 0.6.0 follow-up, see above). Hyphens used to
    be stripped wherever they appeared, so strings such as `39J4-29L4TK` or
    `-39J429L4TK` were accepted; they now raise `ValueError` / return `False`.
    Error messages are reworded and all begin `invalid DIGIPIN:`.
@@ -123,11 +186,11 @@ Read these before upgrading if you use DIGIPIN, `geocode=True`, or the
 5. **`parse()` never opens a socket, under any argument.**
    `parse(geocode=True)` used to send address text to the public OpenStreetMap
    Nominatim service when the pincode had no centroid. It is still accepted,
-   now has no effect, and emits a `DeprecationWarning`. If you relied on it,
+   now has no effect, and emits a `FutureWarning`. If you relied on it,
    `latitude` / `longitude` will be `None` for those addresses until you call
    `geocoder.geocode_online(parsed)` yourself.
 6. **`geocode(parsed, online=True)` is offline too.** Same treatment: accepted,
-   no effect, `DeprecationWarning`. `geocoder.geocode_online()` is the only
+   no effect, `FutureWarning`. `geocoder.geocode_online()` is the only
    function in the package that can make a network call. Its docstring says
    what is sent and to whom, and links the service's usage policy.
 7. **A failed online lookup is no longer cached.** Before, a timeout or any

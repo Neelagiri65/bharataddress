@@ -156,6 +156,9 @@ def city_rows() -> list[list[str]]:
     # A head office that still carries the old name of a renamed district.
     rows.append(row("461903", "Hoshangabad H.O", "MADHYA PRADESH", "HOSHANGABAD", 22.75, 77.72,
                     kind="HO", division="Hoshangabad Division"))
+    # A head office that carries the district's current name: old names still travel.
+    rows.append(row("211903", "Prayagraj H.O", "UTTAR PRADESH", "ALLAHABAD", 25.45, 81.84,
+                    kind="HO", division="Prayagraj Division"))
     # A head office printed in capitals, with a qualifier in the division name.
     rows.append(row("141902", "FIXTUREKOT HO", "PUNJAB", "LUDHIANA", 30.70, 76.20,
                     kind="HO", division="Fixturekot City Division"))

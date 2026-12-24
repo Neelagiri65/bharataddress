@@ -114,6 +114,8 @@ def test_head_office_branch(built):
     # another name of the district, the district's name is the alias.
     assert city(built, "461903") == ("Hoshangabad", "head_office", ["Narmadapuram"])
     assert built["pincodes"]["461903"]["district"] == "Narmadapuram"
+    # The head office carries the district's current name: the old names stay.
+    assert city(built, "211903") == ("Prayagraj", "head_office", ["Allahabad"])
 
 
 def test_head_office_branch_when_other_offices_carry_its_name(built):
@@ -145,7 +147,7 @@ def test_every_record_has_a_known_source_and_the_report_counts_them(built):
     assert {r["city_source"] for r in p.values()} == set(C.SOURCES)
     counts = built["report"]["city"]["sources"]
     assert sum(counts.values()) == len(p)
-    assert counts["head_office"] == 4
+    assert counts["head_office"] == 5
     assert built["report"]["city"]["distinct_cities"] == len({(r["state"], r["city"]) for r in p.values()})
     assert all("city_aliases" not in r or r["city_aliases"] for r in p.values())
 

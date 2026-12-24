@@ -234,7 +234,7 @@ def choose_city(pincode: str, state: str, district: str, head_offices, metro: Me
             # The head office names the mapped city itself, perhaps by an old name.
             return entry["city"], "metro_map", sorted(entry.get("aliases") or [])
         if A.key(town) == A.key(district):
-            return district, "head_office", []
+            return district, "head_office", list(old_names.get((state, district), []))
         if table.resolve(state, town) == district:
             # The tables know the head office's name as another name of the
             # district (often an older one). The directory's own name for the

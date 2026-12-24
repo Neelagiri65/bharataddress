@@ -8,6 +8,103 @@ Built on the unreleased 0.5.0 work below. The version number is not bumped.
 This section lists the extraction and contradiction work, and four
 follow-ups to it and to the 0.5.0 work (marked "follow-up").
 
+### Data: the pincode directory is rebuilt from the official file
+
+`bharataddress/data/pincodes.json` and `localities.json` are now built by
+`scripts/directory/build.py` from the *All India Pincode Directory* of the
+Department of Posts, downloaded from data.gov.in on 2026-12-24 (165,627 post
+office rows, 19,586 pincodes; date of publication not recorded). District
+names were reconciled with the *LGD - Districts* list of the Ministry of
+Panchayati Raj (785 districts, same day). The earlier table came from two
+community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
+
+| | Before | After |
+|---|---|---|
+| Pincodes (keys) | 26,711 | 19,486 (18,971 kept, 7,740 removed, 515 added) |
+| State strings | 39, with `Null`, `Chattisgarh`, `Pondicherry`, `Lakshdweep`, `Andaman Nicobar`, `Jammu & Kashmir`; no Ladakh | the 36 current names |
+| Pincode prefix that contradicts the state | 329 (318 of prefix 50 under Andhra Pradesh) | 3, all allow-listed |
+| (state, district) labels | 724, 76 near-duplicate pairs | 745, none absent from the LGD list |
+| Pincodes with coordinates | 16,459 (61.6%), derived from OpenStreetMap | 19,353 (99.3%), from the postal file |
+| Post office names | 57,384 | 165,457 |
+| Distinct `city` values | 2,581 | 823 |
+| `pincodes.json` / `localities.json` | 4.27 MB / 2.57 MB | 5.63 MB / 2.26 MB |
+| Wheel | 1.79 MB | 2.10 MB |
+
+- New keys on a record: `city_source` (always), `city_aliases` (3,009
+  records), `districts` (1,173) and `ambiguous` (920) for pincodes that span
+  districts, `former_districts` (542).
+- Five pincodes are mislabelled in the official file and corrected by a
+  reviewed override: 334002 (Rajasthan / Bikaner), 384316 (Gujarat /
+  Mahesana), 612906 (Tamil Nadu / Ariyalur), 799001 (Tripura / West Tripura)
+  and 504346 (Telangana; its district, Adilabad, is the plurality of its
+  neighbours, not a verified value, and the record is flagged `ambiguous`).
+- 100 pincodes of the official file are left out: no row of theirs has a
+  usable state or district.
+- `bharataddress/data/SOURCES.json` is new: source, licence, retrieval date
+  and SHA-256 of every bundled data file.
+- **Not done:** build gate 12 (agreement with a pincode-level LGD reference)
+  has never been run, because no such reference was available. Eleven of the
+  twelve gates pass. The build tool still prints "NOT RELEASE-READY" for that
+  reason; the data ships by the owner's decision.
+
+**Behaviour changes you will notice**
+
+- **7,740 pincodes no longer resolve.** They are not in the official file. A
+  six-digit number that is not a key is not returned as the pincode (see
+  below), so addresses with those pincodes now get `pincode: None` and a
+  `pincode_not_in_directory` issue.
+- **`city` is coarser.** It is one of eleven mapped cities, the town of the
+  pincode's head office, or otherwise the district name (18,359 of 19,486
+  records). The earlier table often had a post office area or a town there.
+  `Sohna 122103` now answers `Gurugram`.
+- **Current city names.** `Bengaluru` (was `Bangalore`), `Gurugram` (was
+  `Gurgaon`), `Delhi` for every Delhi pincode (was `New Delhi`, `South Delhi`,
+  `West Delhi` and similar),
+  `Prayagraj`, `Mysuru`, `Belagavi` and so on. The old name is in the
+  record's `city_aliases`; written in an address it agrees with the pincode,
+  and `stated_city` keeps what was written.
+- **District names follow the LGD list**: `Ahmedabad` (the postal file writes
+  `Ahmadabad`), `North 24 Parganas`, `Bengaluru Urban`, `Chhatrapati
+  Sambhajinagar`, `Dharashiv`, `Khandwa (East Nimar)`. Districts created by a
+  split are returned as the current district (`Anakapalli`, `NTR`, `Tirupati`)
+  with the parent in `former_districts`.
+- **State names are the 36 current ones**: `Puducherry`, `Lakshadweep`,
+  `Jammu and Kashmir`, `Andaman and Nicobar Islands`, `Dadra and Nagar Haveli
+  and Daman and Diu`, `Ladakh` for its own pincodes, `Telangana` for all of
+  prefix 50. Code that compares `state` with the old strings needs
+  `states.canonical()`.
+- **Coordinates changed** for every pincode that had them (the centroid of
+  122001 is now 28.46035, 77.02163), and 19,353 pincodes have them where
+  16,459 did. `digipin_for_pincode_centroid()` changes with them.
+- **Two Army Postal Service pincodes resolve**: 900056 and 900099, as the
+  official file lists them. No other number beginning with 9 does.
+- `validate()` accepts an alias of the record's city as the same city.
+- `language.from_state()` is new; the language lookup works for old and
+  current state names (it returned nothing for Puducherry and Lakshadweep
+  pincodes under the new names).
+- The well-known-city gazetteer reads `city_aliases`. Ten names that are a
+  district in one state and a town in another (`Udaipur`, `Sagar`, `Patan`,
+  `Ramgarh`, `Raigarh`, `Rajgarh`, `Pali`, `Sultanpur`, `Fatehabad`,
+  `Maharajganj`) are listed as shared and give no state.
+
+**Measured, not tuned**
+
+- Public 200-row set (`scripts/evaluate.py`): city F1 0.979 to 0.682 and
+  district F1 0.971 to 0.660. The state, district and city labels of that set
+  were aligned to the old table, so these two figures measure the distance
+  between the tables, not accuracy; no label was changed. State 0.997
+  unchanged; pincode 1.000 to 0.997 (one row's pincode is not in the official
+  file); locality 0.807 to 0.835; sub_locality 0.481 to 0.541; the other
+  three unchanged. The regression gate reads the six non-administrative
+  fields and passes without a change to its stored baseline.
+- Mutation suite: mismatch raised on 399 of 400 swapped addresses (389
+  before) and on 0 of 400 originals (0 before).
+- Licence: the directory is published under the Government Open Data License
+  - India. The licence page could not be fetched for this release, so its
+  text is not bundled; see `DATA_LICENSES.md`. No bundled file derives from
+  OpenStreetMap any more; the licence expression is `MIT AND Apache-2.0 AND
+  LicenseRef-GODL-India`.
+
 ### Changed (behaviour a current user can notice)
 - **Six digits are a pincode only if they are a key of the embedded
   directory.** A six-digit number that is not in the directory used to be

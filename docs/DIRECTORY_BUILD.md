@@ -9,9 +9,15 @@ Status: developed against a public mirror of the directory, then run on the
 **official file** and reconciled with the **official LGD district list**, both
 downloaded from data.gov.in on 2026-12-24 (section 12). Eleven of the twelve
 gates pass on the official file; gate 12 is skipped because no pincode-level
-LGD reference is available yet, so the build is **not release-ready**. The
-packaged data under `bharataddress/data/` has not been replaced. Sections 7,
-8 and 11 still report the earlier runs on the mirror.
+LGD reference is available yet, so `gates.py` still prints **NOT
+RELEASE-READY**. The owner decided to ship that build in 0.6.0 with gate 12
+not run: the packaged `pincodes.json` and `localities.json` under
+`bharataddress/data/` are its output (sha256 `f93bf5ac...` and `3c6eeedd...`),
+copied from an output directory outside the repository, not written with
+`--write-package`. `district_aliases.json` is not packaged, because nothing
+in the package reads it. Sections 7, 8 and 11 still report the earlier runs
+on the mirror, and items 2, 4, 10 and 13 of section 9 are settled by that
+release (see `CHANGELOG.md`).
 
 ## 1. Get the official file (by hand)
 
@@ -178,9 +184,23 @@ the override) and run again.
    pincodes sits in the wrong district. Add the spelling to
    `district_overlay.json` from the official list, or correct the pincodes;
    never lower the floor.
-7. When all twelve gates pass, gate 12 included, rerun the build with `--write-package`, update
-   `DATA_LICENSES.md` with the attribution line from `SOURCES.json`, copy
-   `SOURCES.json` next to the data, and commit.
+7. When all twelve gates pass, gate 12 included, copy `pincodes.json` and
+   `localities.json` into `bharataddress/data/` (or rerun the build with
+   `--write-package` and remove any file the package does not read), then
+   write the packaged manifest:
+
+   ```sh
+   python3 -I scripts/directory/package_manifest.py \
+       --build-manifest /path/outside/repo/directory-out/SOURCES.json \
+       --lgd-districts /path/outside/repo/lgd_districts.csv --lgd-retrieved YYYY-MM-DD
+   ```
+
+   It keeps the build's entries for the files that are shipped, adds entries
+   for the bundled files the build does not produce and records the hash of
+   the build manifest it started from. Update `DATA_LICENSES.md` and `NOTICE`
+   with the attribution line from `SOURCES.json`, update
+   `tests/test_directory_baseline.py` in the same commit as the data where
+   possible, and commit.
 
 Tests: `PYTHONPATH=. python3 -m pytest tests/test_directory_build.py
 tests/test_directory_build_city.py tests/test_directory_build_lineage.py

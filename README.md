@@ -8,8 +8,10 @@
 
 > **Status: alpha.** Accuracy figures published with earlier releases have been
 > withdrawn: they were measured against the project's own data. The bundled
-> pincode directory is being rebuilt, and its district values in particular are
-> unreliable. `parse()` never makes a network call, whatever arguments it is
+> pincode directory was rebuilt in 0.6.0 from the official India Post file
+> (19,486 pincodes; see "The bundled directory" below). It has not yet been
+> checked against a pincode-level government reference, and its `city` is the
+> district name for most pincodes. `parse()` never makes a network call, whatever arguments it is
 > given. The only function in the package that can is
 > `geocoder.geocode_online()`, which you have to call yourself.
 
@@ -108,22 +110,50 @@ pincode.coordinates("122001")   # a (latitude, longitude) tuple of floats
 pincode.coordinates("000000")   # None
 ```
 
-A record may also carry two optional keys, `city_aliases` (a list of other
-names of `city`) and `city_source`. The bundled directory has neither yet;
-read them with `record.get("city_aliases")`. `lookup()` and `iter_records()`
-return them as stored. A third optional key, `former_districts`, is handled
-the same way: it lists the district or districts that the record's `district`
-was part of before a split created it (district `Anakapalli`, former
-districts `["Visakhapatanam"]`). The bundled directory does not have it yet.
-Where it is present, `parse()` returns the list in `former_districts`,
+Every record also has `city_source`, which says where `city` came from
+(`metro_map`, `head_office` or `district`). Some keys are optional; read them
+with `record.get(...)`. `city_aliases` is a list of other names of `city`
+(city `Bengaluru`, aliases `["Bangalore"]`; 3,009 records have it).
+`districts` and `ambiguous` appear on pincodes whose post offices are in more
+than one district (1,173 and 920 records). `former_districts` lists the
+district or districts that the record's `district` was part of before a split
+created it (district `Anakapalli`, former districts `["Visakhapatanam"]`;
+542 records). `lookup()` and `iter_records()` return all of them as stored.
+Where `former_districts` is present, `parse()` returns the list in `former_districts`,
 `district` stays the record's current district, and a former district
 written as a whole segment of the address is dropped instead of being read
 as a locality or the city. It raises no issue.
 
 Use these instead of the private `pincode._table()` or reading
 `bharataddress/data/pincodes.json` from disk. Both of those still work. Not
-every pincode has coordinates: `coordinates()` returns `None` for those. For
-where the coordinates come from, see "Licence and data attribution".
+every pincode has coordinates: `coordinates()` returns `None` for those (133
+of the 19,486). For where the coordinates come from, see "Licence and data
+attribution".
+
+### The bundled directory
+
+Rebuilt in 0.6.0 from the *All India Pincode Directory* of the Department of
+Posts, downloaded from data.gov.in on 2026-12-24 (165,627 post office rows).
+The method is in `docs/DIRECTORY_BUILD.md`; the file's source, licence and
+hash are in `bharataddress/data/SOURCES.json`.
+
+- 19,486 pincodes, 36 state and union territory names, 745 districts.
+  District names follow the official LGD district list.
+- `state` and `district` are the majority among the pincode's delivery post
+  offices. A pincode that spans districts says so (`districts`, `ambiguous`).
+- `city` is one of eleven cities from a hand-written map, else the town of the pincode's
+  head office, else **the district name** (18,359 of the 19,486 records). A
+  town with only a sub post office answers with its district: an address in
+  Sohna gets the city `Gurugram`.
+- Coordinates on 19,353 pincodes (99.3%): the median of the post offices'
+  own coordinates in that file.
+- Eleven of the twelve build gates pass. The twelfth, agreement with a
+  pincode-level LGD reference, has not been run because no such reference
+  was available. Five pincodes mislabelled in the official file are corrected
+  by hand (334002, 384316, 504346, 612906, 799001); the district of 504346
+  is a placeholder and is flagged `ambiguous`.
+- 7,740 pincodes of the earlier table are not in the official file and no
+  longer resolve; 515 are new.
 
 ---
 
@@ -261,7 +291,7 @@ and the confidence is halved:
 ```python
 >>> result = parse("12 MG Road, Indiranagar, Bangalore, Karnataka 110001")
 >>> (result.city, result.state, result.pincode)
-('New Delhi', 'Delhi', '110001')
+('Delhi', 'Delhi', '110001')
 >>> (result.stated_city, result.stated_state)
 ('Bangalore', 'Karnataka')
 >>> result.confidence
@@ -269,7 +299,7 @@ and the confidence is halved:
 >>> for issue in result.issues:
 ...     print(issue)
 {'code': 'pincode_state_mismatch', 'pincode': '110001', 'stated': 'Karnataka', 'from_pincode': 'Delhi'}
-{'code': 'pincode_city_mismatch', 'pincode': '110001', 'stated': 'Bangalore', 'stated_city_state': 'Karnataka', 'from_pincode': 'New Delhi', 'pincode_state': 'Delhi'}
+{'code': 'pincode_city_mismatch', 'pincode': '110001', 'stated': 'Bangalore', 'stated_city_state': 'Karnataka', 'from_pincode': 'Delhi', 'pincode_state': 'Delhi'}
 ```
 
 **You must check `issues`.** The library does not know whether the pincode or
@@ -282,10 +312,10 @@ What is and is not flagged:
 - Only a difference of **state** is flagged. Pune written with a Mumbai
   pincode raises nothing.
 - Old names, spellings and codes are not differences, and neither are Andhra
-  Pradesh / Telangana or Jammu and Kashmir / Ladakh, because addresses and the
-  bundled directory still use the earlier state.
+  Pradesh / Telangana or Jammu and Kashmir / Ladakh, because addresses still
+  use the earlier state.
 - A city counts only if the library knows its state; a name used in several
-  states (`Bilaspur`, `Aurangabad`) is never evidence. A city is not flagged
+  states (`Bilaspur`, `Aurangabad`, `Udaipur`) is never evidence. A city is not flagged
   when the address also writes a state that agrees with the pincode.
 - Delhi, Chandigarh and Puducherry are also used as the name of the area
   around them. `Gurgaon, Delhi` with a Haryana pincode raises nothing,
@@ -293,8 +323,7 @@ What is and is not flagged:
   city (`Sector 5, Panchkula, Chandigarh` and a Haryana pincode) the state
   issue is raised, although a person would call that address consistent.
 - A directory record may list other names of its city in an optional
-  `city_aliases` key (record city `Bengaluru`, aliases `["Bangalore"]`). No
-  record in the bundled directory has the key yet, so nothing changes today.
+  `city_aliases` key (record city `Bengaluru`, aliases `["Bangalore"]`).
   Where it is present, a city written in the address that is one of the
   aliases agrees with the pincode and raises no `pincode_city_mismatch`.
   `city` is still the record's `city`; the spelling used in the address is
@@ -308,9 +337,12 @@ above are stable.
 
 Measured on addresses generated from the directory (fixed seed, eight
 templates, each pincode swapped for one from another state): the mismatch is
-raised on 389 of 400 swapped addresses and on 0 of the 400 originals. Ten of
-the eleven misses write no state and name a city the library does not know
-the state of; the other is an Andhra Pradesh / Telangana swap. Reproduce with
+raised on 399 of 400 swapped addresses and on 0 of the 400 originals. The one
+miss is a swap inside a successor pair (Andhra Pradesh / Telangana, Jammu and
+Kashmir / Ladakh), which is not treated as a difference. The addresses are
+built from the directory, where the city is the district name for most
+pincodes, so this run says less about small towns than the figure would
+suggest. Reproduce with
 `PYTHONPATH=. python3 tests/test_contradiction_mutations.py`. This measures the
 mechanism on synthetic addresses; it is not an accuracy figure for real ones.
 <!-- readme-examples:end -->
@@ -424,7 +456,7 @@ a precision it did not have. If you want it anyway, ask for it by name:
 from bharataddress import geocoder
 
 geocoder.digipin_for_pincode_centroid("500001")
-# '4225C78M77'   the centroid of the postal area, not an address
+# '4225C6878P'   the centroid of the postal area, not an address
 ```
 
 The bounding box is hard-coded to India
@@ -503,12 +535,12 @@ required dependencies.
 ```python
 >>> from bharataddress import parse, geocode, reverse_geocode
 >>> geocode(parse("Sector 31, Gurgaon 122001"))      # offline pincode centroid
-(28.47254, 77.03617)
+(28.46035, 77.02163)
 >>> p = parse("Connaught Place, New Delhi 110001")
 >>> (p.latitude, p.longitude)                         # the same centroid, on the result
-(28.63083, 77.21781)
+(28.61986, 77.21292)
 >>> reverse_geocode(28.6129, 77.2295)
-{'digipin': '39J429L4TK', 'pincode': '110011', 'distance_km': 1.24}
+{'digipin': '39J429L4TK', 'pincode': '110011', 'distance_km': 1.546}
 ```
 
 All of this reads the embedded directory and makes no network call. The
@@ -581,7 +613,8 @@ a batch:
 | `parsed_stated_city` | The well-known city the address itself names (`parsed_city` is the pincode's) |
 
 A last column, `parsed_former_districts`, holds `former_districts` joined
-with `;`. It is empty for every row with the bundled directory.
+with `;`. It is empty unless the pincode's district was created by a split
+that the directory records.
 
 The three are appended after the existing columns, which keep their names and
 order. In the CSV a missing value is an empty cell; in the DataFrame it is

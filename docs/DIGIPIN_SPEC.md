@@ -1,12 +1,11 @@
 # DIGIPIN module spec (bharataddress v0.3)
 
-Status: **draft / research only**. No code yet.
+Status: **draft**.
 
 ## What DIGIPIN is
 
 DIGIPIN ("Digital PIN") is a 10-character alphanumeric geocode launched by India Post (Department of Posts, Govt of India) in 2025. It encodes any point in India to a ~3.8 m × 3.8 m cell using a hierarchical 4×4 grid over a fixed bounding box. Unlike a PIN code, it identifies a *location*, not a delivery area.
 
-- Format: `XXX-XXX-XXXX` (10 chars + 2 dashes), e.g. `M2J-T3L-747J`
 - Alphabet (16 symbols, ambiguous chars excluded): `2 3 4 5 6 7 8 9 C J K L M P F T`
 - Bounding box: longitude **63.5° E – 99.5° E**, latitude **2.5° N – 38.5° N** (EPSG:4326)
 - Levels: 10 nested 4×4 subdivisions. Each level adds 1 char and divides the cell into 16 children.
@@ -20,13 +19,12 @@ DIGIPIN ("Digital PIN") is a 10-character alphanumeric geocode launched by India
 | Official India Post repo | github.com/INDIAPOST-gov/digipin | Apache-2.0 | Reference JS implementation + REST API (`/api/digipin/encode`, `/api/digipin/decode`). Authoritative algorithm. |
 | PyPI `digipin` (G Kiran) | pypi.org/project/digipin/ (v2.0.1, Jun 2025) | MIT | Pure-Python `encode(lat, lng) -> str` and `decode(code) -> (lat, lng)`. Mirrors the official algorithm. |
 | India Post portals | dac.indiapost.gov.in/mydigipin/home, /mypincode/menu | — | User-facing lookup; not an API. |
-| Pincode boundary polygons | data.gov.in (India Post pincode GeoJSON) | Govt OGDL | Needed for `pincode_to_digipins`. ~50 MB, v0.3 dataset add. |
 
 There is **no official mapping** between PIN code and DIGIPIN. PIN code → DIGIPIN coverage has to be derived by sampling the pincode polygon and encoding sample points.
 
 ## Public API
 
-All functions are pure, offline, and deterministic. New module: `bharataddress/digipin.py`.
+All functions are pure, offline, and deterministic.
 
 ```python
 def digipin_to_latlng(code: str) -> tuple[float, float]:
@@ -36,7 +34,7 @@ def digipin_to_latlng(code: str) -> tuple[float, float]:
     """
 
 def latlng_to_digipin(lat: float, lng: float) -> str:
-    """Encode lat/lng to a 10-character DIGIPIN (formatted XXX-XXX-XXXX).
+    """Encode lat/lng to a 10-character DIGIPIN.
 
     Raises ValueError if (lat, lng) is outside the India bounding box
     (lat 2.5–38.5, lng 63.5–99.5).
@@ -52,21 +50,6 @@ def pincode_to_digipins(pincode: str, level: int = 6) -> list[str]:
     """
 ```
 
-### Integration into `parse()`
-
-`ParsedAddress` gains one optional field:
-
-```python
-digipin: str | None  # populated only when a lat/lng is known
-```
-
-In v0.3 the parser does **not** geocode addresses to lat/lng on its own (no geocoder is bundled). `digipin` is populated in two cases:
-
-1. **User passes a hint**: `parse(addr, latlng=(12.97, 77.59))` → encode and attach.
-2. **PIN code centroid fallback** (opt-in via `parse(addr, digipin="centroid")`): if the bundled pincode dataset has a centroid for the resolved PIN code, encode that. The result is marked low-confidence in `components_found` because a centroid is not the address.
-
-Default behaviour stays unchanged (`digipin` is `None`), so v0.1 callers see no difference.
-
 ## Implementation approach
 
 Two options, in order of preference:
@@ -74,7 +57,7 @@ Two options, in order of preference:
 1. **Vendor the algorithm** (preferred). Port the ~80 lines of encode/decode from the official `INDIAPOST-gov/digipin` JS into `bharataddress/digipin.py`. Keeps the zero-dependency promise from v0.1 intact, keeps the algorithm auditable in-tree, and avoids a new runtime dep that ships its own bounding box constants.
 2. **Depend on PyPI `digipin`**. Add `digipin>=2.0.1` as a runtime dep and wrap it. Faster to ship but breaks the "zero runtime deps" property and couples us to a 1-maintainer package.
 
-Decision: **vendor**. The algorithm is ~80 lines, Apache-2.0, and stable since launch. Add a unit test that round-trips 1,000 random points and asserts agreement with a vendored set of golden vectors lifted from the official repo's test suite.
+Decision: **vendor**. The algorithm is ~80 lines, Apache-2.0. Add a unit test that round-trips 1,000 random points and asserts agreement with a vendored set of golden vectors lifted from the official repo's test suite.
 
 `pincode_to_digipins` is a separate problem and a separate dataset:
 
@@ -87,7 +70,6 @@ Decision: **vendor**. The algorithm is ~80 lines, Apache-2.0, and stable since l
 - Reverse geocoding DIGIPIN → street address.
 - Encoding points outside India (the bounding box is hard-coded by India Post).
 - Any network call. The official REST API is **not** used at runtime.
-- Pincode → single DIGIPIN. A PIN code is an area; collapsing it to one DIGIPIN is misleading. Callers get a list.
 
 ## Test plan
 

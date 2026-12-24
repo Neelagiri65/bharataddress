@@ -45,3 +45,9 @@ docs/issues-v0.4-multilingual.md
 docs/prd-bharataddress-v0.1.md
 docs/prd-v0.4-multilingual.md
 docs/research-github-outreach.md
+
+# Held-out evaluation harness: scripts and README only. Data, predictions and
+# results never live here (allow-list: everything else in the folder is ignored).
+scripts/heldout/*
+!scripts/heldout/*.py
+!scripts/heldout/README.md

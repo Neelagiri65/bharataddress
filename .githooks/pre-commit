@@ -69,8 +69,20 @@ fi
 # so they are exempt from the content scan — but NOT from the path scan or
 # the private/ directory scan above.
 GOVERNANCE_FILES_RE='^(\.githooks/pre-commit|\.gitignore|CLAUDE\.md|private/README\.md)$'
-CONTENT_HITS=$(git diff --cached -G"${SENSITIVE_PATTERNS}" --name-only -i \
-    | grep -vE "${GOVERNANCE_FILES_RE}" || true)
+# Only ADDED lines are scanned. Removing a line that contains a marker cannot
+# leak anything, and blocking removals made it impossible to delete such text.
+CONTENT_HITS=""
+while IFS= read -r f; do
+    [[ -z "${f}" ]] && continue
+    if [[ "${f}" =~ ${GOVERNANCE_FILES_RE} ]]; then
+        continue
+    fi
+    if git diff --cached -U0 -- "${f}" \
+        | grep -E '^\+' | grep -vE '^\+\+\+ ' \
+        | grep -qiE "${SENSITIVE_PATTERNS}"; then
+        CONTENT_HITS+="${f}"$'\n'
+    fi
+done <<< "${STAGED_FILES}"
 if [[ -n "${CONTENT_HITS}" ]]; then
     fail "staged file contents contain a sensitive marker (${SENSITIVE_PATTERNS}):
 ${CONTENT_HITS}"

@@ -542,6 +542,40 @@ PosixPath('addresses_parsed.csv')
 >>> parse_dataframe(df, column="address")  # pandas optional, lazy import
 ```
 
+`parse_csv` and `parse_dataframe` add one `parsed_<field>` column per field
+(`building_number`, `building_name`, `landmark`, `sub_locality`, `locality`,
+`city`, `district`, `state`, `pincode`, `digipin`, `confidence`), followed by
+three columns that carry the flags, so that a contradiction is not silent in
+a batch:
+
+| Column | Holds |
+|---|---|
+| `parsed_issues` | The `code` of every issue, in order, joined with `;`. Empty when there is none |
+| `parsed_stated_state` | The state the address itself names (`parsed_state` is the pincode's) |
+| `parsed_stated_city` | The well-known city the address itself names (`parsed_city` is the pincode's) |
+
+The three are appended after the existing columns, which keep their names and
+order. In the CSV a missing value is an empty cell; in the DataFrame it is
+`None`, and `parsed_issues` is always a string. For this input
+
+```
+id,address
+1,"Sector 31, Gurgaon 122001"
+2,"12 MG Road, Bangalore, Karnataka 400001"
+```
+
+the new columns of `addresses_parsed.csv` are
+
+| id | parsed_state | parsed_issues | parsed_stated_state | parsed_stated_city |
+|---|---|---|---|---|
+| 1 | Haryana | | | Gurgaon |
+| 2 | Maharashtra | `pincode_state_mismatch;pincode_city_mismatch` | Karnataka | Bangalore |
+
+Row 2 would otherwise read as a clean Maharashtra address. Filter on
+`parsed_issues` before trusting `parsed_state` and `parsed_city`. The codes
+are listed under "A pincode that contradicts the address" above; the full
+detail of each issue is in `parse(address).issues`.
+
 ### `enrichment` — non-address sources
 
 ```python

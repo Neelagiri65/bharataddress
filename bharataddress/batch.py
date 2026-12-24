@@ -7,6 +7,17 @@
   with parsed columns added. ``pandas`` is *not* a runtime dependency; the
   function imports it lazily and raises if missing.
 
+``parse_csv`` and ``parse_dataframe`` write the same columns, in this order:
+one ``parsed_<field>`` for each of the eleven fields in ``_FIELDS``, then
+
+- ``parsed_issues``: the ``code`` of every entry in ``ParsedAddress.issues``,
+  in order, joined with ``;``. An empty string when there is none. A row
+  whose pincode contradicts the address has ``pincode_state_mismatch`` or
+  ``pincode_city_mismatch`` here.
+- ``parsed_stated_state`` and ``parsed_stated_city``: the state and the
+  well-known city the address itself names (``parsed_state`` and
+  ``parsed_city`` hold the pincode's values whenever there is a pincode).
+
 All operations are pure-Python and offline. ``parse_csv`` writes to a path
 next to the input by default.
 """
@@ -31,6 +42,14 @@ _FIELDS = (
     "digipin",
     "confidence",
 )
+# Appended after ``_FIELDS`` so that existing columns keep their position.
+_STATED_FIELDS = ("stated_state", "stated_city")
+_COLUMNS = tuple(f"parsed_{f}" for f in _FIELDS + ("issues",) + _STATED_FIELDS)
+
+
+def _issue_codes(parsed: ParsedAddress) -> str:
+    """The issue codes of one result, in order, joined with ``;`` ("" if none)."""
+    return ";".join(issue["code"] for issue in parsed.issues)
 
 
 def parse_batch(addresses: Iterable[str]) -> list[ParsedAddress]:
@@ -46,7 +65,10 @@ def parse_csv(
     """Parse a CSV file and write a structured CSV alongside it.
 
     The output file has every original column plus one ``parsed_<field>``
-    column for each parsed field. Returns the output ``Path``.
+    column for each parsed field, then ``parsed_issues``,
+    ``parsed_stated_state`` and ``parsed_stated_city`` (see the module
+    docstring). ``None`` is written as an empty cell. Returns the output
+    ``Path``.
     """
     in_path = Path(filepath)
     out_path = Path(output) if output else in_path.with_name(in_path.stem + "_parsed.csv")
@@ -58,16 +80,16 @@ def parse_csv(
         rows = list(reader)
         in_fields = list(reader.fieldnames)
 
-    parsed_fields = [f"parsed_{f}" for f in _FIELDS]
-    out_fields = in_fields + parsed_fields
+    out_fields = in_fields + list(_COLUMNS)
 
     with out_path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=out_fields)
         writer.writeheader()
         for row in rows:
             p = parse(row.get(column) or "")
-            for f in _FIELDS:
+            for f in _FIELDS + _STATED_FIELDS:
                 row[f"parsed_{f}"] = getattr(p, f) if getattr(p, f) is not None else ""
+            row["parsed_issues"] = _issue_codes(p)
             writer.writerow(row)
 
     return out_path
@@ -75,6 +97,9 @@ def parse_csv(
 
 def parse_dataframe(df: Any, column: str = "address") -> Any:
     """Add ``parsed_<field>`` columns to a pandas DataFrame.
+
+    The columns and their order are those of ``parse_csv``. A field that was
+    not found is ``None``; ``parsed_issues`` is always a string.
 
     Lazily imports pandas. Returns a *new* DataFrame; the input is not mutated.
     """
@@ -89,5 +114,8 @@ def parse_dataframe(df: Any, column: str = "address") -> Any:
     out = df.copy()
     parsed = [parse(a or "") for a in out[column].tolist()]
     for f in _FIELDS:
+        out[f"parsed_{f}"] = [getattr(p, f) for p in parsed]
+    out["parsed_issues"] = [_issue_codes(p) for p in parsed]
+    for f in _STATED_FIELDS:
         out[f"parsed_{f}"] = [getattr(p, f) for p in parsed]
     return out

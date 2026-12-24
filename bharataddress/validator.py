@@ -6,8 +6,9 @@ two different questions:
 - ``validate(parsed)`` — for each populated field, give a 0.0–1.0 confidence
   plus a list of consistency issues (e.g. parsed state disagrees with the
   state India Post records for that pincode).
-- ``is_deliverable(parsed)`` — quick boolean for the minimum field set a
-  postal worker needs to actually deliver: pincode + city + state.
+- ``is_deliverable(parsed)`` — quick boolean: the pincode is a key in the
+  embedded directory and a city and a state are present. It is a completeness
+  check on the parsed result, not a statement about real-world delivery.
 
 No network. The pincode lookup is the embedded India Post directory.
 """
@@ -19,12 +20,25 @@ from . import pincode as _pincode
 from .parser import ParsedAddress
 
 
-_REQUIRED_FOR_DELIVERY = ("pincode", "city", "state")
-
-
 def is_deliverable(parsed: ParsedAddress) -> bool:
-    """True if the address has the minimum fields needed for postal delivery."""
-    return all(getattr(parsed, f) for f in _REQUIRED_FOR_DELIVERY)
+    """True when the result has a directory pincode, a city and a state.
+
+    Exact definition: pincode is a key in the embedded directory AND city is
+    non-empty AND state is non-empty (the three fields of ``parsed``).
+
+    It does not mean that India Post, a courier or anyone else can deliver
+    to the address. The directory is an offline snapshot: it cannot know
+    whether a pincode is still in use, whether the building exists, or
+    whether the pincode belongs with the rest of the address. For that last
+    point read ``parsed.issues`` (or ``validate(parsed)["issues"]``): a result
+    can be ``is_deliverable`` and still carry a ``pincode_state_mismatch``.
+
+    Changed in 0.6.0: a pincode that is not in the directory used to count.
+    The new result is True only where the old one was.
+    """
+    if not (parsed.pincode and parsed.city and parsed.state):
+        return False
+    return _pincode.is_valid(parsed.pincode)
 
 
 def _describe(issue: dict[str, Any]) -> str | None:

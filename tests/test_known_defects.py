@@ -112,13 +112,7 @@ NOT_IN_DIRECTORY = [
 ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="M6: is_deliverable is True for a pincode that is not in the directory. "
-    "Baseline: True on both inputs once a state is present, alongside the issue "
-    "'not in India Post directory'.",
-)
+# Fixed in 0.6.0; kept as a regression test.
 @pytest.mark.parametrize("address,number", NOT_IN_DIRECTORY)
 def test_is_deliverable_false_when_pincode_not_in_directory(address, number):
     # The pincode and the state are set by hand, so that the test measures one

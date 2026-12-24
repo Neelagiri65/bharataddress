@@ -35,3 +35,46 @@ def test_validate_unknown_pincode():
     r = validate(p)
     assert any("not in India Post" in i for i in r["issues"])
     assert r["fields"]["pincode"] < 1.0
+
+
+# --- is_deliverable: the definition since 0.6.0 ------------------------------
+# True exactly when: pincode is a key in the embedded directory AND city is
+# non-empty AND state is non-empty.
+
+
+def test_not_deliverable_when_pincode_is_not_a_directory_key():
+    p = ParsedAddress(raw="x", cleaned="x", pincode="499999", city="Pune", state="Maharashtra")
+    assert is_deliverable(p) is False
+    assert validate(p)["is_deliverable"] is False
+
+
+def test_not_deliverable_when_pincode_is_malformed():
+    for bad in ("", "12345", "1220011", "abcdef", "122 001"):
+        p = ParsedAddress(raw="x", cleaned="x", pincode=bad, city="Gurgaon", state="Haryana")
+        assert is_deliverable(p) is False, bad
+
+
+def test_not_deliverable_when_city_or_state_missing():
+    assert is_deliverable(ParsedAddress(raw="x", cleaned="x", pincode="122001", state="Haryana")) is False
+    assert is_deliverable(ParsedAddress(raw="x", cleaned="x", pincode="122001", city="Gurgaon")) is False
+
+
+def test_deliverable_with_directory_pincode_city_and_state():
+    p = ParsedAddress(raw="x", cleaned="x", pincode="122001", city="Gurgaon", state="Haryana")
+    assert is_deliverable(p) is True
+
+
+def test_deliverable_is_a_strict_subset_of_the_old_minimum_fields_check():
+    """Wherever the new definition says True, the pre-0.6.0 one did too."""
+    for pin in ("122001", "499999", None):
+        for city in ("Gurgaon", None):
+            for state in ("Haryana", None):
+                p = ParsedAddress(raw="x", cleaned="x", pincode=pin, city=city, state=state)
+                if is_deliverable(p):
+                    assert pin and city and state
+
+
+def test_docstring_states_the_definition_and_makes_no_delivery_claim():
+    doc = " ".join(is_deliverable.__doc__.split())
+    assert "pincode is a key in the embedded directory AND" in doc
+    assert "does not mean" in doc

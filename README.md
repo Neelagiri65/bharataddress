@@ -179,6 +179,22 @@ True
 This means a real pincode that the bundled directory does not hold is not
 returned either. Look for `pincode_not_in_directory` if that matters to you.
 
+India Post allocates no pincode beginning with 0 or 9. Six digits that begin
+with 0 or 9 are reported in the same way when they stand where a pincode goes:
+on their own at the end of the address (a state name and `India` may follow)
+or directly after a `PIN` / `Pincode` label. Anywhere else such a number is
+left alone, as an order number, an amount or part of a telephone number:
+
+```python
+>>> result = parse("Plot 9, MG Road, Pune 999999")
+>>> result.pincode is None, result.city
+(True, 'Pune')
+>>> result.issues
+[{'code': 'pincode_not_in_directory', 'values': ['999999']}]
+>>> parse("Order 999999, Camp, Pune").issues
+[]
+```
+
 With more than one directory-valid candidate, the last one in the address is
 used; the others are recorded and the choice is never silent:
 

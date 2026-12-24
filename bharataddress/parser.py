@@ -213,8 +213,17 @@ def _split_segments(cleaned: str) -> list[str]:
     return parts
 
 
-def _strip_pincode(segment: str) -> str:
-    return PINCODE_RE.sub("", segment).strip(" ,.-")
+def _strip_pincode(segment: str, reported: tuple[str, ...] = ()) -> str:
+    """Remove six-digit pincode-shaped numbers from a segment.
+
+    ``reported`` holds the numbers named in a ``pincode_not_in_directory``
+    issue. Those that begin with 0 or 9 are not matched by ``PINCODE_RE`` and
+    are removed here, where they stand on their own.
+    """
+    segment = PINCODE_RE.sub("", segment)
+    for number in reported:
+        segment = re.sub(rf"(?<![0-9A-Za-z]){number}(?![0-9A-Za-z])", "", segment)
+    return segment.strip(" ,.-")
 
 
 def _classify(segment: str) -> str | None:
@@ -606,8 +615,14 @@ def parse(
     # position-aware assignment (e.g. building_name immediately follows the
     # building number).
     tagged: list[dict[str, str]] = []
+    reported = tuple(
+        number
+        for issue in pincode_issues
+        if issue["code"] == "pincode_not_in_directory"
+        for number in issue["values"]
+    )
     for seg in segments:
-        seg_no_pin = _strip_pincode(seg)
+        seg_no_pin = _strip_pincode(seg, reported)
         if not seg_no_pin:
             continue
         kind = _classify(seg_no_pin) or "plain"

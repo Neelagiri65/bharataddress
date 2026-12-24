@@ -19,6 +19,8 @@ from functools import lru_cache
 from importlib.resources import files
 
 # Indian PIN: 6 digits, first digit 1-8 (0 and 9 are unallocated by India Post).
+# Six digits beginning with 0 or 9 are never a pincode; where they are still
+# reported as a candidate is described at ``_PIN_UNALLOCATED_RE`` below.
 PINCODE_RE = re.compile(r"\b([1-8]\d{5})\b")
 
 # Token splitter that preserves word boundaries while keeping punctuation.
@@ -114,6 +116,25 @@ def normalise_vernacular(text: str, pincode: str | None = None) -> str:
 # ("bangalore560001"). It is never part of a longer run of digits. ``[0-9]`` is
 # used throughout because ``\d`` also matches digits of other scripts.
 _PIN_CANDIDATE_RE = re.compile(r"(?<![0-9])([1-8][0-9]{2})([ \-]?)([0-9]{3})(?![0-9])")
+# Six digits beginning with 0 or 9. India Post allocates no such pincode, so
+# this is never returned as one. It is a candidate (and so is reported in
+# ``pincode_not_in_directory`` and kept out of the text fields) only in
+# pincode position. The exact rule:
+#
+#   1. six contiguous ASCII digits, the first 0 or 9, touching no other digit
+#      and no letter other than its label (never spaced, hyphenated or glued
+#      to a word);
+#   2. the context checks of ``_plausible_pincode`` pass, as for any candidate;
+#   3. and either (a) a PIN / Pincode / Postal code label stands directly
+#      before it, or (b) no group of digits stands directly before it and
+#      nothing follows it to the end of the address except punctuation, a
+#      state name and "India" / "Bharat".
+#
+# Anywhere else such a number is an order number, an amount or part of a
+# telephone number, and is left alone.
+_PIN_UNALLOCATED_RE = re.compile(r"(?<![0-9])([09][0-9]{5})(?![0-9A-Za-z])")
+_DIGIT_GROUP_BEFORE_RE = re.compile(r"[0-9][ \-]+$")
+_COUNTRY_WORDS = frozenset({"india", "bharat"})
 # The label, looked for in the few characters before a candidate.
 _PIN_LABEL_BEFORE_RE = re.compile(
     r"(?<![A-Za-z])(?:pin\s*code|postal\s*code|post\s*code|zip\s*code|pin|zip)"
@@ -205,6 +226,19 @@ def _plausible_pincode(before: str, after: str, separated: bool, labelled: bool)
     return True
 
 
+def _only_state_and_country_follow(tail: str) -> bool:
+    """True when ``tail`` holds nothing but punctuation, a state name and "India"."""
+    from . import states as _states  # local import: states does not import this module
+
+    for part in tail.split(","):
+        words = part.strip(" .-").split()
+        if words and words[-1].strip(".").lower() in _COUNTRY_WORDS:
+            words = words[:-1]
+        if words and _states.canonical(" ".join(words)) is None:
+            return False
+    return True
+
+
 def find_pincode_candidates(text: str) -> list[dict]:
     """Every plausible six-digit pincode candidate in ``text``, in order.
 
@@ -213,11 +247,19 @@ def find_pincode_candidates(text: str) -> list[dict]:
     true when it is already six contiguous digits standing on their own.
     ``valid`` is true when the digits are a key of the embedded directory; only
     those are ever returned as a pincode.
+
+    Six digits beginning with 0 or 9 are a candidate only at the end of the
+    address or after a PIN label (the rule is written out at
+    ``_PIN_UNALLOCATED_RE``). They are never ``valid``.
     """
     from . import pincode as _pincode  # local import: pincode has no dependency on this module
 
+    matches = [(m, False) for m in _PIN_CANDIDATE_RE.finditer(text)]
+    matches += [(m, True) for m in _PIN_UNALLOCATED_RE.finditer(text)]
+    matches.sort(key=lambda pair: pair[0].start())
+
     out: list[dict] = []
-    for match in _PIN_CANDIDATE_RE.finditer(text):
+    for match, unallocated in matches:
         d_start, d_end = match.span()
         before = text[max(0, d_start - _CONTEXT) : d_start]
         after = text[d_end : d_end + _CONTEXT]
@@ -229,10 +271,15 @@ def find_pincode_candidates(text: str) -> list[dict]:
                 labelled = True
                 start = d_start - (len(before) - label.start())
                 before = before[: label.start()]
-        separated = bool(match.group(2))
+        separated = False if unallocated else bool(match.group(2))
         if not _plausible_pincode(before, after, separated, labelled):
             continue
-        digits = match.group(1) + match.group(3)
+        if unallocated and not labelled:
+            if d_start > 0 and text[d_start - 1].isalpha():
+                continue  # glued to a word: only a label may touch it
+            if _DIGIT_GROUP_BEFORE_RE.search(before) or not _only_state_and_country_follow(text[d_end:]):
+                continue
+        digits = match.group(1) if unallocated else match.group(1) + match.group(3)
         glued = (not labelled and d_start > 0 and text[d_start - 1].isalpha()) or (
             d_end < len(text) and text[d_end].isalpha()
         )
@@ -290,10 +337,12 @@ def _rewrite_pincodes(text: str, candidates: list[dict]) -> str:
 
     "Gurgaon 122 001", "Gurgaon122001" and "Gurgaon, PIN: 122-001" all become
     "Gurgaon 122001", so the rest of the pipeline sees one form. A candidate
-    that is already in that form is left exactly as written.
+    that is already in that form is left exactly as written. A labelled number
+    that is not in the directory is rewritten too ("PIN 499999" becomes
+    "499999"), so that its label does not stay behind as a word of the address.
     """
     for c in reversed(candidates):
-        if c["valid"] and not c["plain"]:
+        if not c["plain"] and (c["valid"] or c["labelled"]):
             text = text[: c["start"]] + " " + c["digits"] + " " + text[c["end"] :]
     return text
 

@@ -1,0 +1,176 @@
+{
+  "manifest_version": 1,
+  "build_script": "scripts/directory/build.py",
+  "build_script_version": "1.4.0",
+  "sources": [
+    {
+      "name": "All India Pincode Directory till last month",
+      "publisher": "Department of Posts, Ministry of Communications, Government of India",
+      "official_url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+      "url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+      "obtained_via": "direct download from the URL above",
+      "retrieved": "2026-12-24",
+      "snapshot": null,
+      "input_file": "all_india_pincode_directory_2026-12-24.csv",
+      "input_rows": 165627,
+      "input_distinct_pincodes": 19586,
+      "input_sha256": "701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5",
+      "licence": "Government Open Data License - India (GODL-India)",
+      "licence_url": "https://www.data.gov.in/Godl",
+      "attribution": "Department of Posts, Ministry of Communications, Government of India, year of publication not recorded, All India Pincode Directory till last month, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License - India: https://www.data.gov.in/Godl"
+    },
+    {
+      "name": "Local Government Directory (LGD) - Districts",
+      "publisher": "Ministry of Panchayati Raj, Government of India",
+      "official_url": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+      "url": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+      "obtained_via": "direct download from the URL above",
+      "retrieved": "2026-12-24",
+      "snapshot": null,
+      "input_file": "lgd_districts_2026-12-24.csv",
+      "input_rows": 785,
+      "input_sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59",
+      "licence": "Government Open Data License - India (GODL-India)",
+      "licence_url": "https://www.data.gov.in/Godl",
+      "used_for": "district names in pincodes.json: canonical names were reconciled with this list through scripts/directory/district_overlay.json; no row of the list is shipped",
+      "attribution": "Ministry of Panchayati Raj, Government of India, year of publication not recorded, Local Government Directory (LGD) - Districts, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/local-government-directory-lgd-districts. Published under Government Open Data License - India: https://www.data.gov.in/Godl"
+    }
+  ],
+  "modifications": "Records merged per pincode; state and district chosen by majority vote over delivery offices; state and district names normalised through scripts/directory/aliases.py and the JSON tables beside it; city taken from scripts/directory/metro_cities.json, else from the pincode's head office when its postal division carries its name, else set to the district name (city_source says which); former_districts added from the sourced entries of scripts/directory/district_lineage.json (the district or districts the record's district was carved out of); coordinates are the per-pincode median of office coordinates.",
+  "packaged_from": {
+    "build_manifest_sha256": "f207dd90965a5fc9777217ba706535b5eee6b36eafa24065018834c497a61b37",
+    "written_by": "scripts/directory/package_manifest.py",
+    "not_shipped": [
+      "district_aliases.json"
+    ],
+    "note": "entries for files the build does not produce were added by that script"
+  },
+  "files": {
+    "abbreviations.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-06)",
+      "licence": "MIT",
+      "bytes": 1310,
+      "sha256": "ce3bebd1def251211e51162e4e9b0c39ecbc081d7b98dd79828dab65ad7fadf9"
+    },
+    "localities.json": {
+      "description": "pincode -> sorted lower-case post office names",
+      "source": "All India Pincode Directory till last month",
+      "source_url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+      "retrieved": "2026-12-24",
+      "input_rows": 165627,
+      "input_sha256": "701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5",
+      "licence": "Government Open Data License - India (GODL-India)",
+      "attribution": "Department of Posts, Ministry of Communications, Government of India, year of publication not recorded, All India Pincode Directory till last month, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
+      "build_script_version": "1.4.0",
+      "bytes": 2263258,
+      "sha256": "3c6eeedd1a3f72a847e4290e5317f5fbf6372ccd3e473f81d1214260b5ab3671"
+    },
+    "mappings/bn.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 1027,
+      "sha256": "5342921c2f5c5b79554c8691cb89ad64408149cb3144ab3c99fc6f9013b1a8d6"
+    },
+    "mappings/common.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 3840,
+      "sha256": "75dbd291aacacdbd7b28a0e3b8a0d9ff460741865e90ce6c0b149e2196e32f46"
+    },
+    "mappings/hi.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 1118,
+      "sha256": "26768ab305f8840d923ffbe894989e0130815d42c6afae0978cae46dd1457fe0"
+    },
+    "mappings/kn.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 1049,
+      "sha256": "74b811a5941d91c3fce58f26112ffe31811a69cfcb31d91f20e58075b8f81a08"
+    },
+    "mappings/ml.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 1194,
+      "sha256": "726147f393b70e5b36b8937542c444591fb952c45b5849d8a44ab35b46d1dd17"
+    },
+    "mappings/ta.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 1068,
+      "sha256": "88b81e25ab36f0ff4a7e6c0b4df8c8a782282c30427f70c1e1203ffd441ff3c6"
+    },
+    "mappings/te.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 1084,
+      "sha256": "c68d65f1ec127545117b36c256c9b55df4fbdbc6d7e3969f0702bb093c6dea71"
+    },
+    "pincodes.json": {
+      "description": "pincode -> state, district, city, city_source, city_aliases, offices, latitude, longitude, districts, ambiguous, former_districts",
+      "source": "All India Pincode Directory till last month",
+      "source_url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+      "retrieved": "2026-12-24",
+      "input_rows": 165627,
+      "input_sha256": "701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5",
+      "licence": "Government Open Data License - India (GODL-India)",
+      "attribution": "Department of Posts, Ministry of Communications, Government of India, year of publication not recorded, All India Pincode Directory till last month, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
+      "build_script_version": "1.4.0",
+      "bytes": 5625679,
+      "sha256": "f93bf5ac9b29d007e9660855d4144bcf43ca59c9b8e1b11030796caeaad05b9a"
+    },
+    "state_languages.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-09)",
+      "licence": "MIT",
+      "bytes": 897,
+      "sha256": "14faffea4fa34b8d4672ddc80143b3b0b2708880fc94eba2a50b29184b67088f"
+    },
+    "vernacular_mappings.json": {
+      "description": "lookup table written for this package",
+      "source": "bharataddress authors",
+      "source_url": "https://github.com/Neelagiri65/bharataddress",
+      "provenance": "written by the bharataddress authors, according to DATA_LICENSES.md; external source: not recorded",
+      "retrieved": "not recorded (not downloaded; first committed 2026-04-06)",
+      "licence": "MIT",
+      "bytes": 1747,
+      "sha256": "ea80aa986dee88b466ba121d7b478e6553ffca63af170e3d0998e22f9fa3a930"
+    }
+  }
+}

@@ -23,8 +23,9 @@ Ordinary tests of behaviour that works. Most files in `tests/` are this kind.
 
 ## 2. Known-defect tests (`xfail`, strict)
 
-`tests/test_known_defects.py` and the manifest checks in
-`tests/test_packaging_manifest.py`. Each test asserts the **correct**
+`tests/test_known_defects.py`. (The manifest checks in
+`tests/test_packaging_manifest.py` were of this kind until 0.6.0 shipped
+`bharataddress/data/SOURCES.json`; they are regression tests now.) Each test asserts the **correct**
 behaviour for a defect that exists today, and carries
 
 ```python

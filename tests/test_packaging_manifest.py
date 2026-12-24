@@ -1,12 +1,16 @@
 """Data-provenance manifest for the files bundled in the wheel.
 
-Every file under ``bharataddress/data/`` should have an entry in a
-machine-readable manifest, ``bharataddress/data/SOURCES.json``, saying where the
-file came from, under what licence, when it was fetched and what its hash is.
-The manifest does not exist yet. It is written by the Phase 2 directory
-rebuild, and data files must not change before then, so the manifest checks
-below are ``xfail(strict=True)``: they assert the correct state, fail today,
-and will fail loudly once the manifest lands until the marker is removed.
+Every file under ``bharataddress/data/`` has an entry in a machine-readable
+manifest, ``bharataddress/data/SOURCES.json``, saying where the file came from,
+under what licence, when it was fetched and what its hash is. The manifest is
+written by ``scripts/directory/package_manifest.py`` from the manifest of the
+directory build (``docs/DIRECTORY_BUILD.md``). These were strict expected
+failures until the rebuilt directory was packaged in 0.6.0; they are ordinary
+regression tests now. When a data file changes, run that script again.
+
+An entry may say that something is "not recorded". That is a statement about
+the file's history, not a missing value: the test asks for a non-empty value
+and a matching hash, and does not ask anyone to invent a source.
 
 Expected manifest shape (one entry per bundled file, keyed by the path
 relative to ``bharataddress/data/``)::
@@ -30,16 +34,9 @@ import hashlib
 import json
 from pathlib import Path
 
-import pytest
-
 DATA_DIR = Path(__file__).resolve().parents[1] / "bharataddress" / "data"
 MANIFEST = DATA_DIR / "SOURCES.json"
 REQUIRED_KEYS = ("source_url", "licence", "retrieved", "sha256")
-MANIFEST_REASON = (
-    "Provenance: bharataddress/data/SOURCES.json does not exist. "
-    "Baseline: 0 of 12 bundled data files have a source entry. "
-    "The Phase 2 directory rebuild writes the manifest (plan step 2.1, build gate 9)."
-)
 
 
 def bundled_data_files() -> list[str]:
@@ -56,25 +53,22 @@ def bundled_data_files() -> list[str]:
 
 
 def load_manifest() -> dict:
-    # A missing manifest is the known defect, so report it as an assertion
-    # failure rather than as a FileNotFoundError.
+    # Report a missing manifest as an assertion failure rather than as a
+    # FileNotFoundError.
     assert MANIFEST.is_file(), f"{MANIFEST.name} is missing from bharataddress/data/"
     return json.loads(MANIFEST.read_text(encoding="utf-8"))["files"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_exists():
     assert MANIFEST.is_file()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_covers_every_bundled_data_file():
     entries = load_manifest()
     missing = [name for name in bundled_data_files() if name not in entries]
     assert not missing, f"bundled data files with no source entry: {missing}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_entries_are_complete_and_hashes_match():
     entries = load_manifest()
     problems = []
@@ -88,7 +82,6 @@ def test_manifest_entries_are_complete_and_hashes_match():
     assert not problems, problems
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=MANIFEST_REASON)
 def test_manifest_lists_no_file_that_is_not_bundled():
     entries = load_manifest()
     stale = sorted(set(entries) - set(bundled_data_files()))
@@ -96,11 +89,12 @@ def test_manifest_lists_no_file_that_is_not_bundled():
 
 
 def test_bundled_data_files_baseline():
-    """Plain test: the bundled data files today.
+    """The bundled data files, apart from the manifest itself.
 
     Adding or removing a data file changes this list, which is the prompt to
-    add or remove its manifest entry. Target after the rebuild: the same list
-    plus whatever the rebuild adds, every one with a manifest entry.
+    add or remove its manifest entry. The rebuild of 0.6.0 added no file:
+    ``district_aliases.json`` is written by the build and not shipped, because
+    nothing in the package reads it.
     """
     assert bundled_data_files() == [
         "abbreviations.json",

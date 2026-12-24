@@ -252,11 +252,16 @@ Each of these lacked a fetched page that states the change for the district.
 - Trivandrum, Trichur, Palghat, Calicut, Cannanore (Kerala): only a general
   statement that some districts were renamed in 1990.
 - Tuticorin to Thoothukudi: the rename found concerns the town. The directory
-  prints `TUTICORIN`; LGD writes Thoothukkudi.
+  prints `TUTICORIN`; LGD writes Thoothukkudi. **Paired in section 12** on
+  the official LGD list and a page fetched for the district; that reverses
+  this bullet and is the weakest of the pairings (no sentence of the page
+  calls the district Tuticorin).
 - Bengaluru Rural to Bengaluru North: stated on one page, without a date.
 - Y.S.R. to YSR Kadapa (2025): year only. `YSR Kadapa` is attached as an alias.
 - East Nimar to Khandwa: no date. The directory's `East Nimar` is kept and
-  `Khandwa` is an alias, which may be the wrong way round.
+  `Khandwa` is an alias, which may be the wrong way round. **Settled in
+  section 12:** the canonical name is LGD's `Khandwa (East Nimar)` and both
+  are aliases.
 - Pondicherry to Puducherry (district): no date. Handled the same way.
 - Cuddapah to Kadapa, Mohali to S.A.S. Nagar, Ropar to Rupnagar, Muktsar to
   Sri Muktsar Sahib (city only on the page fetched), Sant Ravidas Nagar to
@@ -526,8 +531,12 @@ Decided and no longer open (section 8, "Decided by the owner"): `Delhi` with
 6. **District display strings** follow the directory: `Y.S.R.`, `SPSR
    Nellore`, `Leh Ladakh`, `Ahmadabad`, `24 Paraganas North`, `Lakshadweep
    District`. Decide whether to adopt LGD spellings once the official list is
-   in hand.
-7. **The five mislabelled pincodes** in section 7, and whether Army Postal
+   in hand. **Partly done (section 12):** the 31 names absent from the LGD
+   list now follow it (`Ahmedabad`, `North 24 Parganas`); `Y.S.R.`, `SPSR
+   Nellore`, `Leh Ladakh`, `Lakshadweep District` and the other names that
+   already resolved keep the directory's string.
+7. **The five mislabelled pincodes** in section 7 (overridden, section 12;
+   the district of 504346 is unverified), and whether Army Postal
    Service pincodes (prefix 90) belong in the table at all.
 8. **Transposed coordinates** (791 rows in the mirror) are rejected. Swapping
    them back would be a repair of the source; coverage passes without it.
@@ -845,8 +854,8 @@ The ten districts with a lineage entry in the right-hand column were added
 to `district_reference.json` under the LGD name, because the lineage loader
 needs the name; the other 21 are not in the tables, so an input that prints
 one of them fails gate 5 until a reviewer adds it. "Pages not obtained":
-Wikipedia answered HTTP 429 to the single pass of requests and they were
-not sent again.
+Wikipedia answered HTTP 429 to those requests and they were not sent
+again.
 
 **(d) Unresolved: none of the 31 or the 71 is unpaired.** What stays open:
 

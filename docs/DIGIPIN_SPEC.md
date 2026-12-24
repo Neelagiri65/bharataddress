@@ -1,6 +1,6 @@
 # DIGIPIN module spec (bharataddress v0.3)
 
-Status: **draft**.
+Status: **draft / research only**.
 
 ## What DIGIPIN is
 

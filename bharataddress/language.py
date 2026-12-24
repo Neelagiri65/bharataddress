@@ -20,6 +20,7 @@ from functools import lru_cache
 from importlib.resources import files
 
 from . import pincode as _pin
+from . import states as _states
 
 # The six v0.4 language codes. Order matters only for determinism in merges.
 SUPPORTED_LANGUAGES: tuple[str, ...] = ("hi", "ta", "te", "kn", "bn", "ml")
@@ -27,9 +28,35 @@ SUPPORTED_LANGUAGES: tuple[str, ...] = ("hi", "ta", "te", "kn", "bn", "ml")
 
 @lru_cache(maxsize=1)
 def _state_languages() -> dict[str, list[str]]:
+    """Canonical state name -> language codes.
+
+    The file is keyed by state labels of more than one vintage
+    (``Pondicherry``, ``Lakshdweep``, ``Chattisgarh`` beside ``Chhattisgarh``).
+    Each key is folded to its canonical state, so an old label and the current
+    name are one entry. A key that is not a known state is kept as written.
+    """
     raw = (files("bharataddress.data") / "state_languages.json").read_text(encoding="utf-8")
     table = json.loads(raw)
-    return {k: v for k, v in table.items() if not k.startswith("_")}
+    out: dict[str, list[str]] = {}
+    for label, codes in table.items():
+        if label.startswith("_"):
+            continue
+        merged = out.setdefault(_states.canonical(label) or label, [])
+        merged.extend(code for code in codes if code not in merged)
+    return out
+
+
+def from_state(state: str | None) -> list[str]:
+    """Return the language code(s) for a state name, old or current.
+
+    ``Pondicherry`` and ``Puducherry`` give the same answer, as do
+    ``Lakshdweep`` and ``Lakshadweep``. An empty list for a state with no
+    v0.4-supported language and for a string that is not a state.
+    """
+    if not state:
+        return []
+    table = _state_languages()
+    return list(table.get(_states.canonical(state) or state, []))
 
 
 @lru_cache(maxsize=8)
@@ -53,7 +80,7 @@ def from_pincode(pin: str | None) -> list[str]:
     rec = _pin.lookup(pin)
     if rec is None:
         return []
-    return list(_state_languages().get(rec["state"], []))
+    return from_state(rec.get("state"))
 
 
 def load_mappings(lang_codes: list[str] | tuple[str, ...] | None) -> dict[str, str]:

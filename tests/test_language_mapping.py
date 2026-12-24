@@ -13,6 +13,8 @@ into a different region.
 
 from __future__ import annotations
 
+import pytest
+
 from bharataddress import language
 from bharataddress.preprocessor import normalise_vernacular, preprocess
 
@@ -125,3 +127,67 @@ def test_preprocess_does_not_apply_tamil_terms_to_kolkata() -> None:
     assert pin == "700001"
     assert "salai" not in cleaned.lower()
     assert "saalai" in cleaned.lower()
+
+
+# --- state names of the rebuilt directory, and the labels it replaced --------
+
+# state_languages.json is keyed by the labels of the directory shipped before
+# 0.6.0 ("Pondicherry", "Lakshdweep", "Chattisgarh"). The rebuilt directory
+# uses the 36 canonical names, so the lookup goes through states.canonical().
+
+
+@pytest.mark.parametrize(
+    "pin,state,expected",
+    [
+        ("605001", "Puducherry", ["ta"]),
+        ("682555", "Lakshadweep", ["ml"]),
+        ("492001", "Chhattisgarh", ["hi"]),
+    ],
+)
+def test_from_pincode_for_states_the_rebuilt_directory_renamed(pin, state, expected) -> None:
+    from bharataddress import pincode
+
+    assert pincode.lookup(pin)["state"] == state
+    assert language.from_pincode(pin) == expected
+
+
+@pytest.mark.parametrize(
+    "label,expected",
+    [
+        ("Pondicherry", ["ta"]), ("Puducherry", ["ta"]),
+        ("Lakshdweep", ["ml"]), ("Lakshadweep", ["ml"]),
+        ("Chattisgarh", ["hi"]), ("Chhattisgarh", ["hi"]),
+        ("Orissa", []), ("Odisha", []),
+        ("Jammu & Kashmir", []), ("Jammu and Kashmir", []),
+        ("TAMIL NADU", ["ta"]), ("tamilnadu", ["ta"]),
+        ("Not A State", []), ("", []), (None, []),
+    ],
+)
+def test_from_state_accepts_old_and_new_labels(label, expected) -> None:
+    assert language.from_state(label) == expected
+
+
+def test_from_pincode_with_a_record_that_still_carries_an_old_label(monkeypatch) -> None:
+    from bharataddress import pincode
+
+    monkeypatch.setattr(pincode, "lookup", lambda pin: {"pincode": pin, "state": "Pondicherry"})
+    assert language.from_pincode("499001") == ["ta"]
+
+
+def test_every_key_of_the_state_table_is_a_known_state_and_every_directory_state_resolves() -> None:
+    import json
+    from importlib.resources import files
+
+    from bharataddress import pincode, states
+
+    raw = json.loads((files("bharataddress.data") / "state_languages.json").read_text(encoding="utf-8"))
+    keys = [k for k in raw if not k.startswith("_")]
+    assert all(states.canonical(k) for k in keys)
+    # Two keys for one state must not disagree.
+    by_state: dict[str, set[tuple[str, ...]]] = {}
+    for k in keys:
+        by_state.setdefault(states.canonical(k), set()).add(tuple(raw[k]))
+    assert all(len(v) == 1 for v in by_state.values())
+    # Every state of the directory with an entry gets it under its own name.
+    for state in {record["state"] for _, record in pincode.iter_records()}:
+        assert language.from_state(state) == list(next(iter(by_state.get(state, {()}))))

@@ -34,3 +34,9 @@ tests/data/proprietary/
 # PII-adjacent patterns
 *pii*
 *sensitive*
+
+# Held-out evaluation harness: scripts and README only. Data, predictions and
+# results never live here (allow-list: everything else in the folder is ignored).
+scripts/heldout/*
+!scripts/heldout/*.py
+!scripts/heldout/README.md

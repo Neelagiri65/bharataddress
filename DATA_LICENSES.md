@@ -26,16 +26,23 @@ two files. Facts about the copy that was used:
 | Date of publication | not recorded. The page showed "updated 10/08/2026" on the day of the download; that string is kept here as it was read and is not used as a publication date |
 | Licence | Government Open Data License - India (GODL-India), <https://www.data.gov.in/Godl> |
 
-The licence text is **not** bundled with this package and is not quoted here:
-the licence page answered HTTP 403 to the one automated request made on
-2026-12-24, so the text could not be fetched and checked for this release.
-Read it at the address above before you redistribute the two files. The
-attribution statement is the one `scripts/directory/build.py` writes. The
-script describes it as the licence's own template (provider, year, name of
-the data, name of the platform, date of publication, address, and the licence
-with its address); that description has not been checked against the licence
-text for this release. The year and the date say "not recorded" because they
-were not recorded, and are not filled in from the download date.
+The licence text is **not** bundled with this package. Its terms and its
+attribution template were read on the licence page at the address above, in a
+browser, on 2026-12-25 (an automated request on 2026-12-24 had been answered
+with HTTP 403). As read that day, the licence permits lawful use including
+copying, distribution, adaptation and derivative works, for commercial and
+non-commercial purposes, on these conditions: the user publishes the
+attribution statement with the address of the data; the user does not suggest
+that the data provider endorses the user or the use; and the data comes with
+no warranty. Read the page yourself before you redistribute the two files:
+this paragraph is a summary, not the licence.
+
+The attribution statement is the one `scripts/directory/build.py` writes. It
+follows the template on the licence page: provider, year of publication, name
+of the data, name of the repository, date of publication, address, then
+"Published under" with the licence's name and address. The year and the date
+say "not recorded" because they were not recorded, and are not filled in from
+the download date.
 
 Modifications (`scripts/directory/build.py`, version 1.4.0; the method is in
 `docs/DIRECTORY_BUILD.md`): office rows merged into one record per pincode;

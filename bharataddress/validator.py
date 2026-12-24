@@ -126,7 +126,11 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
     if parsed.city:
         if rec and rec.get("city"):
             pc, rc = _norm(parsed.city), _norm(rec["city"])
-            if pc == rc:
+            aliases = rec.get("city_aliases")
+            alias_keys = {_norm(a) for a in aliases if isinstance(a, str)} if isinstance(aliases, list) else set()
+            if pc == rc or (pc and pc in alias_keys):
+                # The record's city, or another name of it ("Gurgaon" for
+                # "Gurugram"): the same place.
                 fields["city"] = 1.0
             elif pc in rc or rc in pc:
                 fields["city"] = 0.8

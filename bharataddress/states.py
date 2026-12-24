@@ -112,6 +112,25 @@ _EXTRA_CITIES: dict[str, str] = {
     "puducherry": "Puducherry", "pondicherry": "Puducherry",
 }
 
+# Names that the directory's city column gives to one state only, and that are
+# also towns in another state. The directory answers with the district for
+# most pincodes, so the smaller town of the same name is not in its city
+# column and the count below cannot see that the name is shared. Written by
+# hand, like the table above; each second place is named. Without this,
+# "Udaipur, Tripura" would be read as a city of Rajasthan.
+_SHARED_CITY_NAMES: frozenset[str] = frozenset({
+    "fatehabad",    # Haryana district; town in Agra district, Uttar Pradesh
+    "maharajganj",  # Uttar Pradesh district; town in Siwan district, Bihar
+    "pali",         # Rajasthan district; towns in Maharashtra and Madhya Pradesh
+    "patan",        # Gujarat district; towns in Maharashtra and Madhya Pradesh
+    "raigarh",      # Chhattisgarh district; old spelling of Raigad, Maharashtra
+    "rajgarh",      # Madhya Pradesh district; towns in Rajasthan and Himachal Pradesh
+    "ramgarh",      # Jharkhand district; towns in Rajasthan and elsewhere
+    "sagar",        # Madhya Pradesh district; town in Shivamogga district, Karnataka
+    "sultanpur",    # Uttar Pradesh district; Sultanpur Lodhi in Punjab, and others
+    "udaipur",      # Rajasthan district; town in Gomati district, Tripura
+})
+
 # A directory city is trusted as evidence of a state only when it has at least
 # this many pincodes, all in one state. Small places share their names with
 # villages elsewhere ("Rampur", "Islampur").
@@ -196,23 +215,31 @@ def same_state(a: str | None, b: str | None) -> bool:
 def _city_index() -> dict[str, str]:
     """City name (lower case) -> canonical state, from the embedded directory.
 
-    Only cities whose every pincode is in one state, with at least
-    ``_MIN_PINCODES_FOR_CITY`` pincodes and a name of four letters or more.
-    ``_EXTRA_CITIES`` is laid on top.
+    A record counts once for its ``city`` and once for each of its
+    ``city_aliases`` (``Bengaluru`` and ``Bangalore``), so an old name is known
+    wherever the current one is, and an old name that another state also uses
+    (``Aurangabad``) is known to be shared. Only names whose every pincode is
+    in one state, with at least ``_MIN_PINCODES_FOR_CITY`` pincodes and four
+    letters or more. ``_SHARED_CITY_NAMES`` is taken out and ``_EXTRA_CITIES``
+    is laid on top.
     """
     from . import pincode as _pincode
 
     seen: dict[str, dict[str, int]] = {}
     for record in _pincode._table().values():
         state = canonical(record.get("state"))
-        city = (record.get("city") or "").strip().lower()
-        if not state or not city:
+        if not state:
             continue
-        counts = seen.setdefault(city, {})
-        counts[state] = counts.get(state, 0) + 1
+        names = [record.get("city") or ""]
+        aliases = record.get("city_aliases")
+        if isinstance(aliases, list):
+            names.extend(alias for alias in aliases if isinstance(alias, str))
+        for city in {" ".join(name.lower().split()) for name in names} - {""}:
+            counts = seen.setdefault(city, {})
+            counts[state] = counts.get(state, 0) + 1
     index: dict[str, str] = {}
     for city, counts in seen.items():
-        if len(counts) == 1 and len(city) >= 4:
+        if len(counts) == 1 and len(city) >= 4 and city not in _SHARED_CITY_NAMES:
             (state, count), = counts.items()
             if count >= _MIN_PINCODES_FOR_CITY:
                 index[city] = state

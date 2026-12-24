@@ -164,7 +164,7 @@ class ParsedAddress:
     # The districts the record's ``district`` was part of before it was
     # created by a split, copied from the record's optional
     # ``former_districts`` key. Empty when there is no pincode or the record
-    # has no such key, which is the case for every shipped record today.
+    # has no such key.
     # ``district`` is always the current district.
     former_districts: list[str] = field(default_factory=list)
 
@@ -311,7 +311,7 @@ def _city_key(text: str | None) -> str:
 
 def _city_alias_keys(record: Any) -> frozenset[str]:
     """The record's ``city_aliases``, folded for comparison. Empty when the
-    record has no such key, which is the case for every shipped record today."""
+    record has no such key."""
     aliases = record.get("city_aliases") if record else None
     if not aliases:
         return frozenset()
@@ -320,7 +320,7 @@ def _city_alias_keys(record: Any) -> frozenset[str]:
 
 def _former_districts(record: Any) -> list[str]:
     """A copy of the record's ``former_districts``. Empty when the record has
-    no such key (every shipped record today) or the value is not a list."""
+    no such key or the value is not a list."""
     former = record.get("former_districts") if record else None
     if not isinstance(former, list):
         return []

@@ -33,16 +33,16 @@ class PincodeRecord(_PincodeRecordRequired, total=False):
     ``latitude`` and ``longitude`` are present only for pincodes that have a
     centroid; read them with :func:`coordinates` or ``record.get(...)``.
 
-    ``city_aliases`` and ``city_source`` are optional and absent from the
-    directory shipped today; read them with ``record.get(...)``.
+    ``city_source`` is on every record of the directory shipped since 0.6.0;
+    ``city_aliases`` only where the city has another name. Read both with
+    ``record.get(...)``.
     ``city_aliases`` lists other names of ``city`` (city ``Bengaluru``,
     aliases ``["Bangalore"]``). ``parse()`` treats a city written in the
     address that matches one of them as agreeing with the pincode, and still
     returns the record's ``city``. ``city_source`` says where the city name
     came from. :func:`lookup` and :func:`iter_records` return both as stored.
 
-    ``former_districts`` is optional in the same way and also absent from the
-    directory shipped today. It lists the district or districts that
+    ``former_districts`` is optional in the same way. It lists the district or districts that
     ``district`` was part of before it was created by a split (district
     ``Anakapalli``, former districts ``["Visakhapatanam"]``). ``parse()``
     returns the list in ``ParsedAddress.former_districts``, keeps ``district``

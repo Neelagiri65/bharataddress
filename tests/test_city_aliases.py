@@ -2,8 +2,9 @@
 
 A rebuilt directory may give a record a list of other names for its city
 (record city ``Bengaluru``, aliases ``["Bangalore"]``) and say where the city
-name came from. The shipped directory has neither key, and a record without
-them must behave exactly as before.
+name came from. A record without them must behave exactly as it did before
+the keys existed. The directory shipped since 0.6.0 has both; the tests at the
+end of this file use it.
 
 When ``city_aliases`` is present:
 
@@ -155,3 +156,56 @@ def test_iter_records_returns_the_optional_keys_as_copies(table):
     records["499001"]["city_aliases"].append("changed")
     assert table["499001"]["city_aliases"] == ["Bangalore", "Silicon Town"]
     assert records["499001"]["city_aliases"] is not table["499001"]["city_aliases"]
+
+
+# ------------------------------------------------- the shipped directory, 0.6.0
+
+
+def test_shipped_bengaluru_record_has_the_old_name_as_an_alias():
+    record = pincode.lookup("560001")
+    assert record["city"] == "Bengaluru"
+    assert record["city_aliases"] == ["Bangalore"]
+    assert record["city_source"] == "metro_map"
+
+
+@pytest.mark.parametrize("written", ["Bangalore", "bangalore", "BANGALORE", "Bengaluru"])
+def test_shipped_old_city_name_agrees_with_the_pincode(written):
+    result = parse(f"#42, Brigade Road, {written} 560001")
+    assert result.city == "Bengaluru"
+    assert result.stated_city.lower() == written.lower()
+    assert result.issues == []
+    assert result.locality == "Brigade Road"
+    assert validate(result)["issues"] == []
+
+
+@pytest.mark.parametrize(
+    "address,city",
+    [("Sector 31, Gurgaon 122001", "Gurugram"), ("Connaught Place, New Delhi 110001", "Delhi")],
+)
+def test_shipped_aliases_of_other_cities(address, city):
+    result = parse(address)
+    assert result.city == city
+    assert result.issues == []
+
+
+def test_old_name_of_a_shipped_city_is_still_evidence_of_its_state():
+    assert states.city_state("Bangalore") == "Karnataka"
+    assert states.city_state("Gurgaon") == "Haryana"
+    assert [i["code"] for i in parse("12 MG Road, Bangalore 110001").issues] == ["pincode_city_mismatch"]
+
+
+def test_alias_shared_with_another_state_is_not_evidence():
+    # "Aurangabad" is the city of Bihar pincodes and an alias of Chhatrapati
+    # Sambhajinagar in Maharashtra.
+    assert states.city_state("Aurangabad") is None
+
+
+def test_validate_accepts_an_alias_as_the_city_of_a_result_built_by_hand():
+    from bharataddress import ParsedAddress
+
+    built = ParsedAddress(raw="x", cleaned="x", pincode="122001", city="Gurgaon", state="Haryana")
+    report = validate(built)
+    assert report["issues"] == []
+    assert report["fields"]["city"] == 1.0
+    other = ParsedAddress(raw="x", cleaned="x", pincode="122001", city="Faridabad", state="Haryana")
+    assert validate(other)["fields"]["city"] == 0.4

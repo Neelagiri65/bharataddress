@@ -4,6 +4,14 @@ The public gold sets under `tests/data/` are assembled from a mix of
 hand-curated rows and rows derived from open data. This file records the
 provenance and licensing for every external source.
 
+> **Correction (2026-12-24).** Two statements below are wrong as written and
+> are left in place for the record. (1) `gold_500.jsonl` is **not** committed:
+> the only gold file tracked in this repository is `gold_200.jsonl`. (2) The
+> city, district and state labels in `gold_200.jsonl` were realigned to the
+> project's own embedded pincode table, so they are not independent hand
+> labels, and scores on those fields against this file are not evidence of
+> accuracy.
+
 ## gold_200.jsonl (v0.3 baseline, frozen)
 
 Hand-curated by the maintainer. Public domain dedication for the strings

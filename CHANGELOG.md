@@ -2,6 +2,40 @@
 
 All notable changes to `bharataddress` are recorded here.
 
+## Unreleased (0.5.0 in preparation)
+
+Built on the 0.4.1 code. The version number is not bumped yet, and this
+section lists only what is done so far.
+
+### Fixed
+- Ordinals are no longer rewritten as road and street. `3RD CROSS` used to
+  become `3road CROSS` and `1ST MAIN` `1street MAIN`, because `rd` and `st`
+  were expanded as abbreviations even when glued to a digit. `st`, `nd`, `rd`
+  and `th` directly after a digit are now left alone, in any case and with or
+  without a trailing dot. Genuine abbreviations (`MG Rd`, `Park St`,
+  `St. Mary's Road`, `12 Rd No 3`) expand exactly as before. This is the only
+  parser behaviour change. If you mask ordinals before calling `parse()`, you
+  can stop.
+
+### Added
+- `pincode.iter_records()`: yields `(pincode, record)` for every entry of the
+  embedded directory. Each record is a copy.
+- `pincode.coordinates(pincode)`: `(latitude, longitude)`, or `None` when the
+  pincode is unknown or the directory has no coordinates for it.
+- `pincode` is listed in the package's `__all__`.
+- The private `pincode._table()`, the path `bharataddress/data/pincodes.json`
+  and its `latitude` / `longitude` keys are unchanged and now covered by tests.
+- README section "Pincode table: every record, and coordinates".
+
+### Tests and tooling
+- CI workflow (Python 3.10 to 3.14, plus the optional extras), a
+  zero-dependency install check, known-defect tests (strict xfail, each pinned
+  to a measured baseline), directory baseline tests, a packaging-manifest test,
+  a held-out scoring harness that ships no data, and `docs/TESTING.md`.
+- The regression gate on the 200-row set no longer gates `state`, `district`
+  or `city`: those labels were realigned to the project's own pincode table,
+  so the gate was circular. It still gates the other six fields.
+
 ## v0.4.1 — December 2026
 
 Attribution and honesty release. **No code change and no data change**: the

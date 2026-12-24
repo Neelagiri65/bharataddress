@@ -9,7 +9,11 @@ Component priority (highest to lowest confidence):
                 in stated_state, and a disagreement raises an issue; nothing
                 is overridden silently); with no pincode, the state written in the
                 text (see states.py), or the state of a well-known city
-    district -> from pincode lookup
+    district -> from pincode lookup. A record whose district was created by a
+                split may name the district(s) it was part of before
+                (former_districts): they are returned in former_districts, and
+                such a name written as a segment of the address is not read
+                as a locality or as the city
     city     -> from pincode lookup; falls back to last non-pincode segment.
                 A record may list other names of its city (city_aliases):
                 city is still the record's city, the spelling in the text is
@@ -157,6 +161,12 @@ class ParsedAddress:
     # know when that name is one of the record's ``city_aliases``.
     stated_state: str | None = None
     stated_city: str | None = None
+    # The districts the record's ``district`` was part of before it was
+    # created by a split, copied from the record's optional
+    # ``former_districts`` key. Empty when there is no pincode or the record
+    # has no such key, which is the case for every shipped record today.
+    # ``district`` is always the current district.
+    former_districts: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -306,6 +316,15 @@ def _city_alias_keys(record: Any) -> frozenset[str]:
     if not aliases:
         return frozenset()
     return frozenset(_city_key(a) for a in aliases if isinstance(a, str) and _city_key(a))
+
+
+def _former_districts(record: Any) -> list[str]:
+    """A copy of the record's ``former_districts``. Empty when the record has
+    no such key (every shipped record today) or the value is not a list."""
+    former = record.get("former_districts") if record else None
+    if not isinstance(former, list):
+        return []
+    return [name for name in former if isinstance(name, str) and _city_key(name)]
 
 
 def _read_stated_alias(tagged: list[dict[str, str]], aliases: frozenset[str]) -> str | None:
@@ -648,6 +667,11 @@ def parse(
         found.append("pincode")
         if out.city:
             found.append("city")
+        out.former_districts = _former_districts(rec)
+    # A former district written in the address names the district, not a
+    # place inside it: it is neither the city nor a locality (whole segments
+    # only).
+    former_keys = frozenset(_city_key(name) for name in out.former_districts)
 
     segments = _split_segments(cleaned)
     # Each entry: dict(kind=..., text=...). Order is preserved so we can do
@@ -724,7 +748,7 @@ def parse(
     # If pincode didn't give us a city, take the last "plain" segment as city.
     if not out.city:
         for i in range(len(tagged) - 1, -1, -1):
-            if tagged[i]["kind"] == "plain":
+            if tagged[i]["kind"] == "plain" and _city_key(tagged[i]["text"]) not in former_keys:
                 out.city = tagged[i]["text"]
                 del tagged[i]
                 found.append("city")
@@ -745,6 +769,9 @@ def parse(
             return True
         # Another name of the pincode's city, listed on its record.
         if _city_key(t) in alias_keys:
+            return True
+        # A district the record's district was part of before a split.
+        if _city_key(t) in former_keys:
             return True
         if t in _STATE_ABBREVS:
             return True

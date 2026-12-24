@@ -334,7 +334,8 @@ def test_existing_fields_keep_their_names_and_order():
         "sub_locality", "city", "district", "state", "pincode", "digipin", "latitude",
         "longitude", "confidence", "components_found",
     ]
-    assert set(names[16:]) == {"issues", "stated_state", "stated_city"}
+    assert set(names[16:19]) == {"issues", "stated_state", "stated_city"}
+    assert names[19:] == ["former_districts"]
 
 
 def test_a_result_built_the_old_way_still_works():

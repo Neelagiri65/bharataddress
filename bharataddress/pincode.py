@@ -40,12 +40,22 @@ class PincodeRecord(_PincodeRecordRequired, total=False):
     address that matches one of them as agreeing with the pincode, and still
     returns the record's ``city``. ``city_source`` says where the city name
     came from. :func:`lookup` and :func:`iter_records` return both as stored.
+
+    ``former_districts`` is optional in the same way and also absent from the
+    directory shipped today. It lists the district or districts that
+    ``district`` was part of before it was created by a split (district
+    ``Anakapalli``, former districts ``["Visakhapatanam"]``). ``parse()``
+    returns the list in ``ParsedAddress.former_districts``, keeps ``district``
+    as it is on the record, and does not read such a name written in the
+    address as a locality. :func:`lookup` and :func:`iter_records` return it
+    as stored.
     """
 
     latitude: float
     longitude: float
     city_aliases: list[str]
     city_source: str
+    former_districts: list[str]
 
 
 @lru_cache(maxsize=1)

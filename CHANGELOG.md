@@ -109,6 +109,22 @@ follow-ups to it and to the 0.5.0 work (marked "follow-up").
   a city (whole segments only), and the alias does not land in `locality`.
   `pincode.lookup()` and `pincode.iter_records()` return both keys as
   stored, and `PincodeRecord` declares them.
+- Follow-up: support for a third optional key on a pincode record,
+  `former_districts` (the district or districts that the record's district
+  was part of before a split created it). **No record in the bundled
+  directory has it, so nothing changes today** apart from the new, empty
+  field and column named here. New field `ParsedAddress.former_districts`
+  (`list[str]`, default empty, last field, in `to_dict()`), a copy of the
+  record's list; `district` stays the record's current district. A former
+  district written as a whole segment of the address is dropped: it does not
+  land in `locality` or `sub_locality` and is not taken as the city when the
+  record has none (`Visakhapatanam Road` is left alone). It raises no issue
+  and does not change `stated_city` or `confidence`;
+  `find_contradictions()` compares no district and is unchanged.
+  `parse_csv` and `parse_dataframe` append one last column,
+  `parsed_former_districts` (names joined with `;`, empty when there are
+  none). `pincode.lookup()` and `pincode.iter_records()` return the key as
+  stored, and `PincodeRecord` declares it.
 
 ### Tests
 - `tests/test_pincode_extraction.py` (table of written forms and
@@ -119,7 +135,8 @@ follow-ups to it and to the 0.5.0 work (marked "follow-up").
   `tests/test_readme_examples.py`, which runs the marked README examples.
 - The known-defect tests for C1, C4 and M6 pass and have lost their markers.
 - Follow-up: `tests/test_pincode_leading_zero_nine.py`,
-  `tests/test_city_aliases.py` (in-memory table; no data file is touched),
+  `tests/test_city_aliases.py` and `tests/test_former_districts.py`
+  (in-memory tables; no data file is touched),
   and new cases in `tests/test_batch.py` (`parse_dataframe` against a
   stand-in frame, since pandas is not a test dependency) and
   `tests/test_digipin_v2.py`. Two existing assertions in

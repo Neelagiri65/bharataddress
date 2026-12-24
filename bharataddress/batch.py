@@ -17,6 +17,9 @@ one ``parsed_<field>`` for each of the eleven fields in ``_FIELDS``, then
 - ``parsed_stated_state`` and ``parsed_stated_city``: the state and the
   well-known city the address itself names (``parsed_state`` and
   ``parsed_city`` hold the pincode's values whenever there is a pincode).
+- ``parsed_former_districts``: the entries of
+  ``ParsedAddress.former_districts`` joined with ``;``. An empty string when
+  there is none, which is every row with the directory shipped today.
 
 All operations are pure-Python and offline. ``parse_csv`` writes to a path
 next to the input by default.
@@ -44,12 +47,20 @@ _FIELDS = (
 )
 # Appended after ``_FIELDS`` so that existing columns keep their position.
 _STATED_FIELDS = ("stated_state", "stated_city")
-_COLUMNS = tuple(f"parsed_{f}" for f in _FIELDS + ("issues",) + _STATED_FIELDS)
+# A list, written joined with ``;``; appended last for the same reason.
+_COLUMNS = tuple(
+    f"parsed_{f}" for f in _FIELDS + ("issues",) + _STATED_FIELDS + ("former_districts",)
+)
 
 
 def _issue_codes(parsed: ParsedAddress) -> str:
     """The issue codes of one result, in order, joined with ``;`` ("" if none)."""
     return ";".join(issue["code"] for issue in parsed.issues)
+
+
+def _former_districts(parsed: ParsedAddress) -> str:
+    """The former districts of one result, joined with ``;`` ("" if none)."""
+    return ";".join(parsed.former_districts)
 
 
 def parse_batch(addresses: Iterable[str]) -> list[ParsedAddress]:
@@ -66,7 +77,8 @@ def parse_csv(
 
     The output file has every original column plus one ``parsed_<field>``
     column for each parsed field, then ``parsed_issues``,
-    ``parsed_stated_state`` and ``parsed_stated_city`` (see the module
+    ``parsed_stated_state``, ``parsed_stated_city`` and
+    ``parsed_former_districts`` (see the module
     docstring). ``None`` is written as an empty cell. Returns the output
     ``Path``.
     """
@@ -90,6 +102,7 @@ def parse_csv(
             for f in _FIELDS + _STATED_FIELDS:
                 row[f"parsed_{f}"] = getattr(p, f) if getattr(p, f) is not None else ""
             row["parsed_issues"] = _issue_codes(p)
+            row["parsed_former_districts"] = _former_districts(p)
             writer.writerow(row)
 
     return out_path
@@ -99,7 +112,8 @@ def parse_dataframe(df: Any, column: str = "address") -> Any:
     """Add ``parsed_<field>`` columns to a pandas DataFrame.
 
     The columns and their order are those of ``parse_csv``. A field that was
-    not found is ``None``; ``parsed_issues`` is always a string.
+    not found is ``None``; ``parsed_issues`` and ``parsed_former_districts``
+    are always strings.
 
     Lazily imports pandas. Returns a *new* DataFrame; the input is not mutated.
     """
@@ -118,4 +132,5 @@ def parse_dataframe(df: Any, column: str = "address") -> Any:
     out["parsed_issues"] = [_issue_codes(p) for p in parsed]
     for f in _STATED_FIELDS:
         out[f"parsed_{f}"] = [getattr(p, f) for p in parsed]
+    out["parsed_former_districts"] = [_former_districts(p) for p in parsed]
     return out

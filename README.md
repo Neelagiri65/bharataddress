@@ -111,7 +111,14 @@ pincode.coordinates("000000")   # None
 A record may also carry two optional keys, `city_aliases` (a list of other
 names of `city`) and `city_source`. The bundled directory has neither yet;
 read them with `record.get("city_aliases")`. `lookup()` and `iter_records()`
-return them as stored.
+return them as stored. A third optional key, `former_districts`, is handled
+the same way: it lists the district or districts that the record's `district`
+was part of before a split created it (district `Anakapalli`, former
+districts `["Visakhapatanam"]`). The bundled directory does not have it yet.
+Where it is present, `parse()` returns the list in `former_districts`,
+`district` stays the record's current district, and a former district
+written as a whole segment of the address is dropped instead of being read
+as a locality or the city. It raises no issue.
 
 Use these instead of the private `pincode._table()` or reading
 `bharataddress/data/pincodes.json` from disk. Both of those still work. Not
@@ -135,6 +142,7 @@ where the coordinates come from, see "Licence and data attribution".
 | `pincode`         | `str \| None`   | Six digits that are a key of the embedded directory (see below) |
 | `stated_state`    | `str \| None`   | The state the text names, read independently of the pincode |
 | `stated_city`     | `str \| None`   | The well-known city the text names, as written |
+| `former_districts` | `list[str]`    | Districts the pincode's district was split from; empty unless the directory record lists them |
 | `issues`          | `list[dict]`    | Things to check, each with a stable `code` (see below) |
 | `confidence`      | `float (0..1)`  | Weighted component-presence score, lowered by issues |
 | `cleaned`         | `str`           | Normalised input after preprocessing         |
@@ -572,9 +580,12 @@ a batch:
 | `parsed_stated_state` | The state the address itself names (`parsed_state` is the pincode's) |
 | `parsed_stated_city` | The well-known city the address itself names (`parsed_city` is the pincode's) |
 
+A last column, `parsed_former_districts`, holds `former_districts` joined
+with `;`. It is empty for every row with the bundled directory.
+
 The three are appended after the existing columns, which keep their names and
 order. In the CSV a missing value is an empty cell; in the DataFrame it is
-`None`, and `parsed_issues` is always a string. For this input
+`None`, and `parsed_issues` and `parsed_former_districts` are always strings. For this input
 
 ```
 id,address

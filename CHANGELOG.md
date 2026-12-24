@@ -2,7 +2,7 @@
 
 All notable changes to `bharataddress` are recorded here.
 
-## v0.4.1 — unreleased
+## v0.4.1 — December 2026
 
 Attribution and honesty release. **No code change and no data change**: the
 parser and every file under `bharataddress/data/` are identical to 0.4.0.

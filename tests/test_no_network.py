@@ -363,8 +363,13 @@ def test_nothing_in_the_package_calls_geocode_online():
 
 
 def test_importing_and_parsing_loads_no_network_module():
+    # sys.modules["socket"] = None makes any later "import socket" raise
+    # ImportError, so this interpreter cannot open a connection even if a
+    # regression brought the network modules back: the test would fail, and
+    # nothing would be sent.
     program = (
         "import sys, warnings\n"
+        "sys.modules['socket'] = None\n"
         "import bharataddress\n"
         "warnings.simplefilter('ignore')\n"
         "bharataddress.parse('MG Road, Bangalore 560001', latlng=(12.97, 77.59), geocode=True)\n"
@@ -372,7 +377,7 @@ def test_importing_and_parsing_loads_no_network_module():
         "bharataddress.geocode(bharataddress.parse('Connaught Place, New Delhi 999999'))\n"
         "bharataddress.reverse_geocode(12.97, 77.59)\n"
         "watched = ('socket', '_socket', 'ssl', '_ssl', 'http.client', 'urllib.request', 'sqlite3')\n"
-        "print(','.join(m for m in watched if m in sys.modules))\n"
+        "print(','.join(m for m in watched if sys.modules.get(m) is not None))\n"
     )
     env = dict(os.environ, PYTHONPATH=str(REPO_ROOT))
     done = subprocess.run(

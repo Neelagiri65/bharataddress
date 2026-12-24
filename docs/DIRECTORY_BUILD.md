@@ -548,27 +548,40 @@ existing key changes, and a record without lineage has no such key.
   review, the build report counts it and the records it would have touched,
   and **nothing is written for it**. Gate 5 fails if a record carries a
   `former_districts` that the sourced entries do not give.
-- **What is in the table now.** Fourteen entries, **all `unverified`**: they
-  were written from general knowledge in a session without network access,
-  so no page was fetched. Until a reviewer sources them the build writes
-  `former_districts` on no record.
+- **What is in the table now.** Fourteen entries, **all sourced** on
+  2026-12-24 (they had been written from general knowledge and were
+  `unverified` until then). Every listed parent was checked against a page
+  fetched that day; no page contradicted a parent or added one, so the
+  parents are unchanged. Five entries rest on the official district page.
+  For the other nine the official page was fetched and does not state the
+  parents (six), or the guessed host name did not resolve (Konaseema, NTR,
+  Sri Sathya Sai); those nine rest on the district's Wikipedia article, a
+  secondary source: **confirm against the gazette before release**.
+  Parents are written as the directory's canonical names; the pages write
+  Visakhapatnam, YSR Kadapa and Nellore for `Visakhapatanam`, `Y.S.R.` and
+  `SPSR Nellore`. The fetched text of the Kamrup Metro page breaks off in
+  the date ("... the old Kamrup district on 3"), so its year 2003 is not
+  taken from that page. The Wikipedia articles also describe a later
+  reorganisation of 31 December 2025 (a Polavaram district out of Alluri
+  Sitharama Raju, boundary changes to Annamayya and Tirupati); it is not in
+  this table and was not checked.
 
-  | State | District (year) | Parents |
-  |---|---|---|
-  | Andhra Pradesh | Alluri Sitharama Raju (2022) | East Godavari, Visakhapatanam |
-  | Andhra Pradesh | Anakapalli (2022) | Visakhapatanam |
-  | Andhra Pradesh | Annamayya (2022) | Chittoor, Y.S.R. |
-  | Andhra Pradesh | Bapatla (2022) | Guntur, Prakasam |
-  | Andhra Pradesh | Eluru (2022) | Krishna, West Godavari |
-  | Andhra Pradesh | Kakinada (2022) | East Godavari |
-  | Andhra Pradesh | Konaseema (2022) | East Godavari |
-  | Andhra Pradesh | NTR (2022) | Krishna |
-  | Andhra Pradesh | Nandyal (2022) | Kurnool |
-  | Andhra Pradesh | Palnadu (2022) | Guntur |
-  | Andhra Pradesh | Parvathipuram Manyam (2022) | Srikakulam, Vizianagaram |
-  | Andhra Pradesh | Sri Sathya Sai (2022) | Anantapur |
-  | Andhra Pradesh | Tirupati (2022) | Chittoor, SPSR Nellore |
-  | Assam | Kamrup Metro (2003) | Kamrup |
+  | State | District (year) | Parents | Source (retrieved 2026-12-24) |
+  |---|---|---|---|
+  | Andhra Pradesh | Alluri Sitharama Raju (2022) | East Godavari, Visakhapatanam | Wikipedia: `en.wikipedia.org/wiki/Alluri_Sitharama_Raju_district` |
+  | Andhra Pradesh | Anakapalli (2022) | Visakhapatanam | Wikipedia: `en.wikipedia.org/wiki/Anakapalli_district` |
+  | Andhra Pradesh | Annamayya (2022) | Chittoor, Y.S.R. | Wikipedia: `en.wikipedia.org/wiki/Annamayya_district` |
+  | Andhra Pradesh | Bapatla (2022) | Guntur, Prakasam | official: `bapatla.ap.gov.in/about-district/` |
+  | Andhra Pradesh | Eluru (2022) | Krishna, West Godavari | official: `eluru.ap.gov.in/about-district/` |
+  | Andhra Pradesh | Kakinada (2022) | East Godavari | Wikipedia: `en.wikipedia.org/wiki/Kakinada_district` |
+  | Andhra Pradesh | Konaseema (2022) | East Godavari | Wikipedia: `en.wikipedia.org/wiki/Konaseema_district` |
+  | Andhra Pradesh | NTR (2022) | Krishna | Wikipedia: `en.wikipedia.org/wiki/NTR_district` |
+  | Andhra Pradesh | Nandyal (2022) | Kurnool | Wikipedia: `en.wikipedia.org/wiki/Nandyal_district` |
+  | Andhra Pradesh | Palnadu (2022) | Guntur | official: `palnadu.ap.gov.in/about-district/` |
+  | Andhra Pradesh | Parvathipuram Manyam (2022) | Srikakulam, Vizianagaram | official: `parvathipurammanyam.ap.gov.in/about-district/` |
+  | Andhra Pradesh | Sri Sathya Sai (2022) | Anantapur | Wikipedia: `en.wikipedia.org/wiki/Sri_Sathya_Sai_district` |
+  | Andhra Pradesh | Tirupati (2022) | Chittoor, SPSR Nellore | Wikipedia: `en.wikipedia.org/wiki/Tirupati_district` |
+  | Assam | Kamrup Metro (2003) | Kamrup | official: `kamrupmetro.assam.gov.in/about-us/history` |
 
 - **To source an entry**, fetch a page that states the parent(s) of that
   district, replace `"unverified"` with its URL, and add `evidence` and
@@ -691,7 +704,11 @@ and overlay aliases only):
   deliberately not mined from the snapshot.
 - Gate 4 still fails on the five mislabelled pincodes of section 7. The
   other ten gates pass.
-- `former_districts`: 0 records, because all 14 lineage entries are
-  unverified; 541 records would carry it if they were sourced. 2,199
+- `former_districts`: 0 records in that run, because all 14 lineage
+  entries were then unverified. After they were sourced (section 10) the
+  same build on the same mirror file writes it on **541 records** (14
+  sourced, 0 unverified, 0 withheld), and nothing else in the build report
+  changes; gates 4 and 12 fail exactly as above and the other ten pass,
+  gate 5 among them. 2,199
   records carry `city_aliases` (2,015 before the eight new aliases).
 

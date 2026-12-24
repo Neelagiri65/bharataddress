@@ -163,7 +163,8 @@ def city_rows() -> list[list[str]]:
     rows.append(row("141902", "FIXTUREKOT HO", "PUNJAB", "LUDHIANA", 30.70, 76.20,
                     kind="HO", division="Fixturekot City Division"))
     # A head office whose division is named after the district, but whose name
-    # two other offices of the district carry: a town all the same.
+    # two other offices of the district carry. With the second guard off (the
+    # default) the pincode answers with the district; with it on, the town.
     rows.append(row("800902", "Sampleganj H.O", "BIHAR", "PATNA", 25.40, 85.30, kind="HO"))
     rows.append(row("800903", "Sampleganj Bazaar S.O", "BIHAR", "PATNA", 25.41, 85.31, kind="PO"))
     rows.append(row("800903", "East Sampleganj B.O", "BIHAR", "PATNA", 25.42, 85.32))

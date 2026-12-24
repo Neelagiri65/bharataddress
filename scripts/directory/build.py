@@ -23,8 +23,7 @@ Rules (see docs/DIRECTORY_BUILD.md):
   * districts resolve through the closed reference list and the alias and
     rename overlay in this directory, always keyed by (state, district);
   * `city` comes from the metro map, else from the pincode's head office when
-    its postal division or two other offices of the district carry its name,
-    else it is the district name;
+    its postal division carries its name, else it is the district name;
     `city_source` says which (scripts/directory/cities.py);
   * centroids are the per-pincode median of the directory's own office
     coordinates, after rejecting points outside India, outside the pincode's
@@ -58,7 +57,7 @@ import aliases as A  # noqa: E402
 import cities as C  # noqa: E402
 
 BUILD_SCRIPT = "scripts/directory/build.py"
-BUILD_VERSION = "1.1.0"
+BUILD_VERSION = "1.2.0"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DATA = REPO_ROOT / "bharataddress" / "data"
 
@@ -681,8 +680,7 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
                          "vote over delivery offices; state and district names normalised "
                          "through scripts/directory/aliases.py and the JSON tables beside it; "
                          "city taken from scripts/directory/metro_cities.json, else from the "
-                         "pincode's head office when its postal division or two other offices of the "
-                         "district carry its name, "
+                         "pincode's head office when its postal division carries its name, "
                          "else set to the district name (city_source says which); "
                          "coordinates are the per-pincode median of office coordinates.",
     }

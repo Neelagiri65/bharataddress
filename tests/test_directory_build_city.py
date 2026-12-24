@@ -118,14 +118,36 @@ def test_head_office_branch(built):
     assert city(built, "211903") == ("Prayagraj", "head_office", ["Allahabad"])
 
 
-def test_head_office_branch_when_other_offices_carry_its_name(built):
-    assert city(built, "800902") == ("Sampleganj", "head_office", None)
-    # The offices that carry the name are not themselves renamed.
+def test_other_offices_carrying_the_name_do_not_make_a_town_by_default(built):
+    # The second guard is switched off (owner's decision): the division is not
+    # named after this head office, so the pincode falls to the district.
+    assert C.HEAD_OFFICE_CARRIER_GUARD is False
+    assert city(built, "800902") == ("Patna", "district", None)
     assert city(built, "800903") == ("Patna", "district", None)
+    offices = frozenset(map(A.norm, ["Sampleganj", "Sampleganj Bazaar", "East Sampleganj"]))
+    assert C.head_office_town({("Sampleganj", "Patna Division")}, offices) is None
+    # Guard (a) does not depend on the switch.
+    assert C.head_office_town({("Sampleganj", "Sampleganj Division")}, offices) == "Sampleganj"
+
+
+def test_second_guard_can_be_switched_back_on(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "HEAD_OFFICE_CARRIER_GUARD", True)
+    offices = frozenset(map(A.norm, ["Sampleganj", "Sampleganj Bazaar", "East Sampleganj"]))
+    assert C.head_office_town({("Sampleganj", "Patna Division")}, offices) == "Sampleganj"
+    one = frozenset(map(A.norm, ["Lonetown", "Lonetown Chowk"]))
+    assert C.head_office_town({("Lonetown", "Jaipur Division")}, one) is None
+    _, out, report = run_build(tmp_path, fixture_rows())
+    p = load(out, "pincodes.json")
+    assert (p["800902"]["city"], p["800902"]["city_source"]) == ("Sampleganj", "head_office")
+    # The offices that carry the name are not themselves renamed.
+    assert (p["800903"]["city"], p["800903"]["city_source"]) == ("Patna", "district")
+    # One other office carries the name: below the threshold.
+    assert (p["302902"]["city"], p["302902"]["city_source"]) == ("Jaipur", "district")
+    assert report["city"]["sources"]["head_office"] == 5
 
 
 def test_head_office_is_not_used_when_it_is_ambiguous(built):
-    # One other office carries the name: below the threshold.
+    # Other offices carry the name, the division does not.
     assert city(built, "302902") == ("Jaipur", "district", None)
     # The division is named after another place: the head office is a neighbourhood.
     assert city(built, "534903") == ("West Godavari", "district", None)
@@ -147,7 +169,7 @@ def test_every_record_has_a_known_source_and_the_report_counts_them(built):
     assert {r["city_source"] for r in p.values()} == set(C.SOURCES)
     counts = built["report"]["city"]["sources"]
     assert sum(counts.values()) == len(p)
-    assert counts["head_office"] == 5
+    assert counts["head_office"] == 4
     assert built["report"]["city"]["distinct_cities"] == len({(r["state"], r["city"]) for r in p.values()})
     assert all("city_aliases" not in r or r["city_aliases"] for r in p.values())
 

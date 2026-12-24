@@ -7,11 +7,11 @@ of three steps that answers, and `city_source` records which one did:
                (state, district), optionally narrowed by pincode prefix, to
                the city name people write. Every entry carries a reason. An
                entry marked "after_head_office" gives way to the next step.
-  head_office  the pincode holds exactly one head office, and either the
-               postal division that head office belongs to is named after it
-               or at least two other offices of the same district carry its
-               name as their first or last words. The town is then the head
-               office's name.
+  head_office  the pincode holds exactly one head office, and the postal
+               division that head office belongs to is named after it. The
+               town is then the head office's name. A second guard (at least
+               two other offices of the same district carry its name as their
+               first or last words) is switched off: HEAD_OFFICE_CARRIER_GUARD.
   district     the district name. No town can be named from the directory.
 
 Nothing here reads anything but the directory's own columns and the two JSON
@@ -48,8 +48,12 @@ DIVISION_QUALIFIERS = frozenset({
     "gpo", "ho", "hq", "office",
 })
 
-# Other offices of the district that must carry a head office's name when its
-# division does not.
+# The second head-office guard: a head office whose division is not named
+# after it still names its town when HEAD_OFFICE_MIN_CARRIERS other offices of
+# the district carry its name. Off by the owner's decision (2026-12-24): the
+# measured support for it was weak, and it stays off until it can be checked
+# against the official directory file. Set to True to restore it.
+HEAD_OFFICE_CARRIER_GUARD = False
 HEAD_OFFICE_MIN_CARRIERS = 2
 
 _HEAD_OFFICE_SUFFIX = re.compile(
@@ -107,10 +111,12 @@ def head_office_town(head_offices, district_offices=frozenset()) -> str | None:
     `head_offices` is the set of (cleaned office name, division name) pairs of
     the pincode's rows whose office type is HO; `district_offices` the
     normalised (aliases.norm) names of every office of the pincode's district.
-    A town is named only when there is exactly one head office and either its
-    division carries its name or HEAD_OFFICE_MIN_CARRIERS other offices of the
-    district do ("Sampleganj Bazaar", "East Sampleganj"). A head office named
-    after a neighbourhood of a larger town meets neither condition.
+    A town is named only when there is exactly one head office and its
+    division carries its name. When HEAD_OFFICE_CARRIER_GUARD is on, a head
+    office also names its town when HEAD_OFFICE_MIN_CARRIERS other offices of
+    the district carry its name ("Sampleganj Bazaar", "East Sampleganj"). A
+    head office named after a neighbourhood of a larger town meets neither
+    condition.
     """
     names = {n for n, _ in head_offices}
     if len(names) != 1:
@@ -120,6 +126,8 @@ def head_office_town(head_offices, district_offices=frozenset()) -> str | None:
         return None
     if any(division_place(d) == A.key(name) for _, d in head_offices):
         return name
+    if not HEAD_OFFICE_CARRIER_GUARD:
+        return None
     n = A.norm(name)
     carriers = sum(1 for o in district_offices
                    if o != n and (o.startswith(n + " ") or o.endswith(" " + n)))

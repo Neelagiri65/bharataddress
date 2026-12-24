@@ -137,23 +137,15 @@ STATE_WITHOUT_PINCODE = [
 ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="C4: without a pincode a stated state name is not returned as state. "
-    "Baseline: state is None on all three inputs.",
-)
+# Fixed in 0.6.0; kept as a regression test. The full table is in
+# tests/test_state_gazetteer.py.
 @pytest.mark.parametrize("address,state", STATE_WITHOUT_PINCODE)
 def test_state_name_without_pincode_is_returned_as_state(address, state):
     assert parse(address).state == state
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="C4: without a pincode a stated state name lands in city. "
-    "Baseline: city equals the state name on all three inputs.",
-)
+# Fixed in 0.6.0; kept as a regression test. The full table is in
+# tests/test_state_gazetteer.py.
 @pytest.mark.parametrize("address,state", STATE_WITHOUT_PINCODE)
 def test_state_name_without_pincode_does_not_land_in_city(address, state):
     assert parse(address).city != state
@@ -310,17 +302,6 @@ def test_holds_undirectoried_number_is_not_returned_as_pincode(address, number):
     parsed = parse(address)
     assert parsed.pincode is None
     assert parsed.city
-
-
-def test_holds_no_state_without_a_directory_record():
-    """0.4.x line: parse() fills state only from the directory record.
-
-    This is why the M6 test above supplies a state by hand. If state recovery
-    from the city name arrives on this line (it exists on `main`), this test
-    fails and should be deleted; the M6 test needs no change.
-    """
-    for address, _ in NOT_IN_DIRECTORY:
-        assert parse(address).state is None
 
 
 def test_precondition_contiguous_pincode_is_extracted():

@@ -5,7 +5,8 @@ segments left-to-right and classifies each by pattern.
 
 Component priority (highest to lowest confidence):
     pincode  -> regex, validated against shipped India Post directory
-    state    -> from pincode lookup (overrides any text guess)
+    state    -> from pincode lookup; with no pincode, the state written in the
+                text (see states.py), or the state of a well-known city
     district -> from pincode lookup
     city     -> from pincode lookup; falls back to last non-pincode segment
     locality -> sector/phase/block/<x> nagar / <x> colony / <x> layout
@@ -23,6 +24,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from . import pincode as _pincode
+from . import states as _states
 from .preprocessor import PINCODE_RE, preprocess_detail
 
 LANDMARK_PREFIX_RE = re.compile(
@@ -282,6 +284,137 @@ def _lower_for_issues(confidence: float, issues: list[dict[str, Any]]) -> float:
     return round(max(confidence, 0.0), 3)
 
 
+# --- reading the state from the text ---------------------------------------
+
+_COUNTRY_WORDS = frozenset({"india", "bharat"})
+# If the word before a trailing state name is one of these, the state name is
+# part of another name ("Hotel Rajasthan", "Bank of Maharashtra").
+_STATE_NAME_BLOCKERS = frozenset({
+    "of", "the", "and", "new", "old", "hotel", "bank", "restaurant", "dhaba", "lodge",
+    "bhavan", "bhawan", "house", "niwas", "sadan", "store", "stores", "traders", "sweets",
+    "emporium", "school", "college", "university", "club", "society", "apartment",
+    "apartments", "tower", "towers", "mini", "little", "sri", "shri", "near", "opposite",
+    "behind", "beside",
+})
+# If the word before a trailing two-letter code is one of these, the code is a
+# label ("Block UP", "Tower TN").
+_STATE_CODE_BLOCKERS = frozenset({
+    "block", "sector", "tower", "wing", "phase", "flat", "plot", "door", "ward", "gate",
+    "type", "pocket", "unit", "shop", "room", "house", "building", "no", "number", "road",
+    "lane", "street", "cross", "main",
+})
+_DIRECTION_WORDS = frozenset({"north", "south", "east", "west", "central", "upper", "lower"})
+_MAX_STATE_WORDS = max(len(name.split()) for name in _states.CANONICAL_NAMES)
+
+
+def _retag(text: str) -> dict[str, str] | None:
+    text = text.strip(" ,.-")
+    if not text:
+        return None
+    return {"kind": _classify(text) or "plain", "text": text}
+
+
+def _read_stated_state(tagged: list[dict[str, str]]) -> tuple[str | None, list[dict[str, str]]]:
+    """Find the state written in the address and take it out of the segments.
+
+    Returns ``(canonical_state_or_None, remaining_segments)``. Rules, in order:
+
+    1. A segment that is exactly "India" is dropped, as is a trailing "India"
+       on the last segment.
+    2. A whole segment that is a state name (any spelling the gazetteer knows)
+       is the state. If there are several, the last one is used.
+    3. Otherwise, the last words of the final segment ("Kolkata West Bengal"),
+       unless the word before them makes it another name ("Hotel Rajasthan").
+    4. Otherwise, a two-letter code at the very end of the address, in upper
+       case or dotted ("Indore MP", "Lucknow, U.P."), or in lower case when the
+       segment before it is a city known to be in that state.
+
+    Landmark segments ("Near ...") are never read. Delhi, Chandigarh and
+    Puducherry are left in place as the city unless the address also names a
+    city the library knows to be in that territory.
+    """
+    # 1. The country.
+    segments: list[dict[str, str]] = []
+    for t in tagged:
+        if t["kind"] != "landmark" and t["text"].strip(" .").lower() in _COUNTRY_WORDS:
+            continue
+        segments.append(t)
+    eligible = [i for i, t in enumerate(segments) if t["kind"] != "landmark"]
+    if eligible:
+        last = eligible[-1]
+        words = segments[last]["text"].split()
+        if (
+            len(words) >= 2
+            and words[-1].strip(".").lower() in _COUNTRY_WORDS
+            and words[-2].lower() != "of"
+        ):
+            replacement = _retag(" ".join(words[:-1]))
+            if replacement:
+                segments[last] = replacement
+
+    def keep_as_city(index_to_skip: int, name: str, written: str) -> bool:
+        """True when a city-territory name should stay behind as the city."""
+        if name not in _states.CITY_STATES or _states.city_state(written) != name:
+            return False
+        return not any(
+            i != index_to_skip and _states.city_state(segments[i]["text"]) == name for i in eligible
+        )
+
+    # 2. Whole segments.
+    whole = [(i, _states.canonical(segments[i]["text"])) for i in eligible]
+    whole = [(i, name) for i, name in whole if name]
+    if whole:
+        chosen_index, stated = whole[-1]
+        drop = {i for i, _ in whole}
+        if keep_as_city(chosen_index, stated, segments[chosen_index]["text"]):
+            drop.discard(chosen_index)
+            segments[chosen_index] = {"kind": "plain", "text": segments[chosen_index]["text"]}
+        return stated, [t for i, t in enumerate(segments) if i not in drop]
+
+    if not eligible:
+        return None, segments
+    last = eligible[-1]
+    text = segments[last]["text"]
+    words = text.split()
+
+    # 3. The last words of the final segment.
+    if segments[last]["kind"] != "building_name":
+        for n in range(min(len(words) - 1, _MAX_STATE_WORDS), 0, -1):
+            written = " ".join(words[-n:])
+            stated = _states.canonical(written)
+            if not stated:
+                continue
+            rest = words[:-n]
+            if rest[-1].strip(".").lower() in _STATE_NAME_BLOCKERS:
+                break
+            if len(rest) == 1 and rest[0].lower() in _DIRECTION_WORDS:
+                rest = []  # "South Goa": a district of the state, nothing more
+            out = segments[:last]
+            replacement = _retag(" ".join(rest))
+            if replacement:
+                out.append(replacement)
+            if keep_as_city(last, stated, written):
+                out.append({"kind": "plain", "text": written})
+            return stated, out + segments[last + 1 :]
+
+    # 4. A two-letter code at the very end.
+    token = words[-1]
+    stated = _states.from_code(token) if len(token.replace(".", "")) == 2 else None
+    if stated:
+        marked = "." in token or token.isupper()
+        if len(words) == 1:
+            before = [i for i in eligible if i < last]
+            if before and (marked or _states.city_state(segments[before[-1]]["text"]) == stated):
+                return stated, segments[:last] + segments[last + 1 :]
+        elif marked and words[-2].strip(".").lower() not in _STATE_CODE_BLOCKERS:
+            out = segments[:last]
+            replacement = _retag(" ".join(words[:-1]))
+            if replacement:
+                out.append(replacement)
+            return stated, out + segments[last + 1 :]
+    return None, segments
+
+
 def parse(
     raw: str,
     *,
@@ -334,6 +467,11 @@ def parse(
         if kind == "addressee":
             continue  # Drop "son of Suresh" etc.
         tagged.append({"kind": kind, "text": seg_no_pin})
+
+    # The state as written in the text, read before anything else can discard
+    # it. The segment that held it is consumed, so a state name never reaches
+    # city or locality.
+    stated_state, tagged = _read_stated_state(tagged)
 
     # Pull landmarks out first; they have a clear prefix and are unambiguous.
     landmark_parts = [_extract_landmark(t["text"]) for t in tagged if t["kind"] == "landmark"]
@@ -406,6 +544,12 @@ def parse(
         return False
 
     tagged = [t for t in tagged if not _is_dup(t["text"])]
+
+    # No directory record: the state is the one written in the text, or failing
+    # that the state of a well-known city. Set after the duplicate filter so it
+    # cannot remove a segment such as "Punjab Road".
+    if not rec:
+        out.state = stated_state or _states.city_state(out.city)
 
     # Known-locality lookup: if any remaining segment matches a known
     # post-office / locality name for this pincode, promote it to a

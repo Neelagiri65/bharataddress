@@ -21,7 +21,7 @@ DIGIPIN encode / decode:
     '39J-429-L4TK'
 """
 from . import phonetic
-from . import batch, digipin, enrichment, formatter, geocoder, pincode, similarity, validator
+from . import batch, digipin, enrichment, formatter, geocoder, pincode, similarity, states, validator
 from .batch import parse_batch, parse_csv, parse_dataframe
 from .enrichment import extract_state_from_gstin
 from .formatter import format
@@ -35,6 +35,7 @@ __all__ = [
     "ParsedAddress",
     "digipin",
     "pincode",
+    "states",
     "formatter",
     "format",
     "validator",

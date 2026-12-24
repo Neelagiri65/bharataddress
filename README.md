@@ -154,7 +154,7 @@ Layer 4 — Confidence scoring   weighted component presence
 ParsedAddress
 ```
 
-The embedded `pincodes.json` contains Indian pincodes (base from [`kishorek/India-Codes`](https://github.com/kishorek/India-Codes), with post-2014 naming + Telangana-split overlays applied).
+The embedded `pincodes.json` contains Indian pincodes (base from [`kishorek/India-Codes`](https://github.com/kishorek/India-Codes)).
 
 ---
 
@@ -256,9 +256,6 @@ required dependencies.
 >>> from bharataddress import parse, geocode
 >>> geocode(parse("Sector 31, Gurgaon 122001"))      # offline pincode centroid
 (28.47, 77.04)
->>> # Online opt-in fallback for pincodes missing centroids:
->>> geocode(parse("Some Locality, Town 999999"), online=True)  # hits Nominatim
-(..., ...)
 >>> # Or in one call:
 >>> p = parse("Connaught Place, New Delhi 110001", geocode=True)
 >>> (p.latitude, p.longitude)
@@ -266,7 +263,7 @@ required dependencies.
 ```
 
 `parse()` populates `latitude`/`longitude` from the embedded pincode
-centroid (16,459 pincodes / 61.6% coverage in v0.2.2+). Pass `geocode=True`
+centroid. Pass `geocode=True`
 to fall back to OpenStreetMap Nominatim for pincodes without centroids — opt-in
 only, never called by default. Results are cached in
 `~/.cache/bharataddress/geocode.sqlite` so repeat lookups stay free. The HTTP
@@ -316,8 +313,6 @@ no network.
 pip install -e ".[dev]"
 pytest
 ```
-
-There is also an architectural-constraint test that monkeypatches `socket.socket` and asserts `parse()` opens **zero** network connections.
 
 ---
 

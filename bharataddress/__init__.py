@@ -8,13 +8,20 @@ Quick start:
     >>> result.state
     'Haryana'
 
+Pincode directory (lookup, iterate every record, coordinates):
+    >>> from bharataddress import pincode
+    >>> pincode.lookup("122001")["state"]
+    'Haryana'
+    >>> total = sum(1 for _ in pincode.iter_records())
+    >>> lat_lon = pincode.coordinates("122001")  # (latitude, longitude) or None
+
 DIGIPIN encode / decode:
     >>> from bharataddress import digipin
     >>> digipin.encode(28.6129, 77.2295)
     '39J-429-L4TK'
 """
 from . import phonetic
-from . import batch, digipin, enrichment, formatter, geocoder, similarity, validator
+from . import batch, digipin, enrichment, formatter, geocoder, pincode, similarity, validator
 from .batch import parse_batch, parse_csv, parse_dataframe
 from .enrichment import extract_state_from_gstin
 from .formatter import format
@@ -27,6 +34,7 @@ __all__ = [
     "parse",
     "ParsedAddress",
     "digipin",
+    "pincode",
     "formatter",
     "format",
     "validator",

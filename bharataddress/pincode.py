@@ -3,21 +3,38 @@
 The dataset ships embedded in bharataddress/data/pincodes.json. First call
 parses it; subsequent calls reuse the cached dict. No network, no I/O after
 first use.
+
+Public functions: :func:`lookup`, :func:`is_valid`, :func:`size`,
+:func:`known_localities`, :func:`iter_records` (every record in the table) and
+:func:`coordinates` (latitude and longitude of one pincode). ``_table()`` is
+private; it is kept working because existing callers use it, but new code
+should use :func:`iter_records`.
 """
 from __future__ import annotations
 
 import json
 from functools import lru_cache
 from importlib.resources import files
-from typing import TypedDict
+from typing import Iterator, TypedDict
 
 
-class PincodeRecord(TypedDict):
+class _PincodeRecordRequired(TypedDict):
     pincode: str
     district: str
     city: str
     state: str
     offices: list[str]
+
+
+class PincodeRecord(_PincodeRecordRequired, total=False):
+    """One entry of the embedded directory.
+
+    ``latitude`` and ``longitude`` are present only for pincodes that have a
+    centroid; read them with :func:`coordinates` or ``record.get(...)``.
+    """
+
+    latitude: float
+    longitude: float
 
 
 @lru_cache(maxsize=1)
@@ -43,6 +60,50 @@ def known_localities(pincode: str | None) -> list[str]:
     if not pincode:
         return []
     return _localities_table().get(pincode, [])
+
+
+def iter_records() -> Iterator[tuple[str, PincodeRecord]]:
+    """Yield ``(pincode, record)`` for every pincode in the embedded directory.
+
+    Each record is a fresh copy (its ``offices`` list included), so changing
+    one does not change the table that :func:`lookup` and ``parse()`` read.
+    Order is the order of the data file.
+
+        >>> from bharataddress import pincode
+        >>> by_state = {}
+        >>> for pin, record in pincode.iter_records():
+        ...     by_state.setdefault(record["state"], []).append(pin)
+    """
+    for pin, record in _table().items():
+        yield pin, _copy_record(record)
+
+
+def coordinates(pincode: str | None) -> tuple[float, float] | None:
+    """Return ``(latitude, longitude)`` for a pincode, or ``None``.
+
+    ``None`` means the pincode is not in the directory, or it is but the
+    directory holds no centroid for it. No network call is made.
+
+        >>> from bharataddress import pincode
+        >>> pincode.coordinates("000000") is None
+        True
+    """
+    record = lookup(pincode)
+    if record is None:
+        return None
+    latitude = record.get("latitude")
+    longitude = record.get("longitude")
+    if latitude is None or longitude is None:
+        return None
+    return float(latitude), float(longitude)
+
+
+def _copy_record(record: PincodeRecord) -> PincodeRecord:
+    copied = {
+        key: list(value) if isinstance(value, list) else value
+        for key, value in record.items()
+    }
+    return copied  # type: ignore[return-value]
 
 
 def is_valid(pincode: str | None) -> bool:

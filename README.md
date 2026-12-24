@@ -94,6 +94,26 @@ from bharataddress import pincode
 pincode.lookup("122001")
 ```
 
+### Pincode table: every record, and coordinates
+
+```python
+from bharataddress import pincode
+
+# Every pincode with its record. Each record is a copy, safe to modify.
+for pin, record in pincode.iter_records():
+    record["state"], record["district"], record["city"], record["offices"]
+
+# (latitude, longitude) of a pincode, or None when the directory has none.
+pincode.coordinates("122001")   # a (latitude, longitude) tuple of floats
+pincode.coordinates("000000")   # None
+```
+
+Use these instead of the private `pincode._table()` or reading
+`bharataddress/data/pincodes.json` from disk. Both of those still work. Not
+every pincode has coordinates: `coordinates()` returns `None` for those. The
+coordinates are derived from OpenStreetMap data (see "Licence and data
+attribution").
+
 ---
 
 ## What you get back

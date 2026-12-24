@@ -10,7 +10,10 @@ Component priority (highest to lowest confidence):
                 is overridden silently); with no pincode, the state written in the
                 text (see states.py), or the state of a well-known city
     district -> from pincode lookup
-    city     -> from pincode lookup; falls back to last non-pincode segment
+    city     -> from pincode lookup; falls back to last non-pincode segment.
+                A record may list other names of its city (city_aliases):
+                city is still the record's city, the spelling in the text is
+                kept in stated_city, and an alias never contradicts the pincode
     locality -> sector/phase/block/<x> nagar / <x> colony / <x> layout
     landmark -> segment beginning with near/opp/behind/beside/next to/in front of
     building_number, building_name -> first segment with a leading number or
@@ -148,7 +151,10 @@ class ParsedAddress:
     # ``city`` above hold the pincode's values whenever there is a pincode;
     # these two hold the state (canonical name) and the well-known city named
     # in the address, or None. When they contradict the pincode, ``issues``
-    # says so. Neither is overwritten by the other.
+    # says so. Neither is overwritten by the other. ``stated_city`` keeps the
+    # spelling of the text: "Bangalore" stays "Bangalore" when the record's
+    # city is "Bengaluru". It is also set for a name the gazetteer does not
+    # know when that name is one of the record's ``city_aliases``.
     stated_state: str | None = None
     stated_city: str | None = None
 
@@ -289,6 +295,35 @@ def _confidence(found: list[str], city_matches_pincode: bool) -> float:
     return round(min(score, 1.0), 3)
 
 
+def _city_key(text: str | None) -> str:
+    return " ".join((text or "").lower().split()).strip(" .,-")
+
+
+def _city_alias_keys(record: Any) -> frozenset[str]:
+    """The record's ``city_aliases``, folded for comparison. Empty when the
+    record has no such key, which is the case for every shipped record today."""
+    aliases = record.get("city_aliases") if record else None
+    if not aliases:
+        return frozenset()
+    return frozenset(_city_key(a) for a in aliases if isinstance(a, str) and _city_key(a))
+
+
+def _read_stated_alias(tagged: list[dict[str, str]], aliases: frozenset[str]) -> str | None:
+    """The last whole segment that is one of ``aliases``, as written, or ``None``.
+
+    Used only when the gazetteer reading found no city, or only a territory
+    name: an alias of the
+    pincode's record that the gazetteer does not know is still the city the
+    address names. Landmark and building segments are not read.
+    """
+    if not aliases:
+        return None
+    for t in reversed(tagged):
+        if t["kind"] not in ("landmark", "building") and _city_key(t["text"]) in aliases:
+            return t["text"]
+    return None
+
+
 def _read_stated_city(tagged: list[dict[str, str]]) -> str | None:
     """The well-known city named in the text, as written, or ``None``.
 
@@ -337,6 +372,11 @@ def find_contradictions(
       directory's city), ``pincode_state``. Not raised when the address also
       names a state and that state agrees with the pincode.
 
+    A stated city that is one of the record's ``city_aliases`` (an optional
+    key; no shipped record has it yet) agrees with the pincode, whatever state
+    the gazetteer gives that name: it raises no city issue and counts as the
+    agreeing city in the exemption below.
+
     One exemption: Delhi, Chandigarh and Puducherry are also used as the name
     of the area around them ("Gurgaon, Delhi"). When the stated state is one
     of the three and the address names a city that agrees with the pincode, no
@@ -355,14 +395,12 @@ def find_contradictions(
     issues: list[dict[str, Any]] = []
     city_state = _states.city_state(stated_city)
     state_agrees = bool(stated_state) and _states.same_state(stated_state, pin_state)
+    is_alias = bool(stated_city) and _city_key(stated_city) in _city_alias_keys(record)
+    city_agrees = is_alias or (bool(city_state) and _states.same_state(city_state, pin_state))
     # "Gurgaon, Delhi" with a Haryana pincode: Delhi, Chandigarh and Puducherry
     # are also used as the name of the area around them. When the address
     # names a city that agrees with the pincode, the territory is such a label.
-    area_label = (
-        stated_state in _states.CITY_STATES
-        and bool(city_state)
-        and _states.same_state(city_state, pin_state)
-    )
+    area_label = stated_state in _states.CITY_STATES and city_agrees
     if stated_state and not state_agrees and not area_label:
         issues.append(
             {
@@ -379,7 +417,7 @@ def find_contradictions(
         city_state
         and not state_agrees
         and not same_word
-        and not _states.same_state(city_state, pin_state)
+        and not city_agrees
     ):
         issues.append(
             {
@@ -635,7 +673,15 @@ def parse(
     # city or locality.
     stated_state, tagged = _read_stated_state(tagged)
     out.stated_state = stated_state
+    alias_keys = _city_alias_keys(rec)
     out.stated_city = _read_stated_city(tagged)
+    # An alias of the record's city is read when the gazetteer found no city,
+    # or found only a territory name ("Delhi"), which is the city only when no
+    # other city is named.
+    if alias_keys and (
+        out.stated_city is None or _states.canonical(out.stated_city) in _states.CITY_STATES
+    ):
+        out.stated_city = _read_stated_alias(tagged, alias_keys) or out.stated_city
     # Both readings are kept. With a pincode, state / city / district stay the
     # pincode's; a disagreement is recorded, never resolved silently.
     out.issues.extend(find_contradictions(pin, out.stated_state, out.stated_city))
@@ -695,6 +741,9 @@ def parse(
         # disagreed with (e.g. user wrote "Kochi" but pincode resolves to
         # "Ernakulam"). These should not leak into the locality slot.
         if t in _KNOWN_CITIES:
+            return True
+        # Another name of the pincode's city, listed on its record.
+        if _city_key(t) in alias_keys:
             return True
         if t in _STATE_ABBREVS:
             return True

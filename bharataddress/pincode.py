@@ -32,10 +32,20 @@ class PincodeRecord(_PincodeRecordRequired, total=False):
 
     ``latitude`` and ``longitude`` are present only for pincodes that have a
     centroid; read them with :func:`coordinates` or ``record.get(...)``.
+
+    ``city_aliases`` and ``city_source`` are optional and absent from the
+    directory shipped today; read them with ``record.get(...)``.
+    ``city_aliases`` lists other names of ``city`` (city ``Bengaluru``,
+    aliases ``["Bangalore"]``). ``parse()`` treats a city written in the
+    address that matches one of them as agreeing with the pincode, and still
+    returns the record's ``city``. ``city_source`` says where the city name
+    came from. :func:`lookup` and :func:`iter_records` return both as stored.
     """
 
     latitude: float
     longitude: float
+    city_aliases: list[str]
+    city_source: str
 
 
 @lru_cache(maxsize=1)

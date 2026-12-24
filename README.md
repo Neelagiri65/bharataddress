@@ -108,6 +108,11 @@ pincode.coordinates("122001")   # a (latitude, longitude) tuple of floats
 pincode.coordinates("000000")   # None
 ```
 
+A record may also carry two optional keys, `city_aliases` (a list of other
+names of `city`) and `city_source`. The bundled directory has neither yet;
+read them with `record.get("city_aliases")`. `lookup()` and `iter_records()`
+return them as stored.
+
 Use these instead of the private `pincode._table()` or reading
 `bharataddress/data/pincodes.json` from disk. Both of those still work. Not
 every pincode has coordinates: `coordinates()` returns `None` for those. For
@@ -279,6 +284,14 @@ What is and is not flagged:
   because the address names a city that agrees with the pincode. With no such
   city (`Sector 5, Panchkula, Chandigarh` and a Haryana pincode) the state
   issue is raised, although a person would call that address consistent.
+- A directory record may list other names of its city in an optional
+  `city_aliases` key (record city `Bengaluru`, aliases `["Bangalore"]`). No
+  record in the bundled directory has the key yet, so nothing changes today.
+  Where it is present, a city written in the address that is one of the
+  aliases agrees with the pincode and raises no `pincode_city_mismatch`.
+  `city` is still the record's `city`; the spelling used in the address is
+  kept in `stated_city`, including for an alias the library would not
+  otherwise know as a city.
 - A wrong pincode in the same state as the right one is not detected.
 
 Issue codes: `pincode_state_mismatch`, `pincode_city_mismatch`,

@@ -5,9 +5,13 @@ from one public file, the India Post "All India Pincode Directory".
 `scripts/directory/gates.py` decides whether the result may ship. Both use the
 standard library only and never touch the network.
 
-Status: developed and tested against a **public mirror** of the directory.
-Nothing here has been verified against the official file. The packaged data
-under `bharataddress/data/` has not been replaced.
+Status: developed against a public mirror of the directory, then run on the
+**official file** and reconciled with the **official LGD district list**, both
+downloaded from data.gov.in on 2026-12-24 (section 12). Eleven of the twelve
+gates pass on the official file; gate 12 is skipped because no pincode-level
+LGD reference is available yet, so the build is **not release-ready**. The
+packaged data under `bharataddress/data/` has not been replaced. Sections 7,
+8 and 11 still report the earlier runs on the mirror.
 
 ## 1. Get the official file (by hand)
 
@@ -119,7 +123,18 @@ Output files:
   median is recomputed the same way or withheld. No value derives from
   OpenStreetMap.
 - **Overrides.** `pincode_overrides.json` holds reviewed corrections for
-  pincodes whose every office is mislabelled in the source. It is empty.
+  pincodes whose every usable office row is mislabelled in the source,
+  applied after the vote. It has five entries (section 12). An entry gives
+  the state and either a canonical `district` or `"district_unverified":
+  true`, never both. **Fallback for an unverified district:** the build
+  takes the plurality district among the other pincodes that share the first
+  four digits and that the vote placed in the entry's state (one vote per
+  pincode, ties alphabetical, other overridden pincodes excluded; the first
+  three digits when no pincode shares four; the build stops when there is
+  none). That value is a placeholder, not evidence: the record is flagged
+  `ambiguous`, and the build report lists the pincode, the district chosen
+  and the tally under `overrides_district_unverified` and prints a line for
+  it.
 
 ## 4. The twelve gates
 
@@ -169,7 +184,8 @@ the override) and run again.
 
 Tests: `PYTHONPATH=. python3 -m pytest tests/test_directory_build.py
 tests/test_directory_build_city.py tests/test_directory_build_lineage.py
-tests/test_directory_build_lgd_gate.py -q`. They use a synthetic fixture
+tests/test_directory_build_lgd_gate.py tests/test_directory_build_lgd_names.py
+-q`. They use a synthetic fixture
 written in the first test file and synthetic reference files; no real
 directory row and no row of any LGD file is in the repository.
 
@@ -177,7 +193,10 @@ directory row and no row of any LGD file is in the repository.
 
 - **`district_reference.json`** was seeded from the district labels of the
   directory itself (754 labels in the mirror), not from the Local Government
-  Directory. One request to `lgdirectory.gov.in` returned an error page and no
+  Directory. Since 2026-12-24 thirty-one of its names are the official LGD
+  English names and ten LGD districts have been added (section 12); it now
+  holds 764 names. The rest of this section describes the tables as they
+  were before that reconciliation. One request to `lgdirectory.gov.in` returned an error page and no
   list. The third-party LGD snapshot whose terms forbid redistribution was not
   used, nor was any OpenStreetMap or 2012 India-Codes data.
 - **`--lgd-districts`** takes a CSV with a state-name column and a
@@ -548,7 +567,10 @@ existing key changes, and a record without lineage has no such key.
   review, the build report counts it and the records it would have touched,
   and **nothing is written for it**. Gate 5 fails if a record carries a
   `former_districts` that the sourced entries do not give.
-- **What is in the table now.** Fourteen entries, **all sourced** on
+- **What is in the table now.** Thirty-one entries, all sourced: the
+  fourteen below and seventeen for LGD districts that no pincode votes for
+  (section 12). `Konaseema` is now written `Dr. B.R. Ambedkar Konaseema`,
+  the LGD name. The fourteen were **all sourced** on
   2026-12-24 (they had been written from general knowledge and were
   `unverified` until then). Every listed parent was checked against a page
   fetched that day; no page contradicted a parent or added one, so the
@@ -712,3 +734,164 @@ and overlay aliases only):
   gate 5 among them. 2,199
   records carry `city_aliases` (2,015 before the eight new aliases).
 
+
+## 12. Official inputs and the LGD district reconciliation (2026-12-24)
+
+### Inputs
+
+Both files were downloaded by the owner from data.gov.in on 2026-12-24 and
+are kept outside the repository. Neither is committed.
+
+| File | Page | Publisher | Rows | SHA-256 |
+|---|---|---|---|---|
+| All India Pincode Directory | <https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month> | Department of Posts | 165,627 (19,586 pincodes) | `701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5` |
+| LGD district list | <https://www.data.gov.in/resource/local-government-directory-lgd-districts> | Ministry of Panchayati Raj | 785 districts, 36 states | `b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59` |
+
+The LGD list's columns are `state_code`, `state_name_english`,
+`state_name_local`, `state_census2011_code`, `district_code`,
+`district_name_english`, `district_name_local`, `district_census2011_code`.
+No snapshot date was recorded for either file, so `--snapshot` was left out.
+
+```sh
+python3 -I scripts/directory/build.py --input PINCODE.csv --out-dir OUT \
+    --retrieved 2026-12-24 --lgd-districts LGD_DISTRICTS.csv
+python3 -I scripts/directory/gates.py --out-dir OUT --input PINCODE.csv
+```
+
+### Before and after
+
+| | Before | After |
+|---|---|---|
+| Our districts not in the LGD list | 31 | **0** |
+| LGD districts not in ours | 71 | **40** |
+| Gate 4 (prefix-rule) | FAIL, 5 not allow-listed | PASS |
+| Gate 5 (districts, with `--lgd-districts`) | FAIL, 31 names | PASS |
+| Gates passed / failed / skipped | 9 / 2 / 1 | 11 / 0 / 1 |
+
+Gate 12 is `SKIPPED`: the pincode-level LGD file (villages with PIN codes)
+is not available, and no other reference was put in its place. `gates.py`
+exits 2 and prints `NOT RELEASE-READY`.
+
+Effect on the output, against the build of the same file before the
+reconciliation (19,486 keys in both): **925 records** carry a different
+`district` string because their district's canonical name changed and
+nothing else about the district did; one more, 533341, moved from East
+Godavari to Dr. B.R. Ambedkar Konaseema because its vote is tied and ties
+are broken alphabetically (`Konaseema` sorted after `East Godavari`, the new
+name sorts before it); five changed through the overrides. `city` changed on
+840 records and `city_aliases` on 841 (the district is the city on most of
+them, and the directory's spelling is now an alias), `districts` on 107,
+centroids on 3. The build is deterministic: gate 10 passes and two separate
+runs gave byte-identical files.
+
+### How the 31 and the 71 were classified
+
+No name was paired by similarity, in the build, in the gates or in this
+review: each pairing is an entry in `district_overlay.json` with an `lgd`
+block (district code of the LGD row, the list's page, the retrieval date
+and the file's SHA-256) and `rewrites_directory_label`.
+
+**(a) Same district, another spelling or official name: 31 of ours, 31 of
+LGD's.** The LGD English name is now canonical and the directory's spelling
+is an alias. Casing follows this table's convention (lower-case "and"; the
+list prints `Lahaul And Spiti`).
+
+- *Letters, spacing, punctuation or word order only (19; source: the LGD
+  list itself):* Chhattisgarh Gaurella Pendra Marwahi / Gaurela-Pendra-Marwahi,
+  Kabirdham / Kabeerdham; Gujarat Ahmadabad / Ahmedabad, Dang / Dangs, Dohad /
+  Dahod; Himachal Pradesh Lahul and Spiti / Lahaul and Spiti; Karnataka
+  Bagalkot / Bagalkote, Vijaynagar / Vijayanagar; Punjab Firozepur /
+  Ferozepur; Tamil Nadu Kanchipuram / Kancheepuram, Villupuram / Viluppuram;
+  Uttar Pradesh Maharajganj / Mahrajganj, Sant Kabeer Nagar / Sant Kabir
+  Nagar, Shravasti / Shrawasti; West Bengal 24 Paraganas North / North 24
+  Parganas, 24 Paraganas South / South 24 Parganas, Dinajpur Dakshin /
+  Dakshin Dinajpur, Dinajpur Uttar / Uttar Dinajpur, Maldah / Malda.
+- *A word added or replaced (12; source: a fetched page that gives both
+  names for the district, all Wikipedia, retrieved 2026-12-24, a secondary
+  source: confirm against the gazette before release):* Chhattisgarh Baloda
+  Bazar / Balodabazar-Bhatapara, Balrampur / Balrampur-Ramanujganj,
+  Dantewada / Dakshin Bastar Dantewada, Kanker / Uttar Bastar Kanker; Madhya
+  Pradesh East Nimar / Khandwa (East Nimar), Khargone / Khargone (West Nimar)
+  (both through the entries that were already sourced), Narsinghpur /
+  Narsimhapur; Tamil Nadu Tuticorin / Thoothukkudi (the page says the
+  district carries the name of its headquarters and that Tuticorin is its
+  anglicised form); West Bengal Medinipur East / Purba Medinipur, Medinipur
+  West / Paschim Medinipur; and the two renames under (c).
+
+**(c) A name of ours that LGD no longer has: 2, both renames, counted among
+the 12 above.** Andhra Pradesh Konaseema is LGD's Dr. B.R. Ambedkar
+Konaseema (renamed 2 August 2022); Mizoram Saiha is LGD's Siaha (renamed
+2016). No name of ours corresponds to a merged or abolished LGD district.
+
+**(b) LGD districts with no pincode voting for them in the postal file:
+40.** They need no action. Seventeen have a sourced entry in
+`district_lineage.json` (Wikipedia, retrieved 2026-12-24); the build writes
+them on no record.
+
+| State | In the tables before, no pincode (9) | Not in the tables before (31) |
+|---|---|---|
+| Arunachal Pradesh | Kamle (from Lower Subansiri, Upper Subansiri), Kra Daadi (Kurung Kumey), Lower Dibang Valley (Dibang Valley), Siang (East Siang, West Siang); Leparada: no lineage, the page names two different parents | |
+| Assam | | Tamulpur: parent not stated plainly |
+| Chhattisgarh | | Khairagarh-Chhuikhadan-Gandai, Manendragarh-Chirmiri-Bharatpur(M C B), Mohla-Manpur-Ambagarh Chouki, Sakti, Sarangarh-Bilaigarh: pages not obtained |
+| Madhya Pradesh | | Maihar (Satna), Mauganj (Rewa), Pandhurna (Chhindwara) |
+| Manipur | Kamjong (Ukhrul) | |
+| Meghalaya | | Eastern West Khasi Hills (West Khasi Hills) |
+| Nagaland | Noklak (Tuensang) | Chumoukedima, Niuland, Shamator, Tseminyu: pages not obtained |
+| Puducherry | Yanam: not created by a split | |
+| Rajasthan | | Balotra (Barmer), Deeg (Bharatpur), Khairthal-Tijara (Alwar), Kotputli-Behror (Alwar, Jaipur), Phalodi (Jodhpur), Salumbar (Udaipur); Beawar, Didwana-Kuchaman: parent not stated; Anupgarh, Dudu, Gangapurcity, Jaipur (Gramin), Jodhpur (Gramin), Kekri, Neem Ka Thana, Sanchore, Shahpura: see below |
+| Sikkim | Soreng (Gyalshing) | |
+
+The ten districts with a lineage entry in the right-hand column were added
+to `district_reference.json` under the LGD name, because the lineage loader
+needs the name; the other 21 are not in the tables, so an input that prints
+one of them fails gate 5 until a reviewer adds it. "Pages not obtained":
+Wikipedia answered HTTP 429 to the single pass of requests and they were
+not sent again.
+
+**(d) Unresolved: none of the 31 or the 71 is unpaired.** What stays open:
+
+- **Nine Rajasthan districts that the LGD list still carries** (Anupgarh,
+  Dudu, Gangapurcity, Jaipur (Gramin), Jodhpur (Gramin), Kekri, Neem Ka
+  Thana, Sanchore, Shahpura). The Wikipedia pages fetched for them say the
+  state cancelled them at the end of December 2024. The postal file prints
+  none of them, so nothing was added; the official list and those pages
+  disagree, and that was not settled here.
+- **Parents not established** for the 14 districts marked above.
+- **Fifteen LGD names that already resolved through an alias or by key and
+  were outside the 31/71** keep the table's display string: Kushinagar
+  (ours `Kushi Nagar`), Siddharthnagar (`Siddharth Nagar`), Bara Banki
+  (`Barabanki`), Agar-Malwa (`Agar Malwa`), Cooch Behar (`Coochbehar`), Ntr
+  (`NTR`), Sri Potti Sriramulu Nellore (`SPSR Nellore`), Visakhapatnam
+  (`Visakhapatanam`), Ananthapuramu (`Anantapur`), Puducherry
+  (`Pondicherry`), and the casing of `Dadra and Nagar Haveli` and `North and
+  Middle Andaman`. Three go the other way: LGD still writes Ahmednagar,
+  Karimganj and Ramanagara, where the table has the sourced renames
+  Ahilyanagar, Sribhumi and Bengaluru South.
+- **District names used as the city** now include `Khandwa (East Nimar)`,
+  `Khargone (West Nimar)`, `Dakshin Bastar Dantewada`, `Uttar Bastar Kanker`
+  and the hyphenated Chhattisgarh names; the short names are in
+  `city_aliases`. Gate 11 does not object. A metro-map or allow-list
+  decision is the owner's.
+- **Gate 12** has never been run on the official file.
+
+### The five pincodes mislabelled in the official file
+
+They are mislabelled in the official file exactly as in the mirror (section
+7). In each, the postal circle and the pincode prefix agree with each other
+against the state column. Entries are in `pincode_overrides.json`; the
+evidence is from the official pincode file alone (counts are office rows).
+
+| Pincode | File says | Override | State evidence | District evidence |
+|---|---|---|---|---|
+| 334002 | Chhattisgarh / Raipur | Rajasthan / Bikaner | Rajasthan Circle, Bikaner Division; prefix 33 | 4 other pincodes with the same five digits (41 rows) and all 86 rows with the same four are Bikaner; its office is named after Bikaner |
+| 384316 | Rajasthan / Nagaur | Gujarat / Mahesana | Gujarat Circle, Mahesana Division; prefix 38 | 2 other pincodes with the same five digits (19 rows) and all 86 rows with the same four are Mahesana |
+| 504346 | Andhra Pradesh / Prakasam | Telangana / **unverified** (fallback: Adilabad) | Telangana Circle, Adilabad Division on 18 of 19 rows; prefix 50 | Not determined: no pincode shares five digits; the rows that share four are Adilabad 118, Nirmal 20, Kumuram Bheem Asifabad 17, Mancherial 7 |
+| 612906 | Kerala / Kozhikode | Tamil Nadu / Ariyalur | Tamilnadu Circle, Tiruchirapalli Division; prefix 61 | 5 other pincodes with the same five digits (39 rows, all the rows with the same four) are Ariyalur |
+| 799001 | Telangana / Nirmal | Tripura / West Tripura | North Eastern Circle, Agartala Division; prefix 79 | 8 other pincodes with the same five digits (53 rows) are all West Tripura; with four digits West Tripura 84, Gomati 11, Sepahijala 7 |
+
+The rule used for the district: it is taken from the file only when every
+row of the other pincodes that share the first five digits carries one
+district of the corrected state. 504346 fails that rule, so its entry is
+`district_unverified`; the build's fallback (section 3) gives Adilabad
+(7 of the 13 neighbouring pincodes with prefix 5043), the record is flagged
+`ambiguous`, and the build report lists it. Its district needs a source.

@@ -54,6 +54,18 @@
   },
   {
    "state": "Andhra Pradesh",
+   "district": "Dr. B.R. Ambedkar Konaseema",
+   "parents": [
+    "East Godavari"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Konaseema_district",
+   "evidence": "It was carved out of East Godavari district on 4 April 2022 by the Government of Andhra Pradesh.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (konaseema.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve."
+  },
+  {
+   "state": "Andhra Pradesh",
    "district": "Eluru",
    "parents": [
     "Krishna",
@@ -76,18 +88,6 @@
    "evidence": "The district was formed from Kakinada and Peddapuram revenue divisions from East Godavari district.",
    "retrieved": "2026-12-24",
    "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (kakinada.ap.gov.in/about-district/) was fetched on the same date and says only that the district is newly formed."
-  },
-  {
-   "state": "Andhra Pradesh",
-   "district": "Dr. B.R. Ambedkar Konaseema",
-   "parents": [
-    "East Godavari"
-   ],
-   "year": 2022,
-   "source": "https://en.wikipedia.org/wiki/Konaseema_district",
-   "evidence": "It was carved out of East Godavari district on 4 April 2022 by the Government of Andhra Pradesh.",
-   "retrieved": "2026-12-24",
-   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (konaseema.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve."
   },
   {
    "state": "Andhra Pradesh",
@@ -164,6 +164,56 @@
    "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (tirupati.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Nellore for the directory's SPSR Nellore."
   },
   {
+   "state": "Arunachal Pradesh",
+   "district": "Kamle",
+   "parents": [
+    "Lower Subansiri",
+    "Upper Subansiri"
+   ],
+   "year": 2017,
+   "source": "https://en.wikipedia.org/wiki/Kamle_district",
+   "evidence": "Kamle district has been formed from administration circles from Lower Subansiri district and three from Upper Subansiri district. ... On 15 December 2017, Chief Minister Pema Khandu inaugurated the district.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record."
+  },
+  {
+   "state": "Arunachal Pradesh",
+   "district": "Kra Daadi",
+   "parents": [
+    "Kurung Kumey"
+   ],
+   "year": 2015,
+   "source": "https://en.wikipedia.org/wiki/Kra_Daadi_district",
+   "evidence": "It was carved out of Kurung Kumey district on 7 February 2015.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record."
+  },
+  {
+   "state": "Arunachal Pradesh",
+   "district": "Lower Dibang Valley",
+   "parents": [
+    "Dibang Valley"
+   ],
+   "year": 2001,
+   "source": "https://en.wikipedia.org/wiki/Lower_Dibang_Valley_district",
+   "evidence": "On 16 December 2001, the Dibang Valley district was bifurcated into Dibang Valley district and Lower Dibang Valley district.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record."
+  },
+  {
+   "state": "Arunachal Pradesh",
+   "district": "Siang",
+   "parents": [
+    "East Siang",
+    "West Siang"
+   ],
+   "year": 2015,
+   "source": "https://en.wikipedia.org/wiki/Siang_district",
+   "evidence": "This district was created in 2015 by carving it out of the West Siang and East Siang districts of Arunachal Pradesh.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record."
+  },
+  {
    "state": "Assam",
    "district": "Kamrup Metro",
    "parents": [
@@ -174,6 +224,163 @@
    "evidence": "The district Kamrup Metro was created bifurcating the old Kamrup district on 3",
    "retrieved": "2026-12-24",
    "note": "Official district page (the directory prints KAMRUP METRO). The fetched text of the sentence breaks off after 'on 3'; the page states the parent, the date was not read from it, and 'year' is not taken from this page."
+  },
+  {
+   "state": "Madhya Pradesh",
+   "district": "Maihar",
+   "parents": [
+    "Satna"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Maihar_district",
+   "evidence": "The district was carved out from the existing Satna district on 5 October 2023",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Madhya Pradesh",
+   "district": "Mauganj",
+   "parents": [
+    "Rewa"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Mauganj_district",
+   "evidence": "The district was carved out from the existing Rewa district on 15 August 2023",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry. The LGD list prints the name in capitals."
+  },
+  {
+   "state": "Madhya Pradesh",
+   "district": "Pandhurna",
+   "parents": [
+    "Chhindwara"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Pandhurna_District",
+   "evidence": "which came into existence in the year 2023 after separating from Chhindwara district",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Manipur",
+   "district": "Kamjong",
+   "parents": [
+    "Ukhrul"
+   ],
+   "year": 2016,
+   "source": "https://en.wikipedia.org/wiki/Kamjong_district",
+   "evidence": "It was created in 2016 from the Ukhrul district, from the former subdivisions Kamjong-Chassad, Phungyar-Phaisat and Kasom Khullen.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record."
+  },
+  {
+   "state": "Meghalaya",
+   "district": "Eastern West Khasi Hills",
+   "parents": [
+    "West Khasi Hills"
+   ],
+   "year": 2021,
+   "source": "https://en.wikipedia.org/wiki/Eastern_West_Khasi_Hills_district",
+   "evidence": "It was created in 2021, after bifurcation of existing West Khasi Hills district.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Nagaland",
+   "district": "Noklak",
+   "parents": [
+    "Tuensang"
+   ],
+   "year": 2021,
+   "source": "https://en.wikipedia.org/wiki/Noklak_district",
+   "evidence": "It was established on January 20, 2021. ... The new district has the same boundaries as the former Noklak sub-division of Tuensang district.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. The page also says the district was 'created on 21 December 2017'; 'year' is the establishment date it gives."
+  },
+  {
+   "state": "Rajasthan",
+   "district": "Balotra",
+   "parents": [
+    "Barmer"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Balotra_district",
+   "evidence": "This district came into existence on 7 August 2023 by separating from Barmer district.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Rajasthan",
+   "district": "Deeg",
+   "parents": [
+    "Bharatpur"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Deeg_district",
+   "evidence": "it is newly formed administrative district in Rajasthan, carved out of the former Bharatpur district. Deeg District, inaugurated on August 7, 2023.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Rajasthan",
+   "district": "Khairthal-Tijara",
+   "parents": [
+    "Alwar"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Khairthal-Tijara_district",
+   "evidence": "It was carved out of erstwhile Alwar district on 4 August 2023 by Chief Minister Ashok Gehlot.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Rajasthan",
+   "district": "Kotputli-Behror",
+   "parents": [
+    "Alwar",
+    "Jaipur"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Kotputli-Behror_district",
+   "evidence": "This district was carved out of Jaipur district and Alwar district and was formally established on 7 August 2023.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Rajasthan",
+   "district": "Phalodi",
+   "parents": [
+    "Jodhpur"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Phalodi_district",
+   "evidence": "Phalodi District was established on 7 August 2023. The area was formerly part of Jodhpur District.",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Rajasthan",
+   "district": "Salumbar",
+   "parents": [
+    "Udaipur"
+   ],
+   "year": 2023,
+   "source": "https://en.wikipedia.org/wiki/Salumbar_district",
+   "evidence": "Salumbar was carved out of erstwhile Udaipur district on 7 August 2023",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record. Added to district_reference.json under the LGD list's name for this entry."
+  },
+  {
+   "state": "Sikkim",
+   "district": "Soreng",
+   "parents": [
+    "Gyalshing"
+   ],
+   "year": 2021,
+   "source": "https://en.wikipedia.org/wiki/Soreng_district",
+   "evidence": "Soreng District was officially created from Gyalshing District (then West Sikkim) in December 2021 by The Sikkim (re-Organization of District) Act, 2021",
+   "retrieved": "2026-12-24",
+   "note": "Wikipedia, a secondary source: confirm against the gazette before release. The district is in the official LGD district list of 2026-12-24 and no pincode of the postal directory votes for it, so the build writes this entry on no record."
   }
  ]
 }

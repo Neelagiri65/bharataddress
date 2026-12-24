@@ -231,3 +231,56 @@ def test_an_lgd_name_is_never_matched_by_similarity(lgd_built, tmp_path):
     path.write_text(lines.replace(",Ahmedabad\n", ",Ahmedabaad\n"), encoding="utf-8")
     report = B.check_lgd(lgd_built["pincodes"], path, lgd_built["table"])
     assert "Gujarat / Ahmedabad" in report["our_districts_not_in_lgd"]
+
+
+# --------------------------------------------------- newer LGD districts
+
+# Districts of the LGD list that no pincode of the postal directory votes
+# for, with the parent(s) a fetched page states: (state, district, parents).
+NEWER = [
+    ("Arunachal Pradesh", "Kamle", ["Lower Subansiri", "Upper Subansiri"]),
+    ("Arunachal Pradesh", "Kra Daadi", ["Kurung Kumey"]),
+    ("Arunachal Pradesh", "Lower Dibang Valley", ["Dibang Valley"]),
+    ("Arunachal Pradesh", "Siang", ["East Siang", "West Siang"]),
+    ("Madhya Pradesh", "Maihar", ["Satna"]),
+    ("Madhya Pradesh", "Mauganj", ["Rewa"]),
+    ("Madhya Pradesh", "Pandhurna", ["Chhindwara"]),
+    ("Manipur", "Kamjong", ["Ukhrul"]),
+    ("Meghalaya", "Eastern West Khasi Hills", ["West Khasi Hills"]),
+    ("Nagaland", "Noklak", ["Tuensang"]),
+    ("Rajasthan", "Balotra", ["Barmer"]),
+    ("Rajasthan", "Deeg", ["Bharatpur"]),
+    ("Rajasthan", "Khairthal-Tijara", ["Alwar"]),
+    ("Rajasthan", "Kotputli-Behror", ["Alwar", "Jaipur"]),
+    ("Rajasthan", "Phalodi", ["Jodhpur"]),
+    ("Rajasthan", "Salumbar", ["Udaipur"]),
+    ("Sikkim", "Soreng", ["Gyalshing"]),
+]
+
+
+def test_newer_lgd_districts_are_related_to_their_parents_by_lineage_only():
+    table = A.load_district_table()
+    lineage = A.load_district_lineage()
+    assert lineage.problems == []
+    for state, district, parents in NEWER:
+        assert table.resolve(state, district) == district, (state, district)
+        assert lineage.parents(state, district) == parents, (state, district)
+        for parent in parents:
+            # A parent and its split child are never the same name.
+            assert table.resolve(state, parent) == parent != district
+            assert lineage.parents(state, parent) == [] or district not in lineage.parents(state, parent)
+    index = table.alias_index()
+    for state, district, parents in NEWER:
+        for name in [district] + parents:
+            assert name not in index.get(state, {}), (state, name)
+    # The district the list calls "(Gramin)" is not the district it left.
+    assert table.resolve("Rajasthan", "Jaipur (Gramin)") != "Jaipur"
+    assert table.resolve("Rajasthan", "Jodhpur (Gramin)") != "Jodhpur"
+    assert table.resolve("Meghalaya", "West Khasi Hills") == "West Khasi Hills"
+
+
+def test_every_sourced_lineage_entry_has_its_evidence():
+    lineage = A.load_district_lineage()
+    for e in lineage.entries:
+        assert e["source"].startswith("http") and e["evidence"] and e["retrieved"], e
+    assert len(lineage.sourced()) == 14 + len(NEWER) and lineage.unverified() == []

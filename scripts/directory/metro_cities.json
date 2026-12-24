@@ -141,10 +141,10 @@
    ],
    "state": "Gujarat",
    "districts": [
-    "Ahmadabad"
+    "Ahmedabad"
    ],
    "after_head_office": true,
-   "reason": "The directory spells the district 'Ahmadabad'; the city is written 'Ahmedabad', as in the directory's own 'Ahmedabad City Division' and 'Ahmedabad HQ Region'. Applied to the whole district (77 mirror pincodes; the previous table said Ahmedabad on 64 of the 75 it knew), after the head-office step. The directory's spelling is kept as an alias.",
+   "reason": "The directory spells the district 'Ahmadabad'; the city is written 'Ahmedabad', as in the directory's own 'Ahmedabad City Division' and 'Ahmedabad HQ Region'. Applied to the whole district (77 mirror pincodes; the previous table said Ahmedabad on 64 of the 75 it knew), after the head-office step. The directory's spelling is kept as an alias. Since the LGD reconciliation of 2026-12-24 the district's canonical name is the LGD spelling 'Ahmedabad' as well; 'Ahmadabad' stays an alias of both.",
    "reviewed": "2026-12-24"
   },
   {

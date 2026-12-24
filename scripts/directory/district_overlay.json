@@ -1,5 +1,5 @@
 {
- "note": "District renames and spelling aliases. Lookups are by (state, district): the same name exists in several states (Aurangabad is also a district of Bihar and is NOT renamed). Every entry names a public page that was fetched on the 'retrieved' date and that states the change for the district, not only the city; 'evidence' is a short quotation from it. Most sources are Wikipedia, a secondary source: confirm against the gazette before release. 'rewrites_directory_label' marks entries whose canonical name differs from the label the directory still prints; those need a dated source. An entry without 'source' carries a 'reason' instead: it only attaches another spelling or written form to the name the directory already prints, no page was fetched for it, and it may not rewrite a directory label. \"city_alias\": false keeps a written form of the district label out of city_aliases. No alias joins two different districts (Kamrup and Kamrup Metro are related in district_lineage.json only). Renames that could not be verified are listed in docs/DIRECTORY_BUILD.md and are deliberately absent here.",
+ "note": "District renames and spelling aliases. Lookups are by (state, district): the same name exists in several states (Aurangabad is also a district of Bihar and is NOT renamed). Every entry names a public page that was fetched on the 'retrieved' date and that states the change for the district, not only the city; 'evidence' is a short quotation from it. Most sources are Wikipedia, a secondary source: confirm against the gazette before release. 'rewrites_directory_label' marks entries whose canonical name differs from the label the directory still prints; those need a dated source. An entry without 'source' carries a 'reason' instead: it only attaches another spelling or written form to the name the directory already prints, no page was fetched for it, and it may not rewrite a directory label. \"city_alias\": false keeps a written form of the district label out of city_aliases. No alias joins two different districts (Kamrup and Kamrup Metro are related in district_lineage.json only). Renames that could not be verified are listed in docs/DIRECTORY_BUILD.md and are deliberately absent here. An entry with an 'lgd' block makes the official English name of the LGD district list canonical and keeps the directory's spelling as an alias: 'lgd' gives the district code of the row, the list's page, the retrieval date and the SHA-256 of the file read. Where only letters, spacing, punctuation or word order differ (kind 'spelling') the LGD list itself is the source; where a word is added or replaced, 'source' is a fetched page that states the two names for the same district. No pairing was made by similarity matching: each is a reviewed entry.",
  "entries": [
   {
    "state": "Maharashtra",
@@ -478,27 +478,43 @@
   },
   {
    "state": "Madhya Pradesh",
-   "canonical": "East Nimar",
+   "canonical": "Khandwa (East Nimar)",
    "aliases": [
+    "East Nimar",
     "Khandwa"
    ],
    "kind": "alias",
-   "effective": "date not stated; canonical kept as the directory writes it",
+   "effective": "date not stated; the LGD list writes both names",
    "source": "https://en.wikipedia.org/wiki/Khandwa_district",
    "evidence": "formerly known as the East Nimar district",
-   "retrieved": "2026-12-24"
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "EAST NIMAR",
+   "lgd": {
+    "district_code": "405",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   },
   {
    "state": "Madhya Pradesh",
-   "canonical": "Khargone",
+   "canonical": "Khargone (West Nimar)",
    "aliases": [
+    "Khargone",
     "West Nimar"
    ],
-   "kind": "rename",
-   "effective": "date not stated",
+   "kind": "alias",
+   "effective": "date not stated; the LGD list writes both names",
    "source": "https://en.wikipedia.org/wiki/Khargone_district",
    "evidence": "formerly known as West Nimar district",
-   "retrieved": "2026-12-24"
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KHARGONE",
+   "lgd": {
+    "district_code": "414",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   },
   {
    "state": "Puducherry",
@@ -616,6 +632,558 @@
    ],
    "kind": "spelling",
    "reason": "Full form of the same district's name; the directory prints KAMRUP METRO. This is not Kamrup district, which stays a separate canonical name."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "Dr. B.R. Ambedkar Konaseema",
+   "aliases": [
+    "Konaseema"
+   ],
+   "kind": "rename",
+   "effective": "2022-08-02",
+   "source": "https://en.wikipedia.org/wiki/Konaseema_district",
+   "evidence": "on 2 August 2022, Konaseema district was officially renamed to Dr. B. R. Ambedkar Konaseema district",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KONASEEMA",
+   "lgd": {
+    "district_code": "747",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Chhattisgarh",
+   "canonical": "Balodabazar-Bhatapara",
+   "aliases": [
+    "Baloda Bazar"
+   ],
+   "kind": "alias",
+   "effective": "official name; date not stated",
+   "source": "https://en.wikipedia.org/wiki/Baloda_Bazar-Bhatapara_district",
+   "evidence": "Baloda Bazar-Bhatapara district is a district in Chhattisgarh state of India with its headquarters at Baloda Bazar",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "BALODA BAZAR",
+   "lgd": {
+    "district_code": "644",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Chhattisgarh",
+   "canonical": "Balrampur-Ramanujganj",
+   "aliases": [
+    "Balrampur"
+   ],
+   "kind": "alias",
+   "effective": "official name; the district came into existence on 2012-01-17",
+   "source": "https://en.wikipedia.org/wiki/Balrampur_district,_Chhattisgarh",
+   "evidence": "Balrampur-Ramanujganj district is a northern district in the Indian state of Chhattisgarh. It came into existence on 17 January 2012",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "BALRAMPUR",
+   "lgd": {
+    "district_code": "649",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Chhattisgarh",
+   "canonical": "Dakshin Bastar Dantewada",
+   "aliases": [
+    "Dantewada"
+   ],
+   "kind": "alias",
+   "effective": "official name; date not stated",
+   "source": "https://en.wikipedia.org/wiki/Dantewada_district",
+   "evidence": "Dakshin Bastar Dantewada district, also known as Dantewara district, is a district in the Indian state of Chhattisgarh. Dantewada is the district headquarters.",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "DANTEWADA",
+   "lgd": {
+    "district_code": "376",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Chhattisgarh",
+   "canonical": "Gaurela-Pendra-Marwahi",
+   "aliases": [
+    "Gaurella Pendra Marwahi"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 734: district_name_english \"Gaurela-Pendra-Marwahi\", state \"Chhattisgarh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "GAURELLA PENDRA MARWAHI",
+   "lgd": {
+    "district_code": "734",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Chhattisgarh",
+   "canonical": "Kabeerdham",
+   "aliases": [
+    "Kabirdham"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 382: district_name_english \"Kabeerdham\", state \"Chhattisgarh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KABIRDHAM",
+   "lgd": {
+    "district_code": "382",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Chhattisgarh",
+   "canonical": "Uttar Bastar Kanker",
+   "aliases": [
+    "Kanker"
+   ],
+   "kind": "alias",
+   "effective": "official name; date not stated",
+   "source": "https://en.wikipedia.org/wiki/Kanker_district",
+   "evidence": "Uttar Bastar Kanker district is located in the southern region of the state of Chhattisgarh",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KANKER",
+   "lgd": {
+    "district_code": "381",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Gujarat",
+   "canonical": "Ahmedabad",
+   "aliases": [
+    "Ahmadabad"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 438: district_name_english \"Ahmedabad\", state \"Gujarat\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "AHMADABAD",
+   "lgd": {
+    "district_code": "438",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Gujarat",
+   "canonical": "Dangs",
+   "aliases": [
+    "Dang"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 444: district_name_english \"Dangs\", state \"Gujarat\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "DANG",
+   "lgd": {
+    "district_code": "444",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Gujarat",
+   "canonical": "Dahod",
+   "aliases": [
+    "Dohad"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 445: district_name_english \"Dahod\", state \"Gujarat\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "DOHAD",
+   "lgd": {
+    "district_code": "445",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Himachal Pradesh",
+   "canonical": "Lahaul and Spiti",
+   "aliases": [
+    "Lahul and Spiti"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 21: district_name_english \"Lahaul And Spiti\", state \"Himachal Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "LAHUL AND SPITI",
+   "lgd": {
+    "district_code": "21",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59",
+    "printed_as": "Lahaul And Spiti"
+   }
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Bagalkote",
+   "aliases": [
+    "Bagalkot"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 524: district_name_english \"Bagalkote\", state \"Karnataka\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "BAGALKOT",
+   "lgd": {
+    "district_code": "524",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Vijayanagar",
+   "aliases": [
+    "Vijaynagar"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 738: district_name_english \"Vijayanagar\", state \"Karnataka\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "VIJAYNAGAR",
+   "lgd": {
+    "district_code": "738",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Madhya Pradesh",
+   "canonical": "Narsimhapur",
+   "aliases": [
+    "Narsinghpur"
+   ],
+   "kind": "alias",
+   "effective": "other form of the name; date not stated",
+   "source": "https://en.wikipedia.org/wiki/Narsinghpur_district",
+   "evidence": "Narsinghpur district (Hindi pronunciation: [nəɾsɪŋgʱpʊɾ]; also referred to Narsimhapur district) is a district of Madhya Pradesh state in central India",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "NARSINGHPUR",
+   "lgd": {
+    "district_code": "418",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Mizoram",
+   "canonical": "Siaha",
+   "aliases": [
+    "Saiha"
+   ],
+   "kind": "rename",
+   "effective": "2016",
+   "source": "https://en.wikipedia.org/wiki/Siaha_district",
+   "evidence": "In 2016 Saiha District was renamed to Siaha District following the rename of Siaha town in the previous year",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "SAIHA",
+   "lgd": {
+    "district_code": "267",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Punjab",
+   "canonical": "Ferozepur",
+   "aliases": [
+    "Firozepur"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 31: district_name_english \"Ferozepur\", state \"Punjab\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "FIROZEPUR",
+   "lgd": {
+    "district_code": "31",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Tamil Nadu",
+   "canonical": "Kancheepuram",
+   "aliases": [
+    "Kanchipuram"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 574: district_name_english \"Kancheepuram\", state \"Tamil Nadu\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KANCHIPURAM",
+   "lgd": {
+    "district_code": "574",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Tamil Nadu",
+   "canonical": "Thoothukkudi",
+   "aliases": [
+    "Tuticorin"
+   ],
+   "kind": "alias",
+   "effective": "anglicised form of the same name; the district has carried the name of its headquarters since 1997",
+   "source": "https://en.wikipedia.org/wiki/Thoothukudi_district",
+   "evidence": "Since 1997, this district has also been referred to by the name of its headquarters city, Thoothukkudi [...] Tuticorin is the anglicised corruption of Thoothukkudi.",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "TUTICORIN",
+   "lgd": {
+    "district_code": "594",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Tamil Nadu",
+   "canonical": "Viluppuram",
+   "aliases": [
+    "Villupuram"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 596: district_name_english \"Viluppuram\", state \"Tamil Nadu\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "VILLUPURAM",
+   "lgd": {
+    "district_code": "596",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Mahrajganj",
+   "aliases": [
+    "Maharajganj"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 164: district_name_english \"Mahrajganj\", state \"Uttar Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "MAHARAJGANJ",
+   "lgd": {
+    "district_code": "164",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Sant Kabir Nagar",
+   "aliases": [
+    "Sant Kabeer Nagar"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 178: district_name_english \"Sant Kabir Nagar\", state \"Uttar Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "SANT KABEER NAGAR",
+   "lgd": {
+    "district_code": "178",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Shrawasti",
+   "aliases": [
+    "Shravasti"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 181: district_name_english \"Shrawasti\", state \"Uttar Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "SHRAVASTI",
+   "lgd": {
+    "district_code": "181",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "North 24 Parganas",
+   "aliases": [
+    "24 Paraganas North"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 303: district_name_english \"North 24 Parganas\", state \"West Bengal\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "24 PARAGANAS NORTH",
+   "lgd": {
+    "district_code": "303",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "South 24 Parganas",
+   "aliases": [
+    "24 Paraganas South"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 304: district_name_english \"South 24 Parganas\", state \"West Bengal\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "24 PARAGANAS SOUTH",
+   "lgd": {
+    "district_code": "304",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "Dakshin Dinajpur",
+   "aliases": [
+    "Dinajpur Dakshin"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 310: district_name_english \"Dakshin Dinajpur\", state \"West Bengal\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "DINAJPUR DAKSHIN",
+   "lgd": {
+    "district_code": "310",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "Uttar Dinajpur",
+   "aliases": [
+    "Dinajpur Uttar"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 311: district_name_english \"Uttar Dinajpur\", state \"West Bengal\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "DINAJPUR UTTAR",
+   "lgd": {
+    "district_code": "311",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "Malda",
+   "aliases": [
+    "Maldah"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 316: district_name_english \"Malda\", state \"West Bengal\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "MALDAH",
+   "lgd": {
+    "district_code": "316",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "Purba Medinipur",
+   "aliases": [
+    "Medinipur East"
+   ],
+   "kind": "alias",
+   "effective": "Bengali and English forms of the same name; the district was formed on 2002-01-01",
+   "source": "https://en.wikipedia.org/wiki/Purba_Medinipur_district",
+   "evidence": "Purba Medinipur (English: East Medinipur, alternative spelling Midnapore) district is an administrative unit in the Indian state of West Bengal",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "MEDINIPUR EAST",
+   "lgd": {
+    "district_code": "317",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "Paschim Medinipur",
+   "aliases": [
+    "Medinipur West"
+   ],
+   "kind": "alias",
+   "effective": "Bengali and English forms of the same name; the district was formed on 2002-01-01",
+   "source": "https://en.wikipedia.org/wiki/Paschim_Medinipur_district",
+   "evidence": "Paschim Medinipur  (English: West Medinipur, alternative spelling Midnapore) district is one of the districts of the state of West Bengal, India",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "MEDINIPUR WEST",
+   "lgd": {
+    "district_code": "318",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   }
  ]
 }

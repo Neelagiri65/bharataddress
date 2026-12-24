@@ -69,7 +69,9 @@ def test_reviewed_table_covers_the_required_splits():
     assert parents(ap, "Alluri Sitharama Raju") == ["East Godavari", "Visakhapatanam"]
     assert parents(ap, "Sri Sathya Sai") == ["Anantapur"]
     assert parents(ap, "Kakinada") == ["East Godavari"]
-    assert parents(ap, "Konaseema") == ["East Godavari"]
+    # Canonical since the LGD reconciliation: the official name of the district.
+    assert parents(ap, "Dr. B.R. Ambedkar Konaseema") == ["East Godavari"]
+    assert A.load_district_table().resolve(ap, "Konaseema") == "Dr. B.R. Ambedkar Konaseema"
     assert parents("Assam", "Kamrup Metro") == ["Kamrup"]
     # A parent is not its own child, and an old district that only gained
     # territory in a reorganisation is not listed as created by a split.

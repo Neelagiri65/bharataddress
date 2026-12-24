@@ -10,8 +10,8 @@
 > withdrawn: they were measured against the project's own data. The bundled
 > pincode directory is being rebuilt, and its district values in particular are
 > unreliable. `parse()` makes no network call by default, but
-> `parse(geocode=True)` makes a network call to the public OpenStreetMap
-> Nominatim service when the pincode has no bundled coordinate.
+> `parse(geocode=True)` can make a network call to the public OpenStreetMap
+> Nominatim service.
 
 ```python
 >>> from bharataddress import parse
@@ -242,8 +242,8 @@ required dependencies.
 >>> (p.latitude, p.longitude)
 ```
 
-Pass `geocode=True` to `parse()`
-to fall back to OpenStreetMap Nominatim for pincodes without centroids — opt-in
+Pass `geocode=True`
+to fall back to OpenStreetMap Nominatim — opt-in
 only, never called by default. Results are cached in
 `~/.cache/bharataddress/geocode.sqlite`. The HTTP
 client is stdlib `urllib`; no `requests` dependency. Rate-limited to 1 req/s.

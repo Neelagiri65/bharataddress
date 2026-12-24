@@ -38,7 +38,7 @@ MIN_CENTROID_COVERAGE = 0.99
 REQUIRED_KEYS = {"pincode": str, "district": str, "city": str, "city_source": str,
                  "state": str, "offices": list}
 OPTIONAL_KEYS = {"latitude": float, "longitude": float, "districts": list, "ambiguous": bool,
-                 "city_aliases": list}
+                 "city_aliases": list, "former_districts": list}
 MANIFEST_FILE_FIELDS = ("source", "source_url", "retrieved", "input_rows", "input_sha256",
                         "licence", "attribution", "build_script_version", "bytes", "sha256")
 MANIFEST_SOURCE_FIELDS = ("name", "url", "retrieved", "input_rows", "input_sha256",
@@ -106,9 +106,9 @@ def gate_no_nulls(pincodes, localities, alias_index):
             elif k == "districts":
                 if any(_bad_value(x) for d in v for x in d.values()):
                     bad.append(f"{pin}.districts")
-            elif k == "city_aliases":
+            elif k in ("city_aliases", "former_districts"):
                 if not v or any(_bad_value(x) for x in v):
-                    bad.append(f"{pin}.city_aliases")
+                    bad.append(f"{pin}.{k}")
     for pin, names in localities.items():
         if not names or any(_bad_value(n) for n in names):
             bad.append(f"localities.{pin}")
@@ -131,15 +131,28 @@ def gate_prefix_rule(pincodes, allowlist):
     return ok, detail
 
 
-def gate_districts(pincodes, table, report):
+def gate_districts(pincodes, table, report, lineage=None):
     bad = set()
-    for r in pincodes.values():
+    wrong_former = []
+    for pin, r in pincodes.items():
         pairs = [(r.get("state"), r.get("district"))]
         pairs += [(x.get("state"), x.get("district")) for x in r.get("districts", [])]
+        former = r.get("former_districts")
+        if isinstance(former, list):
+            pairs += [(r.get("state"), d) for d in former]
         for s, d in pairs:
             if table.resolve(s, d) != d:
                 bad.add(f"{s} / {d}")
+        # former_districts must be exactly what the sourced lineage entries say.
+        if lineage is not None and (former or []) != lineage.parents(r.get("state"),
+                                                                     r.get("district")):
+            wrong_former.append(pin)
     problems = list(table.problems)
+    if lineage is not None:
+        problems += lineage.problems
+    if wrong_former:
+        problems.append("former_districts differs from the sourced lineage entries on "
+                        f"{len(wrong_former)} records: {_few(wrong_former)}")
     if report:
         unresolved = report["input"].get("unresolved_district_labels", {})
         unresolved_states = report["input"].get("unresolved_state_labels", {})
@@ -198,9 +211,10 @@ def gate_schema(pincodes, localities, baseline):
             bad.append(f"{pin}: latitude without longitude")
         if isinstance(r.get("offices"), list) and not all(isinstance(o, str) for o in r["offices"]):
             bad.append(f"{pin}.offices: non-string")
-        if "city_aliases" in r and not (isinstance(r["city_aliases"], list) and r["city_aliases"]
-                                        and all(isinstance(a, str) for a in r["city_aliases"])):
-            bad.append(f"{pin}.city_aliases: not a non-empty list of strings")
+        for k in ("city_aliases", "former_districts"):
+            if k in r and not (isinstance(r[k], list) and r[k]
+                               and all(isinstance(a, str) for a in r[k])):
+                bad.append(f"{pin}.{k}: not a non-empty list of strings")
         for x in r.get("districts", []) if isinstance(r.get("districts"), list) else []:
             if not (isinstance(x, dict) and isinstance(x.get("district"), str)
                     and isinstance(x.get("state"), str) and type(x.get("offices")) is int):
@@ -310,14 +324,15 @@ def gate_city_names(pincodes, metro, allowlist):
     return not bad, detail
 
 
-def gate_deterministic(out_dir: Path, input_path: Path, table, overrides, metro):
+def gate_deterministic(out_dir: Path, input_path: Path, table, overrides, metro, lineage=None):
     m = json.loads((out_dir / "SOURCES.json").read_text(encoding="utf-8"))
     src = m["sources"][0]
     differing = []
     with tempfile.TemporaryDirectory() as tmp:
         B.build(input_path, Path(tmp), retrieved=src["retrieved"], source_name=src["name"],
                 source_url=src["url"], obtained_via=src["obtained_via"],
-                snapshot=src.get("snapshot"), table=table, overrides=overrides, metro=metro)
+                snapshot=src.get("snapshot"), table=table, overrides=overrides, metro=metro,
+                lineage=lineage)
         for name in B.DATA_FILES + ("SOURCES.json",):
             if (Path(tmp) / name).read_bytes() != (out_dir / name).read_bytes():
                 differing.append(name)
@@ -326,7 +341,7 @@ def gate_deterministic(out_dir: Path, input_path: Path, table, overrides, metro)
 
 
 def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=None,
-              overrides=None, metro=None, city_allowlist=None) -> list[dict]:
+              overrides=None, metro=None, city_allowlist=None, lineage=None) -> list[dict]:
     """Run all eleven gates. Returns [{"id", "name", "passed", "detail"}, ...]."""
     out_dir, input_path = Path(out_dir), Path(input_path)
     table = table or A.load_district_table()
@@ -334,6 +349,7 @@ def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=
     overrides = A.load_overrides() if overrides is None else overrides
     metro = C.load_metro_map(table=table) if metro is None else metro
     city_allowlist = C.load_city_allowlist() if city_allowlist is None else city_allowlist
+    lineage = A.load_district_lineage(table=table) if lineage is None else lineage
 
     def load(name):
         return json.loads((out_dir / name).read_text(encoding="utf-8"))
@@ -349,20 +365,20 @@ def run_gates(out_dir, input_path, *, baseline_path=None, table=None, allowlist=
         ("states", lambda: gate_states(pincodes)),
         ("no-nulls", lambda: gate_no_nulls(pincodes, localities, alias_index)),
         ("prefix-rule", lambda: gate_prefix_rule(pincodes, allowlist)),
-        ("districts", lambda: gate_districts(pincodes, table, report)),
+        ("districts", lambda: gate_districts(pincodes, table, report, lineage)),
         ("india-box", lambda: gate_india_box(pincodes)),
         ("centroids", lambda: gate_centroids(pincodes)),
         ("schema", lambda: gate_schema(pincodes, localities, baseline)),
         ("manifest", lambda: gate_manifest(out_dir, input_path)),
         ("deterministic", lambda: gate_deterministic(out_dir, input_path, table, overrides,
-                                                     metro)),
+                                                     metro, lineage)),
         ("city-names", lambda: gate_city_names(pincodes, metro, city_allowlist)),
     ]
     results = []
     for i, (name, fn) in enumerate(checks, 1):
         try:
             ok, detail = fn()
-        except Exception as exc:  # a gate that cannot run has failed
+        except (Exception, SystemExit) as exc:  # a gate that cannot run has failed
             ok, detail = False, f"could not run: {type(exc).__name__}: {exc}"
         results.append({"id": i, "name": name, "passed": bool(ok), "detail": detail})
     return results

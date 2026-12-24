@@ -65,7 +65,7 @@ Output files:
 
 | File | Contents |
 |---|---|
-| `pincodes.json` | pincode -> `pincode`, `district`, `city`, `state`, `offices`, and where available `latitude`, `longitude` (omitted, never null, when there is no centroid). New keys: `city_source` (always: `metro_map`, `head_office` or `district`, section 8), `city_aliases` (only when there is one: old or other names of the city, a list), `districts` (only for pincodes with offices in more than one district: a list of `{district, state, offices}`, largest first) and `ambiguous: true` (only when set) |
+| `pincodes.json` | pincode -> `pincode`, `district`, `city`, `state`, `offices`, and where available `latitude`, `longitude` (omitted, never null, when there is no centroid). New keys: `city_source` (always: `metro_map`, `head_office` or `district`, section 8), `city_aliases` (only when there is one: old or other names of the city, a list), `districts` (only for pincodes with offices in more than one district: a list of `{district, state, offices}`, largest first), `ambiguous: true` (only when set) and `former_districts` (only for a district created by a split that has a sourced entry in `district_lineage.json`: the district or districts it was carved out of, a sorted list; section 10) |
 | `localities.json` | pincode -> sorted, lower-case, de-duplicated office names with the `B.O` / `S.O` / `H.O` / `G.P.O` suffix removed. Same schema as today |
 | `district_aliases.json` | state -> {old or variant district name -> canonical name}. New file; the parser does not read it yet |
 | `SOURCES.json` | Manifest for the three files above: source name, URL, retrieval date, input row count and SHA-256, licence, attribution string, build script version, output size and SHA-256 |
@@ -90,6 +90,10 @@ Output files:
   `district_overlay.json` (renames and aliases, each with a source, a
   quotation and a retrieval date). An unknown label is reported and fails
   gate 5; it is never passed through silently.
+- **Split lineage.** A record whose district was created by a split gets
+  `former_districts`, the parent district(s) from `district_lineage.json`.
+  Only sourced entries are written; an entry marked `unverified` is counted
+  in the build report and nothing is written for it (section 10).
 - **City.** The directory has no city column. `city` comes from the metro
   map, else from the pincode's head office, else it is the district name;
   `city_source` says which. Section 8 has the rule and its measurements.
@@ -116,10 +120,10 @@ Output files:
 | 2 | states | The state labels are not exactly the 36 current states and union territories |
 | 3 | no-nulls | Any value is null, empty or junk (`NA`, `Null`), or a pincode has no office name |
 | 4 | prefix-rule | More than 10 pincodes break the first-two-digits rule (`aliases.PREFIX_STATES`), or any violation is missing from `prefix_allowlist.json` with a reason and the same state |
-| 5 | districts | A district does not resolve through the tables, the tables are inconsistent, the input had an unknown state or district label, or (with `--lgd-districts`) a canonical name is absent from the supplied list |
+| 5 | districts | A district does not resolve through the tables, the tables are inconsistent, the input had an unknown state or district label, (with `--lgd-districts`) a canonical name is absent from the supplied list, `district_lineage.json` is inconsistent, or a record's `former_districts` is not exactly what the sourced lineage entries give for its district |
 | 6 | india-box | A key is not a six-digit pincode, or a centroid is outside India's box |
 | 7 | centroids | Fewer than 99% of keys carry a centroid |
-| 8 | schema | A record lacks `pincode`, `district`, `city`, `city_source`, `state` or `offices`, has an unknown key or a wrong type, `latitude` without `longitude`, a localities entry that is not a sorted lower-case list, or a key of the shipped table that is gone or changed type |
+| 8 | schema | A record lacks `pincode`, `district`, `city`, `city_source`, `state` or `offices`, has an unknown key or a wrong type, `latitude` without `longitude`, a `city_aliases` or `former_districts` that is not a non-empty list of strings, a localities entry that is not a sorted lower-case list, or a key of the shipped table that is gone or changed type |
 | 9 | manifest | `SOURCES.json` is missing, incomplete, or its hashes do not match the files or the input |
 | 10 | deterministic | A second run from the same input is not byte-identical |
 | 11 | city-names | A `city` or a city alias is made only of compass or administrative words (`North`, `South East`, `Central`, `Urban`, `Rural`, `Suburban`, `City`, `District`, `Dehat` and the like); or a `city` is a metro-map name with such a word, `Nagar` or `Greater` before or after it (`Mumbai Suburban`, `Bengaluru Urban`, `South Delhi`, `Kanpur Nagar`) and `State / City` is not in `city_allowlist.json` with a reason, or its `city_source` is not `district`; or `city_source` is not one of the three values. A bare fragment cannot be allow-listed |
@@ -489,3 +493,57 @@ Decided and no longer open (section 8, "Decided by the owner"): `Delhi` with
 13. **`DATA_LICENSES.md`, `NOTICE` and the old scripts**
     (`build_pincode_data.py`, `build_pincode_centroids.py`) are untouched.
     They change when the rebuilt data is committed.
+
+## 10. District split lineage (`former_districts`)
+
+An address often names the district a place belonged to before a split, and
+a table sometimes still carries the parent where the place is now in the
+child. `scripts/directory/district_lineage.json` records, for each district
+**created by a split**: `state`, `district`, `parents` (one or more),
+`year` and `source`. The build writes the parents to the optional key
+`former_districts` of every record whose district has a sourced entry. No
+existing key changes, and a record without lineage has no such key.
+
+- **Sourcing.** The standard is that of `district_overlay.json`: `source` is
+  a public page that was fetched on the `retrieved` date and states the split
+  for that district, and `evidence` is a short quotation from it. An entry
+  without such a page has `"source": "unverified"`. It stays in the file for
+  review, the build report counts it and the records it would have touched,
+  and **nothing is written for it**. Gate 5 fails if a record carries a
+  `former_districts` that the sourced entries do not give.
+- **What is in the table now.** Fourteen entries, **all `unverified`**: they
+  were written from general knowledge in a session without network access,
+  so no page was fetched. Until a reviewer sources them the build writes
+  `former_districts` on no record.
+
+  | State | District (year) | Parents |
+  |---|---|---|
+  | Andhra Pradesh | Alluri Sitharama Raju (2022) | East Godavari, Visakhapatanam |
+  | Andhra Pradesh | Anakapalli (2022) | Visakhapatanam |
+  | Andhra Pradesh | Annamayya (2022) | Chittoor, Y.S.R. |
+  | Andhra Pradesh | Bapatla (2022) | Guntur, Prakasam |
+  | Andhra Pradesh | Eluru (2022) | Krishna, West Godavari |
+  | Andhra Pradesh | Kakinada (2022) | East Godavari |
+  | Andhra Pradesh | Konaseema (2022) | East Godavari |
+  | Andhra Pradesh | NTR (2022) | Krishna |
+  | Andhra Pradesh | Nandyal (2022) | Kurnool |
+  | Andhra Pradesh | Palnadu (2022) | Guntur |
+  | Andhra Pradesh | Parvathipuram Manyam (2022) | Srikakulam, Vizianagaram |
+  | Andhra Pradesh | Sri Sathya Sai (2022) | Anantapur |
+  | Andhra Pradesh | Tirupati (2022) | Chittoor, SPSR Nellore |
+  | Assam | Kamrup Metro (2003) | Kamrup |
+
+- **To source an entry**, fetch a page that states the parent(s) of that
+  district, replace `"unverified"` with its URL, and add `evidence` and
+  `retrieved`. The loader rejects a sourced entry without both, a name that
+  is not canonical for the state, a district listed as its own parent and a
+  duplicate entry.
+- **Reading the key.** With two parents (`Alluri Sitharama Raju`) the
+  pincode belonged to one of them; the table does not say which.
+- **Left out on purpose.** An older district that only gained or lost
+  territory is not "created by a split": East Godavari took in part of West
+  Godavari in 2022 and has no entry. Other splits (the Assam districts of
+  2015 to 2021, Telangana 2016, Bardhaman 2017) are not listed yet.
+- **Kamrup and Kamrup Metro are different districts.** They are related
+  here and nowhere else; no alias joins them.
+

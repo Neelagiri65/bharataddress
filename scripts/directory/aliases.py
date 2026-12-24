@@ -9,6 +9,7 @@ beside this module, so that a reviewer can read it in one sitting:
     PREFIX_STATES            first two pincode digits -> states allowed there
     district_reference.json  the closed list of canonical district names
     district_overlay.json    renames and spelling aliases, each with a source
+    district_lineage.json    districts created by a split, with their parents
     prefix_allowlist.json    reviewed exceptions to PREFIX_STATES
     pincode_overrides.json   reviewed corrections for mislabelled pincodes
 
@@ -24,6 +25,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REFERENCE_PATH = HERE / "district_reference.json"
 OVERLAY_PATH = HERE / "district_overlay.json"
+LINEAGE_PATH = HERE / "district_lineage.json"
+# The 'source' of a lineage entry that no fetched page backs yet. Such an
+# entry is kept for review and is never written to the build's output.
+UNVERIFIED = "unverified"
 PREFIX_ALLOWLIST_PATH = HERE / "prefix_allowlist.json"
 OVERRIDES_PATH = HERE / "pincode_overrides.json"
 
@@ -223,6 +228,71 @@ class DistrictTable:
             for alias in e["aliases"]:
                 out.setdefault(e["state"], {})[alias] = e["canonical"]
         return {s: dict(sorted(m.items())) for s, m in sorted(out.items())}
+
+
+class DistrictLineage:
+    """Districts created by a split, and the district(s) they were carved from.
+
+    Lookups are by (state, district) with canonical names. An entry whose
+    'source' is UNVERIFIED is listed for review only: parents() and related()
+    leave it out unless include_unverified is set, and the build never sets it.
+    """
+
+    def __init__(self, data: dict, table: DistrictTable):
+        self.entries = list(data["entries"])
+        self.problems: list[str] = []
+        self._sourced: dict[tuple[str, str], list[str]] = {}
+        self._unverified: dict[tuple[str, str], list[str]] = {}
+        for e in self.entries:
+            state, district = e.get("state"), e.get("district")
+            label = f"lineage: {state} / {district}"
+            parents = e.get("parents")
+            for field in ("state", "district", "parents", "year", "source"):
+                if not e.get(field):
+                    self.problems.append(f"{label}: missing {field}")
+            if e.get("year") and type(e["year"]) is not int:
+                self.problems.append(f"{label}: year is not a whole number")
+            if not isinstance(parents, list):
+                parents = []
+            for name in [district] + parents:
+                if table.resolve(state, name) != name:
+                    self.problems.append(
+                        f"{label}: {name!r} is not a canonical district of {state}")
+            if district in parents:
+                self.problems.append(f"{label}: listed as its own parent")
+            sourced = e.get("source") != UNVERIFIED
+            if sourced:
+                for field in ("evidence", "retrieved"):
+                    if not e.get(field):
+                        self.problems.append(f"{label}: a sourced entry needs {field}")
+            k = (state, district)
+            if k in self._sourced or k in self._unverified:
+                self.problems.append(f"{label}: duplicate entry")
+            (self._sourced if sourced else self._unverified)[k] = sorted(parents)
+
+    def parents(self, state: str, district: str, include_unverified: bool = False) -> list[str]:
+        k = (state, district)
+        found = self._sourced.get(k)
+        if found is None and include_unverified:
+            found = self._unverified.get(k)
+        return list(found or [])
+
+    def related(self, state: str, a: str, b: str, include_unverified: bool = False) -> bool:
+        """True when one of the two districts was carved out of the other."""
+        return (b in self.parents(state, a, include_unverified)
+                or a in self.parents(state, b, include_unverified))
+
+    def unverified(self) -> list[tuple[str, str]]:
+        return sorted(self._unverified)
+
+    def sourced(self) -> list[tuple[str, str]]:
+        return sorted(self._sourced)
+
+
+def load_district_lineage(path: Path = LINEAGE_PATH,
+                          table: DistrictTable | None = None) -> DistrictLineage:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return DistrictLineage(data, table or load_district_table())
 
 
 def load_district_table(reference_path: Path = REFERENCE_PATH,

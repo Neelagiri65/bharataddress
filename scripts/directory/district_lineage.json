@@ -1,0 +1,151 @@
+{
+ "note": "Districts created by a split, with the district(s) they were carved out of. Lookups are by (state, district); every name is a canonical name of district_reference.json. 'year' is the year the new district came into being. The sourcing standard is that of district_overlay.json: 'source' names a public page that was fetched on the 'retrieved' date and that states the split for this district, and 'evidence' is a short quotation from it. An entry that no fetched page backs has 'source': 'unverified'; it is kept here for review, the build counts it in BUILD_REPORT.json and writes nothing for it. Only districts CREATED by a split are listed: an older district that merely gained or lost territory in a reorganisation (East Godavari took in part of West Godavari in 2022) has no entry. Two districts that are different districts are never joined by an alias; this table is the only place that relates them (Kamrup and Kamrup Metro).",
+ "entries": [
+  {
+   "state": "Andhra Pradesh",
+   "district": "Alluri Sitharama Raju",
+   "parents": [
+    "East Godavari",
+    "Visakhapatanam"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Anakapalli",
+   "parents": [
+    "Visakhapatanam"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Annamayya",
+   "parents": [
+    "Chittoor",
+    "Y.S.R."
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Bapatla",
+   "parents": [
+    "Guntur",
+    "Prakasam"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Eluru",
+   "parents": [
+    "Krishna",
+    "West Godavari"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Kakinada",
+   "parents": [
+    "East Godavari"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Konaseema",
+   "parents": [
+    "East Godavari"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "NTR",
+   "parents": [
+    "Krishna"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Nandyal",
+   "parents": [
+    "Kurnool"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Palnadu",
+   "parents": [
+    "Guntur"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Parvathipuram Manyam",
+   "parents": [
+    "Srikakulam",
+    "Vizianagaram"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Sri Sathya Sai",
+   "parents": [
+    "Anantapur"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Tirupati",
+   "parents": [
+    "Chittoor",
+    "SPSR Nellore"
+   ],
+   "year": 2022,
+   "source": "unverified",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Written from general knowledge; no page was fetched for it. To verify: fetch a page that states the parent district(s) of this district, then replace 'source' with its URL and add 'evidence' (a short quotation) and 'retrieved' (the date)."
+  },
+  {
+   "state": "Assam",
+   "district": "Kamrup Metro",
+   "parents": [
+    "Kamrup"
+   ],
+   "year": 2003,
+   "source": "unverified",
+   "note": "Kamrup Metropolitan district (the directory prints KAMRUP METRO) was formed out of Kamrup district in 2003. Written from general knowledge; no page was fetched for it. To verify: fetch a page that states this, then replace 'source' with its URL and add 'evidence' and 'retrieved'."
+  }
+ ]
+}

@@ -1,35 +1,46 @@
-"""Pincode-centroid geocoding + reverse geocoding.
+"""Pincode-centroid geocoding, reverse geocoding, and one explicit online lookup.
 
-Pincode → (lat, lng) and (lat, lng) → nearest pincode + DIGIPIN.
+Offline (the default, and everything ``parse()`` uses):
 
-The shipped ``pincodes.json`` does not currently carry centroids; the parser's
-DIGIPIN auto-fill branch is dormant for the same reason. ``geocode`` therefore
-returns ``None`` for any pincode whose record lacks a ``latitude`` /
-``longitude`` field. As soon as a future dataset refresh adds centroids, this
-module starts returning real coordinates with no API change.
+* ``geocode(parsed)``: the centroid of the parsed pincode from the embedded
+  directory, or ``None``.
+* ``reverse_geocode(lat, lng)``: the DIGIPIN of the point and the nearest
+  pincode centroid.
+* ``digipin_for_pincode_centroid(pincode)``: the DIGIPIN of a centroid, with
+  the precision caveat in its docstring.
 
-``reverse_geocode`` always returns a DIGIPIN (DIGIPIN is pure math), and
-returns the nearest pincode only if centroids are available in the dataset.
+Online (one function, which the caller must call by name):
 
-No network calls. No external services. All deterministic.
+* ``geocode_online(parsed)``: sends address text to the public OpenStreetMap
+  Nominatim service when the directory has no centroid. Nothing else in this
+  package opens a socket: not ``parse()``, under any argument, and not
+  ``geocode()``. The modules that can reach the network are imported inside
+  the lookup itself, so importing ``bharataddress`` does not load them.
 """
 from __future__ import annotations
 
 import json
 import time
-import urllib.parse
-import urllib.request
 from math import asin, cos, radians, sin, sqrt
 
-from . import _geocode_cache
 from . import digipin as _digipin
 from . import pincode as _pincode
 from .parser import ParsedAddress
 
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
-_USER_AGENT = "bharataddress/0.3.0 (+https://github.com/Neelagiri65/bharataddress)"
-_MIN_INTERVAL_S = 1.0  # Nominatim ToS: <= 1 req/sec
+_NOMINATIM_POLICY_URL = "https://operations.osmfoundation.org/policies/nominatim/"
+_MIN_INTERVAL_S = 1.0  # Nominatim usage policy: at most 1 request per second
 _last_call_ts: float = 0.0
+
+
+class _TransportFailure(Exception):
+    """The lookup did not get a usable answer. Says nothing about the address."""
+
+
+def _user_agent() -> str:
+    from . import __version__
+
+    return f"bharataddress/{__version__} (+https://github.com/Neelagiri65/bharataddress)"
 
 
 def _record_latlng(rec: dict | None) -> tuple[float, float] | None:
@@ -59,7 +70,20 @@ def _build_query(parsed: ParsedAddress) -> str:
 
 
 def _nominatim_lookup(query: str, timeout: float) -> tuple[float, float] | None:
-    """Hit Nominatim once. Returns ``(lat, lng)`` or ``None``. Never raises."""
+    """Send one request to Nominatim.
+
+    Returns ``(lat, lng)``, or ``None`` when the service answered and has no
+    result for the query (HTTP 200 with an empty JSON list). Every other
+    outcome raises ``_TransportFailure``: no connection, timeout, a status
+    other than 200, or a body that is not the expected JSON. The caller must
+    be able to tell "no such place" from "could not ask".
+
+    This is the only function in the package that imports a module able to
+    open a socket.
+    """
+    import urllib.parse
+    import urllib.request
+
     global _last_call_ts
     elapsed = time.monotonic() - _last_call_ts
     if elapsed < _MIN_INTERVAL_S:
@@ -68,20 +92,24 @@ def _nominatim_lookup(query: str, timeout: float) -> tuple[float, float] | None:
 
     params = urllib.parse.urlencode({"q": query, "format": "json", "limit": "1"})
     url = f"{_NOMINATIM_URL}?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if resp.status != 200:
-                return None
+                raise _TransportFailure(f"HTTP status {resp.status}")
             data = json.loads(resp.read().decode("utf-8"))
-    except Exception:
-        return None
+    except _TransportFailure:
+        raise
+    except Exception as exc:
+        raise _TransportFailure(f"{type(exc).__name__}: {exc}") from exc
+    if not isinstance(data, list):
+        raise _TransportFailure("unexpected response body")
     if not data:
-        return None
+        return None  # the definitive "no result" answer
     try:
         return float(data[0]["lat"]), float(data[0]["lon"])
-    except (KeyError, ValueError, TypeError):
-        return None
+    except (KeyError, ValueError, TypeError, IndexError) as exc:
+        raise _TransportFailure("unexpected response body") from exc
 
 
 def geocode(
@@ -90,37 +118,119 @@ def geocode(
     online: bool = False,
     timeout: float = 5.0,
 ) -> tuple[float, float] | None:
-    """Return ``(lat, lng)``, or ``None``.
+    """Return the pincode centroid ``(lat, lng)`` of a parsed address, or ``None``.
 
-    Default (``online=False``) uses the embedded pincode centroid only — no
-    network. ``online=True`` falls back to Nominatim with SQLite caching for
-    pincodes whose centroid is unknown. Centroid hits never trigger a network
-    call regardless of the flag (saves rate-limit budget).
+    Offline: reads the embedded pincode directory and nothing else. The result
+    is the centroid of the postal area, not the position of the address.
+    ``None`` means the address has no pincode, or the directory has no
+    centroid for it.
 
-    TODO: ``force_online=True`` kwarg for v0.4 — override centroid when caller
-    knows it's wrong.
+    ``online`` and ``timeout`` are kept so that existing calls do not break,
+    and are ignored. ``online=True`` used to fall back to the OpenStreetMap
+    Nominatim service; it now emits a ``DeprecationWarning`` and stays
+    offline. Call ``geocode_online()`` for the online lookup.
     """
+    if online:
+        import warnings
+
+        warnings.warn(
+            "geocode(online=True) no longer makes a network call and returns only the "
+            "offline pincode centroid. Call bharataddress.geocoder.geocode_online() to "
+            "look an address up online.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     if parsed.pincode:
-        ll = _record_latlng(_pincode.lookup(parsed.pincode))
-        if ll is not None:
-            return ll
-    if not online:
-        return None
+        return _record_latlng(_pincode.lookup(parsed.pincode))
+    return None
+
+
+def geocode_online(parsed: ParsedAddress, *, timeout: float = 5.0) -> tuple[float, float] | None:
+    """Return ``(lat, lng)`` for a parsed address, asking an online service if needed.
+
+    THIS FUNCTION CAN MAKE A NETWORK CALL AND SEND ADDRESS TEXT TO A THIRD
+    PARTY. It is the only function in ``bharataddress`` that can. Nothing
+    calls it for you: ``parse()`` never does, under any argument.
+
+    What happens:
+
+    1. If the embedded directory has a centroid for the parsed pincode, that
+       is returned and no network call is made.
+    2. Otherwise a query built from the parsed locality, sub-locality, city,
+       district, state and pincode, followed by "India", is sent over HTTPS
+       to the public OpenStreetMap Nominatim service
+       (``https://nominatim.openstreetmap.org``), operated by the
+       OpenStreetMap Foundation. That address text leaves this machine, along
+       with your IP address and a User-Agent naming this library. Do not call
+       this with addresses you are not permitted to disclose to that service.
+
+    Use of the service is subject to its usage policy,
+    https://operations.osmfoundation.org/policies/nominatim/ : at most one
+    request per second (enforced here, per process), no bulk geocoding, and
+    attribution of results to OpenStreetMap, whose data is under the ODbL.
+    Read it before using this in production; for volume, run your own
+    Nominatim instance or use a commercial provider.
+
+    Caching: answers are stored in an SQLite file at
+    ``$XDG_CACHE_HOME/bharataddress/geocode.sqlite`` (default
+    ``~/.cache/bharataddress/geocode.sqlite``), keyed by the query text, which
+    is therefore kept on disk in plain text. A definitive "no result" answer
+    is cached for 30 days. A failure to get an answer (no connection, timeout,
+    an HTTP error, a malformed body) is never cached, so the next call asks
+    again.
+
+    Returns ``None`` both when the service has no result and when it could
+    not be reached. Never raises for network errors.
+    """
+    offline = geocode(parsed)
+    if offline is not None:
+        return offline
 
     query = _build_query(parsed)
     if not query.strip(", "):
         return None
 
+    from . import _geocode_cache
+
     cached = _geocode_cache.get(query)
     if cached != "miss":
-        return cached  # tuple, or None for negative cache
+        return cached  # tuple, or None for a cached "no result"
 
-    result = _nominatim_lookup(query, timeout)
+    try:
+        result = _nominatim_lookup(query, timeout)
+    except _TransportFailure:
+        return None  # not an answer about the address: do not cache
     if result is None:
-        _geocode_cache.put(query, None, None, "nominatim")
+        _geocode_cache.put(query, None, None, _geocode_cache.NO_RESULT_SOURCE)
     else:
         _geocode_cache.put(query, result[0], result[1], "nominatim")
     return result
+
+
+def digipin_for_pincode_centroid(pincode: str | None) -> str | None:
+    """Return the DIGIPIN of a pincode's centroid, or ``None``.
+
+    Precision caveat: this is NOT the DIGIPIN of an address. The centroid is
+    one point in the middle of a postal area that can cover many square
+    kilometres, and the directory's centroids are themselves approximate. A
+    DIGIPIN names a cell of about 3.8 m, so the ten characters returned here
+    look far more precise than they are: the result identifies the centroid,
+    not the address, and must not be stored, shown or used for delivery as
+    if it located a building. Use it only as a coarse "somewhere in this
+    pincode" marker. For a real DIGIPIN, pass measured coordinates to
+    ``digipin.encode()`` or to ``parse(..., latlng=...)``.
+
+    ``parse()`` does not call this. Returns ``None`` when the pincode is not
+    in the directory, has no centroid, or the centroid lies outside the
+    DIGIPIN bounding box. Offline and deterministic.
+    """
+    ll = _pincode.coordinates(pincode)
+    if ll is None:
+        return None
+    try:
+        return _digipin.encode(ll[0], ll[1])
+    except ValueError:
+        return None
 
 
 def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -135,8 +245,11 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 def reverse_geocode(lat: float, lng: float) -> dict:
     """Return ``{"digipin": ..., "pincode": ..., "distance_km": ...}``.
 
-    ``digipin`` is always populated (it's pure math). ``pincode`` is populated
-    only if the shipped dataset has centroids; otherwise ``None``.
+    ``digipin`` is the DIGIPIN of the point in its canonical ten-character
+    form, or ``None`` when the point is outside the DIGIPIN bounding box.
+    ``pincode`` is the pincode whose centroid is nearest to the point, with
+    the great-circle distance to that centroid; the point may still lie in a
+    different postal area. Offline.
     """
     out: dict = {"digipin": None, "pincode": None, "distance_km": None}
     try:

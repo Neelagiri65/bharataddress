@@ -550,7 +550,33 @@ def parse(
     optional extra: ``pip install bharataddress[indic]``. ASCII input is a
     no-op even when ``transliterate=True`` — the extras package is not loaded
     unless an Indic script is actually detected.
+
+    ``parse()`` never opens a socket, whatever arguments it is given.
+
+    ``latlng=(lat, lng)``: coordinates the caller already has for the address.
+    ``digipin`` is set from them, and only from them; without ``latlng`` it is
+    ``None``. Coordinates outside the DIGIPIN bounding box give ``None``.
+
+    ``latitude`` / ``longitude`` are the centroid of the pincode's postal area
+    from the embedded directory when it has one: the middle of an area, not
+    the position of the address.
+
+    ``geocode``: deprecated and ignored. ``geocode=True`` used to fall back to
+    the online OpenStreetMap Nominatim service when the directory had no
+    centroid. It no longer makes any network call: the result is identical to
+    ``geocode=False``, and a ``DeprecationWarning`` is emitted. For an online
+    lookup, call ``bharataddress.geocoder.geocode_online()`` yourself.
     """
+    if geocode:
+        import warnings
+
+        warnings.warn(
+            "parse(geocode=True) no longer makes a network call and has no effect: "
+            "latitude/longitude come from the offline pincode centroid whether or not it is "
+            "passed. Call bharataddress.geocoder.geocode_online() to look an address up online.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     if not isinstance(raw, str) or not raw.strip():
         return ParsedAddress(raw=raw or "", cleaned="")
 
@@ -762,10 +788,10 @@ def parse(
     if out.sub_locality:
         found.append("sub_locality")
 
-    # DIGIPIN: populated only when a lat/lng is supplied by the caller, or
-    # when the pincode record carries a centroid (pincodes.json may grow a
-    # `latitude`/`longitude` field in a later release; today it doesn't, so
-    # this branch is opt-in via the latlng= keyword).
+    # DIGIPIN: populated only when the caller supplies a lat/lng. It is never
+    # derived from the pincode centroid here: a centroid is the middle of a
+    # postal area, not the address. geocoder.digipin_for_pincode_centroid()
+    # gives that value to callers who ask for it.
     if latlng is not None:
         from . import digipin as _digipin
 
@@ -773,28 +799,14 @@ def parse(
             out.digipin = _digipin.encode(latlng[0], latlng[1])
         except ValueError:
             out.digipin = None
-    elif rec and rec.get("latitude") is not None and rec.get("longitude") is not None:
-        from . import digipin as _digipin
 
-        try:
-            out.digipin = _digipin.encode(float(rec["latitude"]), float(rec["longitude"]))
-        except (ValueError, TypeError):
-            out.digipin = None
-
-    # Populate lat/lng from pincode centroid (free, offline). If geocode=True
-    # and centroid is missing, fall back to online Nominatim.
+    # Populate lat/lng from pincode centroid (free, offline).
     if rec and rec.get("latitude") is not None and rec.get("longitude") is not None:
         try:
             out.latitude = float(rec["latitude"])
             out.longitude = float(rec["longitude"])
         except (TypeError, ValueError):
             pass
-    if geocode and out.latitude is None:
-        from . import geocoder as _geocoder
-
-        ll = _geocoder.geocode(out, online=True)
-        if ll is not None:
-            out.latitude, out.longitude = ll
 
     city_matches = bool(rec and out.city and rec["city"] and out.city.lower() == rec["city"].lower())
     out.confidence = _confidence(found, city_matches_pincode=city_matches or bool(rec))

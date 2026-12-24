@@ -9,9 +9,9 @@
 > **Status: alpha.** Accuracy figures published with earlier releases have been
 > withdrawn: they were measured against the project's own data. The bundled
 > pincode directory is being rebuilt, and its district values in particular are
-> unreliable. `parse()` makes no network call by default, but
-> `parse(geocode=True)` can make a network call to the public OpenStreetMap
-> Nominatim service.
+> unreliable. `parse()` never makes a network call, whatever arguments it is
+> given. The only function in the package that can is
+> `geocoder.geocode_online()`, which you have to call yourself.
 
 ```python
 >>> from bharataddress import parse
@@ -318,26 +318,47 @@ ParsedAddress
 
 `bharataddress` ships a Python port of the India Post DIGIPIN
 algorithm (Apache-2.0, [github.com/INDIAPOST-gov/digipin](https://github.com/INDIAPOST-gov/digipin)).
-Pure math, no network, no dependencies.
+It follows the v2.0.0 standards revision (May 2026): a DIGIPIN is ten
+continuous characters, hyphens are not permitted, and the one grouping allowed
+for display is 3-4-3 with spaces. Arithmetic only: no network, no
+dependencies.
 
 ```python
 from bharataddress import digipin
 
-# Encode lat/lng -> DIGIPIN (XXX-XXX-XXXX)
+# Encode lat/lng -> DIGIPIN, canonical form (store and exchange this)
 digipin.encode(28.6129, 77.2295)
-# '39J-429-L4TK'
+# '39J429L4TK'
+
+# Display form, for people to read
+digipin.format_display('39J429L4TK')
+# '39J 429L 4TK'
 
 # Decode back to the centre lat/lng of the cell
-digipin.decode('39J-429-L4TK')
-# (28.612906..., 77.229494...)
+digipin.decode('39J429L4TK')
+# (28.612905502319336, 77.22949409484863)
 
-# Validate
-digipin.validate('39J-429-L4TK')   # True
-digipin.validate('AAA-BBB-CCCC')   # False
+# Three input forms are accepted, in any letter case
+digipin.validate('39J429L4TK')     # True   canonical
+digipin.validate('39J 429L 4TK')   # True   display, 3-4-3 with spaces
+digipin.validate('39J-429-L4TK')   # True   legacy, see below
+digipin.validate('39J-429L-4TK')   # False  separators anywhere else
+digipin.validate('AAABBBCCCC')     # False  characters outside the set
+
+# Bring a stored legacy value to the canonical form
+digipin.canonical('39J-429-L4TK')
+# '39J429L4TK'
 ```
 
-`parse()` accepts an optional `latlng=` hint and populates a `digipin` field
-on the result when a coordinate is supplied:
+Versions up to 0.4.1 returned the hyphenated form `39J-429-L4TK` from
+`encode()`. That form is still accepted by `decode()`, `validate()`,
+`canonical()` and `format_display()`, so stored values keep working, but it is
+never produced. The standard also asks for the official DIGIPIN symbol in front
+of a displayed code; that is a logo, so adding it is up to you. Details and
+the upstream test vectors are in [`docs/DIGIPIN_SPEC.md`](docs/DIGIPIN_SPEC.md).
+
+`parse()` sets the `digipin` field only when you supply coordinates with
+`latlng=`:
 
 ```python
 from bharataddress import parse
@@ -347,7 +368,22 @@ result = parse(
     latlng=(17.3850, 78.4867),
 )
 result.digipin
-# '422-594-J546'
+# '422594J546'
+
+parse("Plot 88, Basheer Bagh, Hyderabad 500001").digipin
+# None
+```
+
+Without `latlng=` the field is `None`. Versions up to 0.4.1 filled it from the
+pincode's centroid. A centroid is the middle of a postal area that can span
+kilometres, while a DIGIPIN names a cell of about 3.8 m, so that value claimed
+a precision it did not have. If you want it anyway, ask for it by name:
+
+```python
+from bharataddress import geocoder
+
+geocoder.digipin_for_pincode_centroid("500001")
+# '4225C78M77'   the centroid of the postal area, not an address
 ```
 
 The bounding box is hard-coded to India
@@ -421,20 +457,50 @@ Varanasi/Banaras/Benares, ...) plus common transliteration drift
 (`pip install bharataddress[fuzzy]`), otherwise stdlib `difflib`. Zero
 required dependencies.
 
-### `geocoder` — pincode centroid + reverse geocoding (online opt-in)
+### `geocoder` — pincode centroid and reverse geocoding (offline)
 
 ```python
->>> from bharataddress import parse, geocode
+>>> from bharataddress import parse, geocode, reverse_geocode
 >>> geocode(parse("Sector 31, Gurgaon 122001"))      # offline pincode centroid
->>> p = parse("Connaught Place, New Delhi 110001", geocode=True)
->>> (p.latitude, p.longitude)
+(28.47254, 77.03617)
+>>> p = parse("Connaught Place, New Delhi 110001")
+>>> (p.latitude, p.longitude)                         # the same centroid, on the result
+(28.63083, 77.21781)
+>>> reverse_geocode(28.6129, 77.2295)
+{'digipin': '39J429L4TK', 'pincode': '110011', 'distance_km': 1.24}
 ```
 
-Pass `geocode=True`
-to fall back to OpenStreetMap Nominatim — opt-in
-only, never called by default. Results are cached in
-`~/.cache/bharataddress/geocode.sqlite`. The HTTP
-client is stdlib `urllib`; no `requests` dependency. Rate-limited to 1 req/s.
+All of this reads the embedded directory and makes no network call. The
+coordinates are the centroid of the pincode's postal area, not the position of
+the address. `reverse_geocode` returns the pincode whose centroid is nearest,
+which is not always the pincode the point belongs to.
+
+#### Online lookup: `geocode_online()` (sends address text to a third party)
+
+```python
+>>> from bharataddress import parse, geocoder
+>>> geocoder.geocode_online(parse("Connaught Place, New Delhi"))
+```
+
+No output is shown: the result comes from a live service, and this example is
+not run by the project's tests.
+
+`geocode_online()` is the only function in the package that can open a network
+connection, and nothing calls it for you. When the directory has a centroid
+for the parsed pincode it returns that, offline. Otherwise it sends the parsed
+locality, city, district, state and pincode to the public OpenStreetMap
+[Nominatim](https://nominatim.openstreetmap.org) service. That address text
+leaves your machine. Read the service's
+[usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+first: at most one request per second (enforced per process), no bulk
+geocoding, and attribution to OpenStreetMap. Answers are cached in
+`~/.cache/bharataddress/geocode.sqlite` (or under `$XDG_CACHE_HOME`), keyed by
+the query text in plain text. A definitive "no result" is cached for 30 days; a
+failed lookup is never cached. The HTTP client is stdlib `urllib`.
+
+`parse(geocode=True)` and `geocode(parsed, online=True)` used to trigger this
+lookup. Both are still accepted, now do nothing beyond the offline centroid,
+and emit a `DeprecationWarning`.
 
 ### `similarity` — fuzzy address matching
 

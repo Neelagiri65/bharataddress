@@ -1,8 +1,9 @@
 """v0.4 architectural constraint: no English/Latin regression vs the v0.3 baseline.
 
 Locks the per-component F1 floor for the existing 200-row Latin gold set. Every
-component must stay within ±0.02 of the v0.3.0 numbers recorded in
-``tests/data/v03_baseline.json``. If this gate fires during v0.4 work, the offending
+gated component must stay within ±0.02 of the v0.3.0 numbers recorded in
+``tests/data/v03_baseline.json``. State, district and city are not gated here
+(see ``RETIRED_ADMIN_FIELDS`` below). If this gate fires during v0.4 work, the offending
 change is the problem — fix the change, do not move the baseline.
 
 Run with: ``PYTHONPATH=. python3 -m pytest tests/test_en_regression_gate.py -q``
@@ -24,6 +25,16 @@ BASELINE_PATH = REPO_ROOT / "tests" / "data" / "v03_baseline.json"
 _FROZEN = REPO_ROOT / "tests" / "data" / "gold_200_v03.jsonl"
 _CURRENT = REPO_ROOT / "tests" / "data" / "gold_200.jsonl"
 GOLD_PATH = _FROZEN if _FROZEN.exists() else _CURRENT
+
+# Retired from this gate in 0.5.0. The state, district and city labels of the
+# 200-row set were realigned to the project's own embedded pincode table (82 of
+# them), so a score on those fields measures agreement of the table with
+# itself. Gating on it is circular: it would hold a corrected directory to the
+# old table's values. These three fields are judged by the directory build
+# gates and the canonical held-out track instead (see docs/TESTING.md). Their
+# figures stay in tests/data/v03_baseline.json for the record; the gate no
+# longer reads them. The other six fields are still gated.
+RETIRED_ADMIN_FIELDS = frozenset({"state", "district", "city"})
 
 
 def _load_baseline() -> dict:
@@ -49,6 +60,8 @@ def test_en_regression_gate_within_tolerance() -> None:
 
     regressions: list[str] = []
     for field, baseline_f1 in expected.items():
+        if field in RETIRED_ADMIN_FIELDS:
+            continue
         current_f1 = actual.get(field)
         assert current_f1 is not None, f"evaluator did not report F1 for {field}"
         delta = current_f1 - baseline_f1
@@ -62,3 +75,10 @@ def test_en_regression_gate_within_tolerance() -> None:
         "v0.4 has regressed v0.3 English/Latin F1 beyond tolerance:\n  "
         + "\n  ".join(regressions)
     )
+
+
+def test_gate_still_covers_the_non_admin_fields() -> None:
+    gated = set(_load_baseline()["per_field_f1"]) - RETIRED_ADMIN_FIELDS
+    assert gated == {
+        "building_number", "building_name", "landmark", "locality", "sub_locality", "pincode",
+    }

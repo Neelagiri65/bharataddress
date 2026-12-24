@@ -7,15 +7,68 @@ All notable changes to `bharataddress` are recorded here.
 Built on the 0.4.1 code. The version number is not bumped yet, and this
 section lists only what is done so far.
 
+### Behaviour changes
+Read these before upgrading if you use DIGIPIN, `geocode=True`, or the
+`digipin` field of a parsed address.
+
+1. **`digipin.encode()` returns ten continuous characters.** `39J429L4TK`,
+   not `39J-429-L4TK`. India Post's DIGIPIN v2.0.0 revision (May 2026) defines
+   the code as a continuous 10-character identifier and does not permit
+   hyphens. The characters are the same; only the separators are gone.
+   `reverse_geocode()["digipin"]` and `ParsedAddress.digipin` change with it.
+   If you compare new output with stored hyphenated values, pass both through
+   `digipin.canonical()`. If you sliced on the hyphens, use
+   `digipin.format_display()`, which gives the one display grouping the
+   standard permits, `39J 429L 4TK` (3-4-3 with spaces).
+2. **`digipin.decode()` and `digipin.validate()` accept exactly three forms**,
+   in any letter case, ignoring surrounding whitespace: `XXXXXXXXXX`,
+   `XXX XXXX XXX`, and the legacy `XXX-XXX-XXXX` (input only). Hyphens used to
+   be stripped wherever they appeared, so strings such as `39J4-29L4TK` or
+   `-39J429L4TK` were accepted; they now raise `ValueError` / return `False`.
+   Error messages are reworded and all begin `invalid DIGIPIN:`.
+3. **`parse()` no longer fills `digipin` from the pincode centroid.** It is
+   `None` unless you pass `latlng=`. A centroid is the middle of a postal area,
+   not the address, and a ten-character DIGIPIN implied a precision that did
+   not exist. The `parsed_digipin` column of `parse_csv()` and the `digipin`
+   key of `to_dict()` and of the CLI's JSON are therefore empty by default.
+   The old value is available from
+   `geocoder.digipin_for_pincode_centroid(pincode)`.
+4. **`latitude` and `longitude` are unchanged.** `parse()` still fills them
+   from the pincode centroid, and `pincode.coordinates()`, `geocode()` and the
+   `pincodes.json` keys behave as before.
+5. **`parse()` never opens a socket, under any argument.**
+   `parse(geocode=True)` used to send address text to the public OpenStreetMap
+   Nominatim service when the pincode had no centroid. It is still accepted,
+   now has no effect, and emits a `DeprecationWarning`. If you relied on it,
+   `latitude` / `longitude` will be `None` for those addresses until you call
+   `geocoder.geocode_online(parsed)` yourself.
+6. **`geocode(parsed, online=True)` is offline too.** Same treatment: accepted,
+   no effect, `DeprecationWarning`. `geocoder.geocode_online()` is the only
+   function in the package that can make a network call. Its docstring says
+   what is sent and to whom, and links the service's usage policy.
+7. **A failed online lookup is no longer cached.** Before, a timeout or any
+   other transport error was stored as "no result" for 30 days. Now only a
+   definitive empty answer from the service is. Cache rows without
+   coordinates written by earlier versions cannot be told apart from failures
+   and are ignored, so the first lookup of such an address after upgrading
+   goes to the service again. No cache file needs deleting.
+8. **`import bharataddress` no longer loads `socket`, `ssl`, `http.client`,
+   `urllib.request` or `sqlite3`.** They are imported inside
+   `geocode_online()`. Code that reached `bharataddress.geocoder.urllib` will
+   not find it.
+
 ### Fixed
 - Ordinals are no longer rewritten as road and street. `3RD CROSS` used to
   become `3road CROSS` and `1ST MAIN` `1street MAIN`, because `rd` and `st`
   were expanded as abbreviations even when glued to a digit. `st`, `nd`, `rd`
   and `th` directly after a digit are now left alone, in any case and with or
   without a trailing dot. Genuine abbreviations (`MG Rd`, `Park St`,
-  `St. Mary's Road`, `12 Rd No 3`) expand exactly as before. This is the only
-  parser behaviour change. If you mask ordinals before calling `parse()`, you
-  can stop.
+  `St. Mary's Road`, `12 Rd No 3`) expand exactly as before. If you mask
+  ordinals before calling `parse()`, you can stop.
+- The online geocoder's User-Agent named version 0.3.0; it now carries the
+  installed version.
+- Docstrings that said "no network" about code that could make a network
+  call, and the reverse.
 
 ### Added
 - `pincode.iter_records()`: yields `(pincode, record)` for every entry of the
@@ -26,6 +79,16 @@ section lists only what is done so far.
 - The private `pincode._table()`, the path `bharataddress/data/pincodes.json`
   and its `latitude` / `longitude` keys are unchanged and now covered by tests.
 - README section "Pincode table: every record, and coordinates".
+- `digipin.canonical()` and `digipin.format_display()`.
+- `geocoder.digipin_for_pincode_centroid()` and `geocoder.geocode_online()`
+  (the latter also importable from the package root).
+- `docs/DIGIPIN_SPEC.md` rewritten: it described a design that was never
+  built. It now records the v2.0.0 format, the upstream commit it was read
+  from, the official vectors and where upstream contradicts itself.
+- Tests: the official DIGIPIN vectors and a 2,500-point round trip
+  (`tests/test_digipin_v2.py`); `parse()` with the socket layer blocked over
+  every combination of its arguments, and a source scan that confines
+  network-capable imports to one function (`tests/test_no_network.py`).
 
 ### Tests and tooling
 - CI workflow (Python 3.10 to 3.14, plus the optional extras), a

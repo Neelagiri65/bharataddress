@@ -1,99 +1,169 @@
-# DIGIPIN module spec (bharataddress v0.3)
+# DIGIPIN in bharataddress
 
-Status: **draft / research only**. No code yet.
+Status: **implemented** in `bharataddress/digipin.py`, following India Post's
+DIGIPIN v2.0.0 standards revision (May 2026).
 
-## What DIGIPIN is
+An earlier version of this file was a pre-implementation draft. It described
+functions that were never built (`digipin_to_latlng`, `latlng_to_digipin`,
+`pincode_to_digipins`, `parse(addr, digipin="centroid")`) and the hyphenated
+format. None of that is current; this file replaces it.
 
-DIGIPIN ("Digital PIN") is a 10-character alphanumeric geocode launched by India Post (Department of Posts, Govt of India) in 2025. It encodes any point in India to a ~3.8 m × 3.8 m cell using a hierarchical 4×4 grid over a fixed bounding box. Unlike a PIN code, it identifies a *location*, not a delivery area.
+## Source
 
-- Format: `XXX-XXX-XXXX` (10 chars + 2 dashes), e.g. `M2J-T3L-747J`
-- Alphabet (16 symbols, ambiguous chars excluded): `2 3 4 5 6 7 8 9 C J K L M P F T`
-- Bounding box: longitude **63.5° E – 99.5° E**, latitude **2.5° N – 38.5° N** (EPSG:4326)
-- Levels: 10 nested 4×4 subdivisions. Each level adds 1 char and divides the cell into 16 children.
-- Level-10 cell size: ≈ 3.8 m on a side.
-- Reversible: a DIGIPIN decodes to the centre lat/lng of its level-10 cell.
+| | |
+|---|---|
+| Repository | <https://github.com/INDIAPOST-gov/digipin> (Apache-2.0) |
+| Commit read | `a15339e8fdea93b13ae0d7336e567c9ae6ceac8e` (default branch, 2026-05-29), read on 2026-12-24 |
+| Tag `v2.0.0` | `1f8be44900af67a3580eb5636db0dba82c6cdbdd`. Not an ancestor of the default branch, but `README.md`, `src/digipin.js`, `docs/DIGIPIN_Technical_Document.md` and `swagger.yaml` are byte-identical at both commits |
+| Files used | `README.md` ("DIGIPIN Representation Guidelines", "API Usage"), `docs/DIGIPIN_Technical_Document.md` (sections 2, 4 and 6), `src/digipin.js`, `swagger.yaml`, `docs/changelog.md` |
 
-## Sources
+## What a DIGIPIN is
 
-| Source | URL | License | Notes |
-|---|---|---|---|
-| Official India Post repo | github.com/INDIAPOST-gov/digipin | Apache-2.0 | Reference JS implementation + REST API (`/api/digipin/encode`, `/api/digipin/decode`). Authoritative algorithm. |
-| PyPI `digipin` (G Kiran) | pypi.org/project/digipin/ (v2.0.1, Jun 2025) | MIT | Pure-Python `encode(lat, lng) -> str` and `decode(code) -> (lat, lng)`. Mirrors the official algorithm. |
-| India Post portals | dac.indiapost.gov.in/mydigipin/home, /mypincode/menu | — | User-facing lookup; not an API. |
-| Pincode boundary polygons | data.gov.in (India Post pincode GeoJSON) | Govt OGDL | Needed for `pincode_to_digipins`. ~50 MB, v0.3 dataset add. |
+A 10-character code for a cell of about 3.8 m x 3.8 m, obtained by dividing a
+fixed bounding box into a 4x4 grid ten times over. It is a pure function of
+latitude and longitude. There is no registry, and no mapping between PIN codes
+and DIGIPINs.
 
-There is **no official mapping** between PIN code and DIGIPIN. PIN code → DIGIPIN coverage has to be derived by sampling the pincode polygon and encoding sample points.
+- Character set (16): `2 3 4 5 6 7 8 9 C F J K L M P T`, upper case.
+- Bounding box: latitude 2.5 to 38.5, longitude 63.5 to 99.5 (EPSG:4326).
+- Grid, north row first:
 
-## Public API
+  ```
+  F C 9 8
+  J 3 2 7
+  K 4 5 6
+  L M P T
+  ```
 
-All functions are pure, offline, and deterministic. New module: `bharataddress/digipin.py`.
+- A point on a grid line belongs to the cell to its north / east, except on
+  the top (38.5) and right (99.5) edges of the box, where it belongs to the
+  cell inside the box.
+- Decoding returns the centre of the level-10 cell.
+
+## Format rules (v2.0.0)
+
+Quoted from the upstream README:
+
+> For digital processing, storage, transmission, and interoperability, DIGIPIN
+> shall be maintained as a continuous 10-character identifier containing only
+> approved DIGIPIN characters. Hyphens (-) and other punctuation characters
+> are not permitted. For display purposes, spaces may optionally be used in a
+> 3-4-3 grouping pattern to improve readability.
+
+| Representation | Upstream status | In this library |
+|---|---|---|
+| `C4P8K63M4M` | Approved (with the DIGIPIN symbol in front) | **Canonical.** What `encode()` returns |
+| `C4P 8K63 M4M` | Acceptable display format | What `format_display()` returns. Accepted on input |
+| `C4P-8K6-3M4M` | Hyphens are not permitted | **Legacy.** Accepted on input only, because this library emitted it up to 0.4.1. Never emitted |
+| anything else | not defined | Rejected with `ValueError` |
+
+The DIGIPIN symbol is a logo, not a character. The library does not add it;
+a caller that displays a DIGIPIN to people should.
+
+## API
 
 ```python
-def digipin_to_latlng(code: str) -> tuple[float, float]:
-    """Decode a DIGIPIN to the centre lat/lng of its level-10 cell.
+from bharataddress import digipin
 
-    Raises ValueError if `code` is not a valid 10-char DIGIPIN.
-    """
-
-def latlng_to_digipin(lat: float, lng: float) -> str:
-    """Encode lat/lng to a 10-character DIGIPIN (formatted XXX-XXX-XXXX).
-
-    Raises ValueError if (lat, lng) is outside the India bounding box
-    (lat 2.5–38.5, lng 63.5–99.5).
-    """
-
-def pincode_to_digipins(pincode: str, level: int = 6) -> list[str]:
-    """Return DIGIPINs covering the area of a 6-digit PIN code.
-
-    `level` controls the cell granularity (1–10). Default 6 ≈ a few hundred
-    metres per cell, which is enough to tile a typical urban PIN code in a few
-    dozen codes. Returns [] if the pincode is unknown or its polygon is not
-    available in the bundled boundary dataset.
-    """
+digipin.encode(lat, lng)        # -> 'XXXXXXXXXX'; ValueError outside the box
+digipin.decode(code)            # -> (lat, lng), centre of the cell
+digipin.validate(code)          # -> bool
+digipin.canonical(code)         # -> 'XXXXXXXXXX' from any accepted form
+digipin.format_display(code)    # -> 'XXX XXXX XXX'
 ```
 
-### Integration into `parse()`
+`decode()`, `validate()`, `canonical()` and `format_display()` accept exactly
+three forms, case-insensitively, ignoring whitespace around the whole string:
 
-`ParsedAddress` gains one optional field:
+1. `XXXXXXXXXX`
+2. `XXX XXXX XXX` (single ASCII spaces, 3-4-3)
+3. `XXX-XXX-XXXX` (hyphens, 3-3-4)
+
+Everything else is rejected: a separator in any other position, mixed
+separators, double spaces, tabs, other punctuation, a wrong length, a
+character outside the set, and anything that is not a string. The error
+message says which of these it was.
+
+### Where this differs from the reference implementation
+
+- The grid arithmetic is a line-for-line port of `src/digipin.js`. Running the
+  upstream JavaScript and this module over the same 2,500-point grid and the
+  box corners gave identical codes and identical decoded coordinates to six
+  decimal places (one-off check, 2026-12-24).
+- Input handling is more lenient. The reference decoder rejects any space or
+  hyphen; this module also accepts the display form and the legacy form.
+- The reference decoder returns coordinates as strings rounded to six decimal
+  places. `decode()` returns unrounded floats.
+
+## Official vectors
+
+All are asserted in `tests/test_digipin_v2.py`.
+
+| Source | Input | Output |
+|---|---|---|
+| README, encode example | (13.11179621, 80.20264269) | `4T396F42L7` |
+| README, decode example | `4P3JK852C9` | ("12.971601", "77.594584") |
+| Technical document, section 6, Dak Bhawan | (28.622788, 77.213033) | `39J49LL8T4` |
+| README, representation table | `C4P8K63M4M` | display `C4P 8K63 M4M` |
+
+## Where upstream contradicts itself
+
+1. **Dak Bhawan is printed as `39J 49L L8T4`** in section 6 of the technical
+   document: spaces in a 3-3-4 grouping. Section 2 of the same document and
+   the README permit only 3-4-3 (`39J 49LL 8T4`). The characters are right;
+   the spacing is a leftover from the hyphenated layout. This library rejects
+   3-3-4 with spaces, so that string, copied verbatim from the official
+   document, does not validate.
+2. **`swagger.yaml` pairs (13.067526, 80.270956) with `4T396F42L7`** in its
+   examples, in both directions. The reference algorithm gives `4T38MJK524`
+   for that point, and `4T396F42L7` is the code of the README's point
+   (13.11179621, 80.20264269). The swagger pair is not used as a vector.
+3. **The reference decoder is stricter than the README.** The README allows
+   spaces for display; `getLatLngFromDigiPin` rejects them. That is
+   consistent with "display only", but it means the display form cannot be
+   passed back to the reference API.
+4. The README marks a bare `C4P8K63M4M` as "DIGIPIN symbol missing", while its
+   own API returns exactly that. The symbol rule is about presentation to
+   people, not about data.
+
+## DIGIPIN and `parse()`
+
+`ParsedAddress.digipin` is set only when the caller supplies coordinates:
 
 ```python
-digipin: str | None  # populated only when a lat/lng is known
+parse("Plot 88, Basheer Bagh, Hyderabad 500001", latlng=(17.3850, 78.4867)).digipin
+# '422594J546'
+parse("Plot 88, Basheer Bagh, Hyderabad 500001").digipin
+# None
 ```
 
-In v0.3 the parser does **not** geocode addresses to lat/lng on its own (no geocoder is bundled). `digipin` is populated in two cases:
+Up to 0.4.1, `parse()` filled the field from the pincode's centroid. A
+centroid is the middle of a postal area that can span kilometres; ten DIGIPIN
+characters name a cell of about 3.8 m. The value claimed a precision that did
+not exist, so it is no longer emitted. Callers who still want it ask by name:
 
-1. **User passes a hint**: `parse(addr, latlng=(12.97, 77.59))` → encode and attach.
-2. **PIN code centroid fallback** (opt-in via `parse(addr, digipin="centroid")`): if the bundled pincode dataset has a centroid for the resolved PIN code, encode that. The result is marked low-confidence in `components_found` because a centroid is not the address.
+```python
+from bharataddress import geocoder
+geocoder.digipin_for_pincode_centroid("500001")
+# '4225C78M77'
+```
 
-Default behaviour stays unchanged (`digipin` is `None`), so v0.1 callers see no difference.
+Its docstring carries the caveat. `latitude` and `longitude` on the parsed
+result are still the centroid.
 
-## Implementation approach
+## Network
 
-Two options, in order of preference:
+None. `digipin.py` imports only `re`. The official REST API is not used.
 
-1. **Vendor the algorithm** (preferred). Port the ~80 lines of encode/decode from the official `INDIAPOST-gov/digipin` JS into `bharataddress/digipin.py`. Keeps the zero-dependency promise from v0.1 intact, keeps the algorithm auditable in-tree, and avoids a new runtime dep that ships its own bounding box constants.
-2. **Depend on PyPI `digipin`**. Add `digipin>=2.0.1` as a runtime dep and wrap it. Faster to ship but breaks the "zero runtime deps" property and couples us to a 1-maintainer package.
+## Licence
 
-Decision: **vendor**. The algorithm is ~80 lines, Apache-2.0, and stable since launch. Add a unit test that round-trips 1,000 random points and asserts agreement with a vendored set of golden vectors lifted from the official repo's test suite.
+`bharataddress/digipin.py` is a translation of Apache-2.0 code and stays under
+Apache-2.0. Its header retains the upstream notice and lists the modifications
+with their dates. See `NOTICE` and `LICENSES/Apache-2.0-digipin.txt`.
 
-`pincode_to_digipins` is a separate problem and a separate dataset:
+## Not implemented
 
-- Add `bharataddress/data/pincode_boundaries.geojson` (or a sliced binary format) at build time via a new `scripts/build_pincode_boundaries.py`. Source: data.gov.in pincode GeoJSON.
-- At call time: load the polygon for the pincode (lazy, lru_cache like `pincode.py`), tile it at the requested level by walking the DIGIPIN grid, and return cells whose centre falls inside the polygon.
-- Bundle size impact: GeoJSON for ~19k pincodes is large (~50 MB). Likely ship as a separate optional package `bharataddress-boundaries` so the core wheel stays small. `pincode_to_digipins` raises a clear `MissingDataError` if the optional package isn't installed.
-
-## Out of scope for v0.3
-
-- Reverse geocoding DIGIPIN → street address.
-- Encoding points outside India (the bounding box is hard-coded by India Post).
-- Any network call. The official REST API is **not** used at runtime.
-- Pincode → single DIGIPIN. A PIN code is an area; collapsing it to one DIGIPIN is misleading. Callers get a list.
-
-## Test plan
-
-- Round-trip: encode → decode → encode is stable for 10k random valid points.
-- Golden vectors: 50 (lat, lng, expected_digipin) tuples lifted from the official repo, must match exactly.
-- Bounds: points outside the India bbox raise `ValueError`.
-- `pincode_to_digipins("560001", level=6)` returns ≥ 1 cell, all of which decode back inside the Bangalore GPO polygon.
-- `parse(addr, latlng=(...))` populates `digipin` and serialises through `to_dict()`.
-- Architectural constraint: `socket.socket` monkeypatch — no network during any digipin call.
+- Covering a pincode's area with DIGIPIN cells. It needs boundary polygons the
+  package does not ship.
+- Shorter, lower-level codes (fewer than ten characters).
+- Finding a DIGIPIN inside free address text.

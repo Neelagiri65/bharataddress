@@ -219,8 +219,86 @@ def test_alias_tables_are_consistent():
     assert len(A.STATES) == 36 and len(set(A.STATES)) == 36
     assert set(table.reference) == set(A.STATES)
     for e in table.entries:
-        assert e["source"].startswith("http"), e
-        assert e["retrieved"] and e["evidence"], e
+        if "source" in e:
+            assert e["source"].startswith("http"), e
+            assert e["retrieved"] and e["evidence"], e
+        else:
+            # Another spelling of the name the directory prints, with a reason.
+            assert e["reason"].strip() and e["kind"] in ("spelling", "alias"), e
+            assert "rewrites_directory_label" not in e, e
+
+
+def _overlay(*entries):
+    reference = json.loads(A.REFERENCE_PATH.read_text(encoding="utf-8"))
+    return A.DistrictTable(reference, {"entries": list(entries)})
+
+
+def test_overlay_entry_needs_a_source_or_a_reason():
+    base = {"state": "Assam", "canonical": "Kamrup Metro", "aliases": ["Kamrup Metropolitan"],
+            "kind": "spelling"}
+    assert _overlay({**base, "reason": "longer form of the same name"}).problems == []
+    assert any("source" in p for p in _overlay(base).problems)
+    # A reason does not replace the dated source of an entry that changes
+    # the name the directory prints.
+    rewrite = {**base, "reason": "x", "rewrites_directory_label": "KAMRUP METRO"}
+    assert any("source" in p for p in _overlay(rewrite).problems)
+    assert any("source" in p for p in _overlay({**base, "kind": "rename", "reason": "x"}).problems)
+
+
+def test_an_alias_never_merges_two_districts():
+    merge = {"state": "Assam", "canonical": "Kamrup Metro", "aliases": ["Kamrup"],
+             "kind": "alias", "reason": "wrong on purpose"}
+    assert any("already resolves" in p for p in _overlay(merge).problems)
+    table = A.load_district_table()
+    canon = {(s, A.key(n)): n for s, names in table.reference.items() for n in names}
+    for e in table.entries:
+        for alias in e["aliases"]:
+            assert canon.get((e["state"], A.key(alias)), e["canonical"]) == e["canonical"], e
+
+
+def test_spellings_found_missing_by_the_district_recall_diagnosis():
+    table = A.load_district_table()
+    an, ap = "Andaman and Nicobar Islands", "Andhra Pradesh"
+    assert table.resolve(an, "South Andaman") == "South Andamans"
+    assert table.resolve(ap, "Visakhapatnam") == "Visakhapatanam"
+    for spelling in ("Alluri Seetharama Raju", "Alluri Sitarama Raju", "Alluri Seetarama Raju",
+                     "ALLURI SITHARAMARAJU", "Alluri seetharamaraju"):
+        assert table.resolve(ap, spelling) == "Alluri Sitharama Raju", spelling
+    assert table.resolve(ap, "Ananthapuramu") == "Anantapur"
+    assert table.resolve(ap, "ANANTHAPURAMU(D)") == "Anantapur"
+    assert table.resolve(ap, "Ananthapuramu (D)") == "Anantapur"
+    # Not known outside its own state.
+    assert table.resolve("Telangana", "Visakhapatnam") is None
+    # Kamrup and Kamrup Metro are different districts: related through the
+    # lineage table only, never through an alias.
+    assert table.resolve("Assam", "Kamrup") == "Kamrup"
+    assert table.resolve("Assam", "Kamrup Metro") == "Kamrup Metro"
+    assert table.resolve("Assam", "Kamrup Metropolitan") == "Kamrup Metro"
+    index = table.alias_index()
+    assert "Kamrup" not in index["Assam"] and "Kamrup Metro" not in index["Assam"]
+    for e in table.entries:
+        if e["state"] == "Assam" and e["canonical"] in ("Kamrup", "Kamrup Metro"):
+            assert A.key("Kamrup") not in {A.key(a) for a in e["aliases"]}
+            assert A.key("Kamrup Metro") not in {A.key(a) for a in e["aliases"]}
+
+
+def test_alias_file_of_the_build_carries_the_new_spellings(built):
+    index = load(built["out"], "district_aliases.json")
+    assert index["Andaman and Nicobar Islands"]["South Andaman"] == "South Andamans"
+    ap = index["Andhra Pradesh"]
+    assert ap["Visakhapatnam"] == "Visakhapatanam"
+    assert ap["Ananthapuramu"] == "Anantapur" and ap["Ananthapuramu (D)"] == "Anantapur"
+    assert ap["Alluri Seetharama Raju"] == "Alluri Sitharama Raju"
+    assert ap["Alluri Sitarama Raju"] == "Alluri Sitharama Raju"
+    assert index["Assam"]["Kamrup Metropolitan"] == "Kamrup Metro"
+
+
+def test_a_written_form_is_not_offered_as_a_city_name():
+    import cities as C
+    old = C.district_old_names(A.load_district_table())
+    names = old[("Andhra Pradesh", "Anantapur")]
+    assert "Ananthapuramu" in names and "Ananthapuramu (D)" not in names
+    assert old[("Andhra Pradesh", "Visakhapatanam")] == ["Visakhapatnam"]
 
 
 def test_state_aliases():
@@ -451,11 +529,16 @@ def test_refuses_to_write_inside_the_repository(tmp_path):
 # ---------------------------------------------------------------- gates
 
 def test_all_gates_pass_on_the_fixture(built):
-    results = G.run_gates(built["out"], built["src"])
+    # Gate 12 needs a pincode-to-district reference; here a synthetic one that
+    # repeats the table (tests/test_directory_build_lgd_gate.py covers the gate).
+    reference = {pin: [{"district": r["district"], "state": r["state"]}]
+                 for pin, r in built["pincodes"].items()}
+    results = G.run_gates(built["out"], built["src"], lgd_pincode_districts=reference)
     assert [r["name"] for r in results] == [
         "key-count", "states", "no-nulls", "prefix-rule", "districts", "india-box",
-        "centroids", "schema", "manifest", "deterministic", "city-names"]
+        "centroids", "schema", "manifest", "deterministic", "city-names", "lgd-agreement"]
     assert all(r["passed"] for r in results), [r for r in results if not r["passed"]]
+    assert G.release_ready(results)
 
 
 def test_gate_key_count_fails_when_too_many_pincodes_drop(tmp_path):
@@ -547,9 +630,12 @@ def test_command_line_round_trip(tmp_path):
              "--baseline", "none")
     assert r.returncode == 0, r.stderr
     assert "== build report ==" in r.stdout and "centroids" in r.stdout
+    # Without an LGD pincode-to-district reference gate 12 is skipped, and a
+    # skipped gate is not a pass: the exit status is 2, not 0.
     r = _cli("gates.py", "--out-dir", out, "--input", src, "--baseline", "none")
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert "11 of 11 gates passed" in r.stdout
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "11 of 12 gates passed, 0 failed, 1 skipped" in r.stdout
+    assert "NOT RELEASE-READY" in r.stdout
 
     # Any failing gate makes the command exit non-zero.
     (out / "localities.json").write_text("{}", encoding="utf-8")
@@ -578,4 +664,5 @@ def test_header_spelling_variants_are_accepted(tmp_path):
     out = tmp_path / "official"
     B.build(path, out, retrieved="2026-01-02", snapshot="2025-12-30")
     results = G.run_gates(out, path)
-    assert all(r["passed"] for r in results), [r for r in results if not r["passed"]]
+    assert all(r["passed"] for r in results[:11]), [r for r in results if not r["passed"]]
+    assert results[11]["status"] == "SKIPPED"

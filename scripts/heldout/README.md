@@ -73,6 +73,20 @@ Three matching rules, defined in `scoring.py`:
   100% by construction. The directory itself is judged separately, against
   the LGD district list, when it is rebuilt.
 
+Two more district tracks are **reported only** and are never folded into
+the canonical figure:
+
+- **directory**: gold and prediction are each resolved by state through the
+  directory build's tables (`scripts/directory/district_reference.json` and
+  `district_overlay.json`), after the written forms `District`, `Dist` and
+  `(D)` are removed; they match when the canonical rule matches or both
+  resolve to the same district of the same state.
+- **lineage** ("lineage-compatible"): the directory rule, or one district
+  was carved out of the other according to the **sourced** entries of
+  `scripts/directory/district_lineage.json`. Siblings of one split do not
+  match. `--include-unverified-lineage` lets unverified entries count too;
+  the output and the JSON say so, and such a figure must be labelled.
+
 Each field reports precision, recall and F1 with support counts and a 95%
 percentile bootstrap interval over rows (2,000 resamples, seed 0).
 
@@ -80,6 +94,59 @@ The alias tables in `scoring.py` contain public facts only: postal codes for
 states, spelling variants and official renames. Extending them by looking at
 which rows fail is tuning, and rule 2 forbids it. Any change to them changes
 the canonical numbers and must be recorded with the result.
+
+## The district gate was withdrawn (2026-12-24)
+
+The owner has withdrawn the held-out district-recall threshold of 0.70. The
+labels copy the district the address writes, which on bank rows is among
+the districts LGD lists for the pincode on only about 63% of rows, so a
+table identical to the government mapping would score about 0.60. A correct
+table could not pass, so the directory is now gated on its agreement with an
+LGD pincode-to-district reference instead (gate A).
+
+- **Gate A (pass or fail)** is gate 12 of `scripts/directory/gates.py`: at
+  least 0.93 of the pincodes must carry a district that the reference lists
+  for them. It is not run from this folder. See `docs/DIRECTORY_BUILD.md`,
+  section 11, which also defines the reference file format.
+- **Measure B (reported, must not fall)** is produced here:
+
+  ```
+  python3 scripts/heldout/score.py $WORK/heldout.jsonl \
+      --lgd-pincode-districts $WORK/lgd_pincode_districts.csv
+  ```
+
+  For all rows and for each source group it prints district recall on the
+  rows whose labelled district the reference confirms for the row's
+  labelled pincode: the row's pincode is in the reference, the label
+  resolves to a district through the directory tables, and that district is
+  one the reference lists for the pincode. The parser's output plays no
+  part in choosing the rows. The canonical, directory and lineage figures
+  are printed side by side, each with the 95% bootstrap interval over rows.
+  The reference file stays outside the repository; the script refuses a
+  path inside it.
+- Canonical district recall on all rows is still printed. It is a reported
+  figure, not a gate.
+
+Recorded values, from the diagnosis of 2026-12-24. **Mirror data and a
+third-party LGD snapshot, not official files**:
+
+| Measure | Shipped table | Rebuilt from the mirror |
+|---|---|---|
+| A. Table district is in the reference's set for the pincode | 0.711 | 0.945 |
+| B. Canonical district recall on confirmed rows, bank (1,320 rows, 103 pincodes) | 0.509 | 0.792 |
+
+These were computed by the diagnosis's own scripts, whose name resolver
+also accepted similar spellings and whose intervals for B resampled
+pincodes (0.36 to 0.66, and 0.66 to 0.91). Gate 12 as implemented accepts
+exact names and aliases only and reads 0.909 on the same mirror build and
+snapshot, which is below the floor (`docs/DIRECTORY_BUILD.md`, section 11).
+B has not yet been measured with `score.py` itself; record the value here,
+with the commit, when it is.
+
+The spellings that the diagnosis found unknown were added to the directory
+build's alias overlay, with reasons, by the owner's decision. They were not
+added to `DISTRICT_ALIASES` in `scoring.py`, so the canonical numbers are
+unchanged.
 
 ## Baseline to reproduce
 

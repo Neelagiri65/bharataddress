@@ -1,0 +1,179 @@
+{
+ "note": "Districts created by a split, with the district(s) they were carved out of. Lookups are by (state, district); every name is a canonical name of district_reference.json. 'year' is the year the new district came into being. The sourcing standard is that of district_overlay.json: 'source' names a public page that was fetched on the 'retrieved' date and that states the split for this district, and 'evidence' is a short quotation from it. 'evidence' may join two fragments of the page with ' ... ', and parent names are written as the directory's canonical names whatever spelling the page uses. An entry that no fetched page backs has 'source': 'unverified'; it is kept here for review, the build counts it in BUILD_REPORT.json and writes nothing for it. Only districts CREATED by a split are listed: an older district that merely gained or lost territory in a reorganisation (East Godavari took in part of West Godavari in 2022) has no entry. Two districts that are different districts are never joined by an alias; this table is the only place that relates them (Kamrup and Kamrup Metro).",
+ "entries": [
+  {
+   "state": "Andhra Pradesh",
+   "district": "Alluri Sitharama Raju",
+   "parents": [
+    "East Godavari",
+    "Visakhapatanam"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Alluri_Sitharama_Raju_district",
+   "evidence": "It was formed from Paderu revenue division of Visakhapatnam district ... Rampachodavaram revenue division of East Godavari district",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (allurisitharamaraju.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Visakhapatnam for the directory's Visakhapatanam."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Anakapalli",
+   "parents": [
+    "Visakhapatanam"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Anakapalli_district",
+   "evidence": "It was formed on 4 April 2022 from Anakapalli and Narsipatnam revenue divisions of the old Visakhapatnam district.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (anakapalli.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Visakhapatnam for the directory's Visakhapatanam."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Annamayya",
+   "parents": [
+    "Chittoor",
+    "Y.S.R."
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Annamayya_district",
+   "evidence": "was formed on 4 April 2022 from parts of the former Chittoor and YSR Kadapa districts.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (annamayya.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes YSR Kadapa for the directory's Y.S.R.."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Bapatla",
+   "parents": [
+    "Guntur",
+    "Prakasam"
+   ],
+   "year": 2022,
+   "source": "https://bapatla.ap.gov.in/about-district/",
+   "evidence": "Guntur District was divided into Three Districts i.e., Guntur (18 Mandals) ... 13 Mandals from Prakasam District merged into Bapatla District.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Official district page. It cites Gazette No. 939 of 26 January 2022 and lists Bapatla (25 mandals) as one of the three districts."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Eluru",
+   "parents": [
+    "Krishna",
+    "West Godavari"
+   ],
+   "year": 2022,
+   "source": "https://eluru.ap.gov.in/about-district/",
+   "evidence": "Eluru district is carved out of the part of old West Godavari District along with 8 mandals from old Krishna District",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Official district page."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Kakinada",
+   "parents": [
+    "East Godavari"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Kakinada_district",
+   "evidence": "The district was formed from Kakinada and Peddapuram revenue divisions from East Godavari district.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (kakinada.ap.gov.in/about-district/) was fetched on the same date and says only that the district is newly formed."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Konaseema",
+   "parents": [
+    "East Godavari"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Konaseema_district",
+   "evidence": "It was carved out of East Godavari district on 4 April 2022 by the Government of Andhra Pradesh.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (konaseema.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "NTR",
+   "parents": [
+    "Krishna"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/NTR_district",
+   "evidence": "The district was carved out of Krishna district, with Vijayawada revenue division.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (ntr.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Nandyal",
+   "parents": [
+    "Kurnool"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Nandyal_district",
+   "evidence": "Formed on 4 April 2022 after being bifurcated from Kurnool district, it is situated within the Rayalaseema region.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (nandyal.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Palnadu",
+   "parents": [
+    "Guntur"
+   ],
+   "year": 2022,
+   "source": "https://palnadu.ap.gov.in/about-district/",
+   "evidence": "officially formed on April 4, 2022, by bifurcating the Guntur district.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Official district page."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Parvathipuram Manyam",
+   "parents": [
+    "Srikakulam",
+    "Vizianagaram"
+   ],
+   "year": 2022,
+   "source": "https://parvathipurammanyam.ap.gov.in/about-district/",
+   "evidence": "The district was formed with some parts carved from the neighbouring districts of Srikakulam and Vizianagaram.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Official district page."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Sri Sathya Sai",
+   "parents": [
+    "Anantapur"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Sri_Sathya_Sai_district",
+   "evidence": "It was formed on 4 April 2022 from parts of the erstwhile Anantapur district.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (srisathyasai.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve."
+  },
+  {
+   "state": "Andhra Pradesh",
+   "district": "Tirupati",
+   "parents": [
+    "Chittoor",
+    "SPSR Nellore"
+   ],
+   "year": 2022,
+   "source": "https://en.wikipedia.org/wiki/Tirupati_district",
+   "evidence": "Gudur and Sullurupeta revenue divisions from Nellore district ... Tirupati revenue division from Chittoor district.",
+   "retrieved": "2026-12-24",
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (tirupati.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Nellore for the directory's SPSR Nellore."
+  },
+  {
+   "state": "Assam",
+   "district": "Kamrup Metro",
+   "parents": [
+    "Kamrup"
+   ],
+   "year": 2003,
+   "source": "https://kamrupmetro.assam.gov.in/about-us/history",
+   "evidence": "The district Kamrup Metro was created bifurcating the old Kamrup district on 3",
+   "retrieved": "2026-12-24",
+   "note": "Official district page (the directory prints KAMRUP METRO). The fetched text of the sentence breaks off after 'on 3'; the page states the parent, the date was not read from it, and 'year' is not taken from this page."
+  }
+ ]
+}

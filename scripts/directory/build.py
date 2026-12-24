@@ -9,7 +9,8 @@ one row per post office, with the columns
 Output, written to --out-dir:
 
     pincodes.json          pincode -> record (same schema as today, keys added:
-                           city_source, city_aliases, districts, ambiguous)
+                           city_source, city_aliases, districts, ambiguous,
+                           former_districts)
     localities.json        pincode -> sorted lower-case office names
     district_aliases.json  state -> {old or variant district name -> canonical}
     SOURCES.json           provenance manifest for the three files above
@@ -25,6 +26,8 @@ Rules (see docs/DIRECTORY_BUILD.md):
   * `city` comes from the metro map, else from the pincode's head office when
     its postal division carries its name, else it is the district name;
     `city_source` says which (scripts/directory/cities.py);
+  * `former_districts` lists the district(s) the record's district was carved
+    out of, for the sourced entries of district_lineage.json only;
   * centroids are the per-pincode median of the directory's own office
     coordinates, after rejecting points outside India, outside the pincode's
     state extent or far from the pincode's other offices.
@@ -57,7 +60,7 @@ import aliases as A  # noqa: E402
 import cities as C  # noqa: E402
 
 BUILD_SCRIPT = "scripts/directory/build.py"
-BUILD_VERSION = "1.2.0"
+BUILD_VERSION = "1.3.0"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DATA = REPO_ROOT / "bharataddress" / "data"
 
@@ -380,7 +383,11 @@ def apply_overrides(winners: dict, overrides: dict, table: A.DistrictTable) -> i
 
 
 def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | None = None,
-                 metro: C.MetroMap | None = None):
+                 metro: C.MetroMap | None = None, lineage: A.DistrictLineage | None = None):
+    lineage = lineage or A.load_district_lineage(table=table)
+    if lineage.problems:
+        raise SystemExit("district_lineage.json is inconsistent:\n  "
+                         + "\n  ".join(lineage.problems))
     metro = metro or C.load_metro_map(table=table)
     if metro.problems:
         raise SystemExit("metro_cities.json is inconsistent:\n  " + "\n  ".join(metro.problems))
@@ -426,6 +433,14 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
             rec["districts"] = w["listing"]
         if w["ambiguous"]:
             rec["ambiguous"] = True
+        # Parents of a district created by a split. Sourced entries only; an
+        # unverified entry is counted and nothing is written for it.
+        former = lineage.parents(w["state"], w["district"])
+        if former:
+            rec["former_districts"] = former
+            counts["lineage_records_with_former_districts"] += 1
+        elif lineage.parents(w["state"], w["district"], include_unverified=True):
+            counts["lineage_records_withheld_unverified"] += 1
         pincodes[pin] = rec
         names = sorted({o.lower() for o in offices})
         if names:
@@ -465,7 +480,8 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
     for pin, rec in pincodes.items():
         if pin in centroids:
             # Rebuild the record so that the key order stays stable.
-            extra = {k: rec.pop(k) for k in ("districts", "ambiguous") if k in rec}
+            extra = {k: rec.pop(k) for k in ("districts", "ambiguous", "former_districts")
+                     if k in rec}
             rec["latitude"], rec["longitude"] = centroids[pin]
             rec.update(extra)
     stats["input_distinct_pincodes"] = len(pins)
@@ -602,7 +618,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
           baseline_path: Path | None = None, lgd_path: Path | None = None,
           table: A.DistrictTable | None = None,
           overrides: dict | None = None,
-          metro: C.MetroMap | None = None) -> dict:
+          metro: C.MetroMap | None = None,
+          lineage: A.DistrictLineage | None = None) -> dict:
     """Run the build and write every output file. Returns the build report."""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", retrieved or ""):
         raise SystemExit("--retrieved must be an ISO date, YYYY-MM-DD")
@@ -618,7 +635,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
 
     if overrides is None:
         overrides = A.load_overrides()
-    pincodes, localities, stats = build_tables(input_path, table, overrides, metro)
+    lineage = lineage or A.load_district_lineage(table=table)
+    pincodes, localities, stats = build_tables(input_path, table, overrides, metro, lineage)
     alias_index = table.alias_index()
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -650,7 +668,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
     }
     described = {
         "pincodes.json": "pincode -> state, district, city, city_source, city_aliases, "
-                         "offices, latitude, longitude, districts, ambiguous",
+                         "offices, latitude, longitude, districts, ambiguous, "
+                         "former_districts",
         "localities.json": "pincode -> sorted lower-case post office names",
         "district_aliases.json": "state -> {old or variant district name -> canonical name}; "
                                  "names from the directory, mapping from "
@@ -682,6 +701,9 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
                          "city taken from scripts/directory/metro_cities.json, else from the "
                          "pincode's head office when its postal division carries its name, "
                          "else set to the district name (city_source says which); "
+                         "former_districts added from the sourced entries of "
+                         "scripts/directory/district_lineage.json (the district or districts "
+                         "the record's district was carved out of); "
                          "coordinates are the per-pincode median of office coordinates.",
     }
     (out_dir / "SOURCES.json").write_bytes(
@@ -701,6 +723,16 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
             "with_aliases": sum(1 for r in pincodes.values() if r.get("city_aliases")),
             "city_equals_district": sum(1 for r in pincodes.values()
                                         if A.key(r["city"]) == A.key(r["district"])),
+        },
+        "lineage": {
+            "entries": len(lineage.entries),
+            "entries_sourced": len(lineage.sourced()),
+            "entries_unverified": len(lineage.unverified()),
+            "records_with_former_districts": stats.get(
+                "lineage_records_with_former_districts", 0),
+            "records_withheld_unverified": stats.get(
+                "lineage_records_withheld_unverified", 0),
+            "unverified": [f"{s} / {d}" for s, d in lineage.unverified()],
         },
         "centroids": with_centroid,
         "centroid_coverage": round(with_centroid / len(pincodes), 5) if pincodes else 0.0,
@@ -736,6 +768,11 @@ def print_report(report: dict, out=sys.stdout) -> None:
     p(f"city: {c['sources']}; distinct (state, city) {c['distinct_cities']:,}; distinct names "
       f"{c['distinct_city_names']:,}; with aliases {c['with_aliases']:,}; equal to the district "
       f"{c['city_equals_district']:,}; head-office rows {i.get('rows_head_office', 0):,}")
+    ln = report["lineage"]
+    p(f"lineage: {ln['entries']} entries, {ln['entries_sourced']} sourced, "
+      f"{ln['entries_unverified']} unverified; records given former_districts "
+      f"{ln['records_with_former_districts']:,}; records withheld because the entry is "
+      f"unverified {ln['records_withheld_unverified']:,}")
     p(f"unresolved state labels {len(i['unresolved_state_labels'])}: {i['unresolved_state_labels']}")
     p(f"unresolved district labels {len(i['unresolved_district_labels'])}: "
       f"{i['unresolved_district_labels']}")

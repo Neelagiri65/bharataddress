@@ -1,3 +1,5 @@
+import pytest
+
 from bharataddress import is_deliverable, parse, validate
 from bharataddress.parser import ParsedAddress
 
@@ -78,3 +80,31 @@ def test_docstring_states_the_definition_and_makes_no_delivery_claim():
     doc = " ".join(is_deliverable.__doc__.split())
     assert "pincode is a key in the embedded directory AND" in doc
     assert "does not mean" in doc
+
+
+# --- state labels of the directory before 0.6.0 ------------------------------
+
+
+@pytest.mark.parametrize(
+    "pin,label",
+    [
+        ("605001", "Pondicherry"), ("605001", "Puducherry"),
+        ("180001", "Jammu & Kashmir"), ("180001", "Jammu and Kashmir"),
+        ("682555", "Lakshdweep"), ("751001", "Orissa"),
+        ("500001", "Andhra Pradesh"),  # successor pair, as for the contradiction issues
+    ],
+)
+def test_an_old_label_of_the_records_state_is_not_a_state_mismatch(pin, label):
+    from bharataddress import ParsedAddress, validate
+
+    report = validate(ParsedAddress(raw="x", cleaned="x", pincode=pin, state=label))
+    assert report["issues"] == []
+    assert report["fields"]["state"] == 1.0
+
+
+def test_another_state_is_still_a_state_mismatch():
+    from bharataddress import ParsedAddress, validate
+
+    report = validate(ParsedAddress(raw="x", cleaned="x", pincode="605001", state="Kerala"))
+    assert report["issues"] == ["state mismatch: parsed='Kerala' expected='Puducherry'"]
+    assert report["fields"]["state"] == 0.4

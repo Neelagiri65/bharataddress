@@ -1,7 +1,9 @@
 """Six-digit numbers that begin with 0 or 9, written where a pincode goes.
 
-India Post allocates no pincode beginning with 0 or 9, so such a number is
-never returned as the pincode. Written at the end of an address or after a
+India Post allocates no civil pincode beginning with 0 or 9, so such a number
+is not returned as the pincode unless it is a directory key. Since 0.6.0 two
+are: the official file lists the Army Postal Service numbers 900056 and
+900099 (the last test of this file). Written at the end of an address or after a
 PIN label it is still what the writer meant as the pincode, so it is reported
 in ``pincode_not_in_directory`` and kept out of the text fields, exactly as a
 number such as ``499999`` is.
@@ -155,3 +157,14 @@ def test_validate_names_the_number():
     report = validate(parse("Plot 9, MG Road, Pune 999999"))
     assert any("999999" in text for text in report["issues"])
     assert report["is_deliverable"] is False
+
+
+@pytest.mark.parametrize("number", ["900056", "900099"])
+def test_the_two_army_postal_service_keys_are_returned_in_pincode_position(number):
+    record = pincode.lookup(number)
+    result = parse(f"Camp Office, {record['city']} {number}")
+    assert result.pincode == number
+    assert result.state == record["state"]
+    assert _reported(result) == []
+    # Not in pincode position: left alone, like any other number.
+    assert parse(f"Order {number}, Camp, Pune").pincode is None

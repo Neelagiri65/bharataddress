@@ -63,7 +63,8 @@ community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
   `Prayagraj`, `Mysuru`, `Belagavi` and so on. The old name is in the
   record's `city_aliases`; written in an address it agrees with the pincode,
   and `stated_city` keeps what was written.
-- **District names follow the LGD list**: `Ahmedabad` (the postal file writes
+- **District names were reconciled with the LGD list** (31 take its
+  spelling; the others keep the postal file's): `Ahmedabad` (the postal file writes
   `Ahmadabad`), `North 24 Parganas`, `Bengaluru Urban`, `Chhatrapati
   Sambhajinagar`, `Dharashiv`, `Khandwa (East Nimar)`. Districts created by a
   split are returned as the current district (`Anakapalli`, `NTR`, `Tirupati`)
@@ -78,14 +79,24 @@ community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
   16,459 did. `digipin_for_pincode_centroid()` changes with them.
 - **Two Army Postal Service pincodes resolve**: 900056 and 900099, as the
   official file lists them. No other number beginning with 9 does.
-- `validate()` accepts an alias of the record's city as the same city.
+- `validate()` accepts an alias of the record's city as the same city, and
+  an old label or spelling of the record's state (`Pondicherry`, `Jammu &
+  Kashmir`, `Orissa`; Andhra Pradesh on a Telangana pincode) as the same
+  state.
 - `language.from_state()` is new; the language lookup works for old and
   current state names (it returned nothing for Puducherry and Lakshadweep
   pincodes under the new names).
 - The well-known-city gazetteer reads `city_aliases`. Ten names that are a
   district in one state and a town in another (`Udaipur`, `Sagar`, `Patan`,
   `Ramgarh`, `Raigarh`, `Rajgarh`, `Pali`, `Sultanpur`, `Fatehabad`,
-  `Maharajganj`) are listed as shared and give no state.
+  `Maharajganj`) are listed as shared and give no state. That list was
+  written by hand.
+- **The gazetteer knows different city names.** It is built from the
+  directory's `city` column. Of the 595 names it knew, 181 are gone (towns
+  and old spellings that were city values of the earlier table, such as
+  `Agartala`, `Bhuj`, `Davanagere`) and 319 district and alias names are
+  new; it knows 733. With no pincode, an address that names one of the 181
+  and no state gets no state.
 
 **Measured, not tuned**
 
@@ -97,6 +108,35 @@ community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
   file); locality 0.807 to 0.835; sub_locality 0.481 to 0.541; the other
   three unchanged. The regression gate reads the six non-administrative
   fields and passes without a change to its stored baseline.
+- **Held-out set (4,566 rows, labels made by a language model; never tuned
+  against; `scripts/heldout/score.py`). District results fell on the strict
+  track and rose on the lineage track:**
+
+  | Canonical district recall | Before | After |
+  |---|---|---|
+  | all rows | 0.564 | 0.398 |
+  | bank rows | 0.390 | 0.509 |
+  | company-registry rows | 0.904 | 0.179 |
+
+  | Lineage-compatible district recall | Before | After |
+  |---|---|---|
+  | all rows | 0.626 | 0.830 |
+  | bank rows | 0.483 | 0.762 |
+  | company-registry rows | 0.908 | 0.963 |
+
+  The lineage track counts a district and the district it was split from as
+  a match. On the registry rows the table now answers with a district
+  created by a split where the label has the district it was split from;
+  that reading comes from the aggregates (strict 0.179, lineage 0.963), not
+  from looking at rows. Lenient city recall on registry rows fell from 0.900
+  to 0.453, the effect of the coarser `city`. Pincode F1 0.997 to 0.999;
+  canonical state F1 0.988 unchanged. Section 11 of
+  `docs/DIRECTORY_BUILD.md` says district recall on the rows a pincode-level
+  LGD reference confirms must not fall; that figure cannot be computed
+  without the reference, and the strict all-rows figure did fall.
+- Speed on the 200 public inputs, old and new trees run alternately on a
+  loaded machine: 4,091 to 4,500 addresses per second before, 3,897 to 4,116
+  after.
 - Mutation suite: mismatch raised on 399 of 400 swapped addresses (389
   before) and on 0 of 400 originals (0 before).
 - Licence: the directory is published under the Government Open Data License

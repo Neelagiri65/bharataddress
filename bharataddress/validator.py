@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import pincode as _pincode
+from . import states as _states
 from .parser import MISMATCH_CODES, ParsedAddress, find_contradictions
 
 
@@ -103,7 +104,13 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
 
     if parsed.state:
         if rec and rec.get("state"):
-            ok = _norm(parsed.state) == _norm(rec["state"])
+            # An old label or another spelling of the record's state
+            # ("Pondicherry" for "Puducherry", "Jammu & Kashmir") is the same
+            # state, and so is the other state of a successor pair, exactly
+            # as for the contradiction issues.
+            ok = _norm(parsed.state) == _norm(rec["state"]) or _states.same_state(
+                parsed.state, rec["state"]
+            )
             fields["state"] = 1.0 if ok else 0.4
             if not ok:
                 issues.append(

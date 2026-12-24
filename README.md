@@ -138,7 +138,10 @@ The method is in `docs/DIRECTORY_BUILD.md`; the file's source, licence and
 hash are in `bharataddress/data/SOURCES.json`.
 
 - 19,486 pincodes, 36 state and union territory names, 745 districts.
-  District names follow the official LGD district list.
+  District names were reconciled with the official LGD district list: 31
+  take its spelling, the rest keep the postal file's (`Y.S.R.`, `SPSR
+  Nellore`, `Leh Ladakh`), and three renames the list does not have yet are
+  used (`Ahilyanagar`, `Sribhumi`, `Bengaluru South`).
 - `state` and `district` are the majority among the pincode's delivery post
   offices. A pincode that spans districts says so (`districts`, `ambiguous`).
 - `city` is one of eleven cities from a hand-written map, else the town of the pincode's
@@ -222,8 +225,10 @@ True
 This means a real pincode that the bundled directory does not hold is not
 returned either. Look for `pincode_not_in_directory` if that matters to you.
 
-India Post allocates no pincode beginning with 0 or 9. Six digits that begin
-with 0 or 9 are reported in the same way when they stand where a pincode goes:
+India Post allocates no civil pincode beginning with 0 or 9. (The official
+file lists two Army Postal Service numbers, 900056 and 900099; they are
+directory keys and are returned when written where a pincode goes.) Any other
+six digits that begin with 0 or 9 are reported in the same way when they stand where a pincode goes:
 on their own at the end of the address (a state name and `India` may follow)
 or directly after a `PIN` / `Pincode` label. Anywhere else such a number is
 left alone, as an order number, an amount or part of a telephone number:
@@ -685,7 +690,7 @@ public domain.
   Directory* of the Department of Posts, downloaded from the Open Government
   Data (OGD) Platform India on 2026-12-24 and published there under the
   Government Open Data License - India (GODL-India),
-  <https://www.data.gov.in/Godl>. District names follow the *Local Government
+  <https://www.data.gov.in/Godl>. District names were reconciled with the *Local Government
   Directory (LGD) - Districts* list of the Ministry of Panchayati Raj, from
   the same platform. The attribution statements, which must stay with any
   copy of these files, are in `DATA_LICENSES.md` and `NOTICE`. The licence

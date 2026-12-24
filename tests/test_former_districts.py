@@ -216,3 +216,29 @@ def test_parse_csv_appends_one_trailing_column(table, tmp_path):
     assert header.count("parsed_former_districts") == 1
     assert [row["parsed_former_districts"] for row in rows] == ["Vizagapatam;Old Parent Zilla", "", ""]
     assert rows[0]["parsed_district"] == "Anakapalli"
+
+
+# ------------------------------------------------- the shipped directory, 0.6.0
+
+
+def test_shipped_record_of_a_split_district_returns_its_parent():
+    record = pincode.lookup("531001")
+    assert (record["district"], record["former_districts"]) == ("Anakapalli", ["Visakhapatanam"])
+    result = parse("12 Lake Road, Anakapalle 531001")
+    assert result.district == "Anakapalli"
+    assert result.former_districts == ["Visakhapatanam"]
+
+
+@pytest.mark.parametrize("written", ["Visakhapatanam", "Visakhapatnam", "Vizag"])
+def test_shipped_former_district_written_in_the_address(written):
+    # On the shipped table the parent district is also a city the gazetteer
+    # knows, in the same state, so it is recorded as the stated city. It is
+    # still not a locality, the district stays the current one and no issue
+    # is raised.
+    result = parse(f"12 Lake Road, {written} 531001")
+    assert result.district == "Anakapalli"
+    assert result.city == "Anakapalle"
+    assert result.stated_city == written
+    assert result.locality == "Lake Road"
+    assert all(written not in value for value in _text_values(result))
+    assert result.issues == []

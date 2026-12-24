@@ -19,7 +19,7 @@ from functools import lru_cache
 from importlib.resources import files
 
 # Indian PIN: 6 digits, first digit 1-8 (0 and 9 are unallocated by India Post).
-# Six digits beginning with 0 or 9 are never a pincode; where they are still
+# Six digits beginning with 0 or 9 are not matched here; where they are still
 # reported as a candidate is described at ``_PIN_UNALLOCATED_RE`` below.
 PINCODE_RE = re.compile(r"\b([1-8]\d{5})\b")
 
@@ -116,8 +116,10 @@ def normalise_vernacular(text: str, pincode: str | None = None) -> str:
 # ("bangalore560001"). It is never part of a longer run of digits. ``[0-9]`` is
 # used throughout because ``\d`` also matches digits of other scripts.
 _PIN_CANDIDATE_RE = re.compile(r"(?<![0-9])([1-8][0-9]{2})([ \-]?)([0-9]{3})(?![0-9])")
-# Six digits beginning with 0 or 9. India Post allocates no such pincode, so
-# this is never returned as one. It is a candidate (and so is reported in
+# Six digits beginning with 0 or 9. India Post allocates no such pincode to a
+# civil post office, so this is not returned as one unless it is a directory
+# key (the official file lists two Army Postal Service numbers, 900056 and
+# 900099). It is a candidate (and so is reported in
 # ``pincode_not_in_directory`` and kept out of the text fields) only in
 # pincode position. The exact rule:
 #

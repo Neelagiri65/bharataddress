@@ -1,0 +1,174 @@
+{
+ "note": "Metro map for the city rule (scripts/directory/cities.py). Each entry maps the listed canonical districts of one state, optionally narrowed to pincodes that start with one of 'pincode_prefixes', to the city name people write. 'aliases' are old or alternative names, written to the record's city_aliases. Entries apply before the head-office step unless 'after_head_office' is true. When two entries cover one district the longest matching prefix wins. Every entry needs a 'reason' a reviewer can check. The build stops if a district here is not canonical in district_reference.json. Counts in the reasons come from a public mirror of the directory, not the official file.",
+ "entries": [
+  {
+   "city": "Delhi",
+   "aliases": [
+    "New Delhi"
+   ],
+   "state": "Delhi",
+   "districts": [
+    "Central",
+    "East",
+    "New Delhi",
+    "North",
+    "North East",
+    "North West",
+    "Shahdara",
+    "South",
+    "South East",
+    "South West",
+    "West"
+   ],
+   "reason": "The eleven revenue districts of the National Capital Territory are compass words (South, North West) that nobody writes as a city. All 103 mirror pincodes of the state carry prefix 110 and sit in divisions named 'Delhi ...' or 'New Delhi ...'. 'Delhi' is the city for all of them, including the New Delhi district; 'New Delhi' is kept as an alias on every Delhi pincode because people write it for addresses in any of the districts and the previous table said 'New Delhi' throughout. Decided by the owner (2026-12-24): 'Delhi' is the primary name and 'New Delhi' the alias.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Mumbai",
+   "aliases": [
+    "Bombay"
+   ],
+   "state": "Maharashtra",
+   "districts": [
+    "Mumbai",
+    "Mumbai Suburban"
+   ],
+   "reason": "Mumbai and Mumbai Suburban are the two revenue districts of one city. All 89 mirror pincodes of the two carry prefix 400 and sit in 'Mumbai City ...' divisions of the Mumbai Region. Thane district pincodes with prefix 400 (Thane, Navi Mumbai) are deliberately not included.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Bengaluru",
+   "aliases": [
+    "Bangalore"
+   ],
+   "state": "Karnataka",
+   "districts": [
+    "Bengaluru Urban"
+   ],
+   "reason": "The district name is the city name plus 'Urban'. 108 of its 114 mirror pincodes sit in the Bengaluru East, South and West divisions; the other six (prefix 562, Anekal side) are in the same district and take the same answer. 'Bangalore' is the name used before 2014.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Bengaluru",
+   "aliases": [
+    "Bangalore"
+   ],
+   "state": "Karnataka",
+   "districts": [
+    "Bengaluru Rural"
+   ],
+   "pincode_prefixes": [
+    "560"
+   ],
+   "reason": "The two mirror pincodes of Bengaluru Rural district with prefix 560 are served by the Bengaluru East Division, like the city's own. The rest of the district (prefixes 561 and 562) is not the city and is left to the later steps.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Ramanagara",
+   "state": "Karnataka",
+   "districts": [
+    "Bengaluru South"
+   ],
+   "after_head_office": true,
+   "reason": "Ramanagara district was renamed Bengaluru South in 2025 (district_overlay.json) and the directory still prints RAMANAGARA. 'Bengaluru South' reads as a part of Bengaluru city, which this district is not, so the label the directory itself prints is used. Applied after the head-office step, so that a town with its own head office keeps its name. Owner decision pending.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Chennai",
+   "aliases": [
+    "Madras"
+   ],
+   "state": "Tamil Nadu",
+   "districts": [
+    "Chennai"
+   ],
+   "reason": "District and city share the name; all 80 mirror pincodes carry prefix 600. Listed for the old name 'Madras'. Prefix-600 pincodes of Chengalpattu, Thiruvallur and Kanchipuram districts (40 in the mirror, Tambaram Division) are deliberately not included: the previous table called only 13 of 38 of them Chennai. Owner decision pending.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Kolkata",
+   "aliases": [
+    "Calcutta"
+   ],
+   "state": "West Bengal",
+   "districts": [
+    "Kolkata"
+   ],
+   "pincode_prefixes": [
+    "700"
+   ],
+   "reason": "District and city share the name. Limited to prefix 700 because the mirror files one Army Postal Service pincode (prefix 900) under this district. Listed for the old name 'Calcutta'. Prefix-700 pincodes of the two 24 Parganas districts (89 in the mirror) are deliberately not included: the previous table called 8 of them Kolkata. Owner decision pending.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Hyderabad",
+   "state": "Telangana",
+   "districts": [
+    "Hyderabad"
+   ],
+   "reason": "District and city share the name; all 53 mirror pincodes carry prefix 500 and sit in divisions of the Hyderabad City Region. Secunderabad is not separated. Owner decision pending.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Hyderabad",
+   "state": "Telangana",
+   "districts": [
+    "Medchal Malkajgiri",
+    "Ranga Reddy"
+   ],
+   "pincode_prefixes": [
+    "500"
+   ],
+   "reason": "The city extends into the two neighbouring districts. Their pincodes with prefix 500 (54 in the mirror) all sit in the Hyderabad City, Hyderabad South East and Secunderabad divisions, and the previous table called 38 of the 47 it knew Hyderabad. Their pincodes with prefixes 501 and 509 are left to the later steps.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Pune",
+   "state": "Maharashtra",
+   "districts": [
+    "Pune"
+   ],
+   "pincode_prefixes": [
+    "411"
+   ],
+   "reason": "District and city share the name. Limited to prefix 411: 59 of its 60 mirror pincodes sit in the Pune City East and West divisions. The rest of the district (prefixes 410, 412, 413: Pune Moffusil and Baramati divisions) is left to the later steps.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Ahmedabad",
+   "aliases": [
+    "Ahmadabad"
+   ],
+   "state": "Gujarat",
+   "districts": [
+    "Ahmadabad"
+   ],
+   "after_head_office": true,
+   "reason": "The directory spells the district 'Ahmadabad'; the city is written 'Ahmedabad', as in the directory's own 'Ahmedabad City Division' and 'Ahmedabad HQ Region'. Applied to the whole district (77 mirror pincodes; the previous table said Ahmedabad on 64 of the 75 it knew), after the head-office step. The directory's spelling is kept as an alias.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Gurugram",
+   "aliases": [
+    "Gurgaon"
+   ],
+   "state": "Haryana",
+   "districts": [
+    "Gurugram"
+   ],
+   "after_head_office": true,
+   "reason": "District and city share the name (28 mirror pincodes, all in the directory's 'Gurgaon Division'). Listed for the old name 'Gurgaon', used until 2016 and still printed in office names. Applied after the head-office step.",
+   "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Kanpur",
+   "state": "Uttar Pradesh",
+   "districts": [
+    "Kanpur Nagar"
+   ],
+   "after_head_office": true,
+   "reason": "The district name is the city name plus 'Nagar'. 32 of its 39 mirror pincodes sit in the Kanpur City and Kanpur HO divisions and the previous table called 29 of the 38 it knew Kanpur. Applied after the head-office step. Kanpur Dehat is a separate rural district and is not included.",
+   "reviewed": "2026-12-24"
+  }
+ ]
+}

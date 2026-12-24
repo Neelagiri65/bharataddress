@@ -1,0 +1,564 @@
+{
+ "note": "District renames and spelling aliases. Lookups are by (state, district): the same name exists in several states (Aurangabad is also a district of Bihar and is NOT renamed). Every entry names a public page that was fetched on the 'retrieved' date and that states the change for the district, not only the city; 'evidence' is a short quotation from it. Most sources are Wikipedia, a secondary source: confirm against the gazette before release. 'rewrites_directory_label' marks entries whose canonical name differs from the label the directory still prints; those need a dated source. Renames that could not be verified are listed in docs/DIRECTORY_BUILD.md and are deliberately absent here.",
+ "entries": [
+  {
+   "state": "Maharashtra",
+   "canonical": "Chhatrapati Sambhajinagar",
+   "aliases": [
+    "Aurangabad"
+   ],
+   "kind": "rename",
+   "effective": "2023-09-15",
+   "source": "https://www.nationalheraldindia.com/national/maharashtra-govt-issues-notification-on-change-of-names-of-aurangabad-osmanabad-districts",
+   "evidence": "has issued a notification on the change of names of Aurangabad and Osmanabad districts",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "AURANGABAD"
+  },
+  {
+   "state": "Maharashtra",
+   "canonical": "Dharashiv",
+   "aliases": [
+    "Osmanabad"
+   ],
+   "kind": "rename",
+   "effective": "2023-09-15",
+   "source": "https://www.nationalheraldindia.com/national/maharashtra-govt-issues-notification-on-change-of-names-of-aurangabad-osmanabad-districts",
+   "evidence": "has issued a notification on the change of names of Aurangabad and Osmanabad districts",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "OSMANABAD"
+  },
+  {
+   "state": "Maharashtra",
+   "canonical": "Ahilyanagar",
+   "aliases": [
+    "Ahmednagar"
+   ],
+   "kind": "rename",
+   "effective": "2024 (cabinet approval 2024-03-13; notification date not obtained)",
+   "source": "https://ahmednagar.nic.in/en/about-district/",
+   "evidence": "Ahmednagar district name changed as Ahilyanagar - Notification",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "AHMEDNAGAR"
+  },
+  {
+   "state": "Madhya Pradesh",
+   "canonical": "Narmadapuram",
+   "aliases": [
+    "Hoshangabad"
+   ],
+   "kind": "rename",
+   "effective": "2022-02 (central approval reported 2022-02-04)",
+   "source": "https://swarajyamag.com/politics/madhya-pradesh-hoshangabad-to-be-renamed-as-narmadapuram-as-centre-clears-shivraj-govts-proposal",
+   "evidence": "approval to rename Hoshangabad district in the state as Narmadapuram",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "HOSHANGABAD"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Bengaluru South",
+   "aliases": [
+    "Ramanagara"
+   ],
+   "kind": "rename",
+   "effective": "2025-05-23",
+   "source": "https://en.wikipedia.org/wiki/Bengaluru_South_district",
+   "evidence": "renamed Bengaluru South district on 23 May 2025",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "RAMANAGARA"
+  },
+  {
+   "state": "Assam",
+   "canonical": "Sribhumi",
+   "aliases": [
+    "Karimganj"
+   ],
+   "kind": "rename",
+   "effective": "2024-11 (cabinet approval 2024-11-19)",
+   "source": "https://en.wikipedia.org/wiki/Karimganj_district",
+   "evidence": "the Assam Cabinet approved the renaming of Karimganj district as Sribhumi district",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KARIMGANJ"
+  },
+  {
+   "state": "Sikkim",
+   "canonical": "Gangtok",
+   "aliases": [
+    "East District",
+    "East Sikkim"
+   ],
+   "kind": "rename",
+   "effective": "2021-12-21 (announced)",
+   "source": "https://en.wikipedia.org/wiki/List_of_districts_of_Sikkim",
+   "evidence": "the renaming of the existing 4 districts - North Sikkim district to Mangan",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "EAST DISTRICT"
+  },
+  {
+   "state": "Sikkim",
+   "canonical": "Gyalshing",
+   "aliases": [
+    "West District",
+    "West Sikkim"
+   ],
+   "kind": "rename",
+   "effective": "2021-12-21 (announced)",
+   "source": "https://en.wikipedia.org/wiki/List_of_districts_of_Sikkim",
+   "evidence": "the renaming of the existing 4 districts - North Sikkim district to Mangan",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "WEST DISTRICT"
+  },
+  {
+   "state": "Sikkim",
+   "canonical": "Mangan",
+   "aliases": [
+    "North District",
+    "North Sikkim"
+   ],
+   "kind": "rename",
+   "effective": "2021-12-21 (announced)",
+   "source": "https://en.wikipedia.org/wiki/List_of_districts_of_Sikkim",
+   "evidence": "the renaming of the existing 4 districts - North Sikkim district to Mangan",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "NORTH DISTRICT"
+  },
+  {
+   "state": "Sikkim",
+   "canonical": "Namchi",
+   "aliases": [
+    "South District",
+    "South Sikkim"
+   ],
+   "kind": "rename",
+   "effective": "2021-12-21 (announced)",
+   "source": "https://en.wikipedia.org/wiki/List_of_districts_of_Sikkim",
+   "evidence": "the renaming of the existing 4 districts - North Sikkim district to Mangan",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "SOUTH DISTRICT"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Prayagraj",
+   "aliases": [
+    "Allahabad"
+   ],
+   "kind": "rename",
+   "effective": "date not verified (2018 reported for the city)",
+   "source": "https://en.wikipedia.org/wiki/Prayagraj_district",
+   "evidence": "formerly and colloquially known as Allahabad district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Ayodhya",
+   "aliases": [
+    "Faizabad"
+   ],
+   "kind": "rename",
+   "effective": "2018-11",
+   "source": "https://en.wikipedia.org/wiki/Ayodhya_district",
+   "evidence": "The official name of the district was changed from Faizabad to Ayodhya in November 2018.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Haryana",
+   "canonical": "Gurugram",
+   "aliases": [
+    "Gurgaon"
+   ],
+   "kind": "rename",
+   "effective": "2016-09-27",
+   "source": "https://en.wikipedia.org/wiki/Gurgaon",
+   "evidence": "the city and district would henceforth be known as Gurugram",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Haryana",
+   "canonical": "Nuh",
+   "aliases": [
+    "Mewat"
+   ],
+   "kind": "rename",
+   "effective": "2016",
+   "source": "https://en.wikipedia.org/wiki/Nuh_district",
+   "evidence": "The district was renamed from Mewat to Nuh in 2016",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Bengaluru Urban",
+   "aliases": [
+    "Bangalore",
+    "Bangalore Urban"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Bengaluru Rural",
+   "aliases": [
+    "Bangalore Rural"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Belagavi",
+   "aliases": [
+    "Belgaum"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Ballari",
+   "aliases": [
+    "Bellary"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Vijayapura",
+   "aliases": [
+    "Bijapur"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Chikkamagaluru",
+   "aliases": [
+    "Chikmagalur"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Kalaburagi",
+   "aliases": [
+    "Gulbarga"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Mysuru",
+   "aliases": [
+    "Mysore"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Shivamogga",
+   "aliases": [
+    "Shimoga"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Karnataka",
+   "canonical": "Tumakuru",
+   "aliases": [
+    "Tumkur"
+   ],
+   "kind": "rename",
+   "effective": "2014-11-01",
+   "source": "https://assets.publishing.service.gov.uk/media/5a7e0e2d40f0b62305b80813/Karnataka_State_India_Name_Changes_20141112.pdf",
+   "evidence": "While the official notification refers to the cities, it appears that the district names are also changing",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Amroha",
+   "aliases": [
+    "Jyotiba Phule Nagar"
+   ],
+   "kind": "rename",
+   "effective": "2012",
+   "source": "https://en.wikipedia.org/wiki/Amroha_district",
+   "evidence": "renamed from Jyotiba Phule Nagar district to Amroha district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Hathras",
+   "aliases": [
+    "Mahamaya Nagar"
+   ],
+   "kind": "rename",
+   "effective": "2012",
+   "source": "https://en.wikipedia.org/wiki/Hathras_district",
+   "evidence": "was renamed to Hathras district in 2012",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Hapur",
+   "aliases": [
+    "Panchsheel Nagar"
+   ],
+   "kind": "rename",
+   "effective": "2012-07-23",
+   "source": "https://en.wikipedia.org/wiki/Hapur_district",
+   "evidence": "The district was renamed from Panchsheel Nagar to Hapur district on 23 July 2012.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Shamli",
+   "aliases": [
+    "Prabudh Nagar"
+   ],
+   "kind": "rename",
+   "effective": "2012-07",
+   "source": "https://en.wikipedia.org/wiki/Shamli_district",
+   "evidence": "In July 2012, the district was renamed Shamli",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Kasganj",
+   "aliases": [
+    "Kanshiram Nagar"
+   ],
+   "kind": "rename",
+   "effective": "2012",
+   "source": "https://en.wikipedia.org/wiki/Kasganj_district",
+   "evidence": "The district reverted to its original name in 2012.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Sambhal",
+   "aliases": [
+    "Bhimnagar"
+   ],
+   "kind": "rename",
+   "effective": "date not stated",
+   "source": "https://en.wikipedia.org/wiki/Sambhal_district",
+   "evidence": "Sambhal district, previously called as Bhimnagar district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Kerala",
+   "canonical": "Alappuzha",
+   "aliases": [
+    "Alleppey"
+   ],
+   "kind": "rename",
+   "effective": "1990",
+   "source": "https://en.wikipedia.org/wiki/Alappuzha_district",
+   "evidence": "the name of the district being changed to Alappuzha in 1990",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Kerala",
+   "canonical": "Kollam",
+   "aliases": [
+    "Quilon"
+   ],
+   "kind": "rename",
+   "effective": "date not stated",
+   "source": "https://en.wikipedia.org/wiki/Kollam_district",
+   "evidence": "Kollam district (formerly known as Quilon district)",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Punjab",
+   "canonical": "Shahid Bhagat Singh Nagar",
+   "aliases": [
+    "Nawanshahr",
+    "Shaheed Bhagat Singh Nagar"
+   ],
+   "kind": "rename",
+   "effective": "2008",
+   "source": "https://en.wikipedia.org/wiki/Nawanshahr_district",
+   "evidence": "As a result, Nawanshahr district was renamed Shaheed Bhagat Singh Nagar.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Assam",
+   "canonical": "Dima Hasao",
+   "aliases": [
+    "North Cachar Hills"
+   ],
+   "kind": "rename",
+   "effective": "2010-03-30",
+   "source": "https://en.wikipedia.org/wiki/Dima_Hasao_district",
+   "evidence": "On 30 March 2010, the district was further renamed to Dima Hasao district.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Telangana",
+   "canonical": "Hanumakonda",
+   "aliases": [
+    "Warangal Urban"
+   ],
+   "kind": "rename",
+   "effective": "2021-08",
+   "source": "https://en.wikipedia.org/wiki/Hanamkonda_district",
+   "evidence": "In August 2021, the Warangal Urban district was renamed as Hanumakonda district.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Telangana",
+   "canonical": "Warangal",
+   "aliases": [
+    "Warangal Rural"
+   ],
+   "kind": "rename",
+   "effective": "2021-08",
+   "source": "https://en.wikipedia.org/wiki/Warangal_district",
+   "evidence": "In August 2021, the Warangal Rural district was renamed back to Warangal district.",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "SPSR Nellore",
+   "aliases": [
+    "Nellore",
+    "Sri Potti Sriramulu Nellore",
+    "SPS Nellore"
+   ],
+   "kind": "rename",
+   "effective": "2008-06-04",
+   "source": "https://en.wikipedia.org/wiki/Nellore_district",
+   "evidence": "The official name of Nellore was changed to Sri Potti Sriramulu Nellore District (SPS Nellore) on 4 June 2008",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Andhra Pradesh",
+   "canonical": "Y.S.R.",
+   "aliases": [
+    "Kadapa",
+    "YSR Kadapa"
+   ],
+   "kind": "alias",
+   "effective": "Kadapa renamed YSR in 2010; YSR Kadapa reported for 2025, not applied (year only)",
+   "source": "https://en.wikipedia.org/wiki/Kadapa_district",
+   "evidence": "In 2010, it was renamed as YSR district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Madhya Pradesh",
+   "canonical": "East Nimar",
+   "aliases": [
+    "Khandwa"
+   ],
+   "kind": "alias",
+   "effective": "date not stated; canonical kept as the directory writes it",
+   "source": "https://en.wikipedia.org/wiki/Khandwa_district",
+   "evidence": "formerly known as the East Nimar district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Madhya Pradesh",
+   "canonical": "Khargone",
+   "aliases": [
+    "West Nimar"
+   ],
+   "kind": "rename",
+   "effective": "date not stated",
+   "source": "https://en.wikipedia.org/wiki/Khargone_district",
+   "evidence": "formerly known as West Nimar district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Puducherry",
+   "canonical": "Pondicherry",
+   "aliases": [
+    "Puducherry"
+   ],
+   "kind": "alias",
+   "effective": "date not stated; canonical kept as the directory writes it",
+   "source": "https://en.wikipedia.org/wiki/Puducherry_district",
+   "evidence": "also known by its former name Pondicherry district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Odisha",
+   "canonical": "Baleshwar",
+   "aliases": [
+    "Balasore"
+   ],
+   "kind": "spelling",
+   "effective": "not applicable",
+   "source": "https://en.wikipedia.org/wiki/Balasore_district",
+   "evidence": "Balasore district, officially Baleshwar district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Odisha",
+   "canonical": "Anugul",
+   "aliases": [
+    "Angul"
+   ],
+   "kind": "spelling",
+   "effective": "not applicable",
+   "source": "https://en.wikipedia.org/wiki/Angul_district",
+   "evidence": "also known as Anugul district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Odisha",
+   "canonical": "Kendujhar",
+   "aliases": [
+    "Keonjhar"
+   ],
+   "kind": "spelling",
+   "effective": "not applicable",
+   "source": "https://en.wikipedia.org/wiki/Kendujhar_district",
+   "evidence": "also known as Keonjhar district",
+   "retrieved": "2026-12-24"
+  },
+  {
+   "state": "Odisha",
+   "canonical": "Sonepur",
+   "aliases": [
+    "Subarnapur"
+   ],
+   "kind": "spelling",
+   "effective": "not applicable",
+   "source": "https://en.wikipedia.org/wiki/Subarnapur_district",
+   "evidence": "also called Sonepur district",
+   "retrieved": "2026-12-24"
+  }
+ ]
+}

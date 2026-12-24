@@ -1,0 +1,20 @@
+{
+ "note": "Pincodes allowed to break the first-two-digits rule in aliases.PREFIX_STATES, each with the reason a reviewer accepted it. The gate fails for any violation not listed here, and when more than ten are listed violations occur. Evidence below is from the public mirror of the directory, not the official file.",
+ "pincodes": {
+  "781131": {
+   "state": "Meghalaya",
+   "reason": "Border pincode served from Assam Circle, Guwahati Division: three of its four delivery offices are in Ri Bhoi district, Meghalaya. Majority vote is correct; the record is flagged ambiguous.",
+   "reviewed": "2026-12-24"
+  },
+  "900056": {
+   "state": "Uttar Pradesh",
+   "reason": "Army Postal Service base office (APS Circle, 1 CBPO). Prefix 90 belongs to the APS and has no civil state; the directory's own label is kept.",
+   "reviewed": "2026-12-24"
+  },
+  "900099": {
+   "state": "West Bengal",
+   "reason": "Army Postal Service base office (APS Circle, 2 CBPO). Prefix 90 belongs to the APS and has no civil state; the directory's own label is kept.",
+   "reviewed": "2026-12-24"
+  }
+ }
+}

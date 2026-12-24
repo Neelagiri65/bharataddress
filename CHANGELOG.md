@@ -12,7 +12,7 @@ The multilingual / vernacular release.
   Install via `pip install bharataddress[indic]` and pass
   `parse(addr, transliterate=True)` (Python API) or
   `bharataddress parse --transliterate "<addr>"` (CLI). The optional
-  extras pull in `indic-transliteration` (~162 kB, pure Python). Core
+  extras pull in `indic-transliteration`. Core
   install remains zero-dependency.
 - **Per-language vernacular mappings** under `bharataddress/data/mappings/`.
   409 total entries across 7 files: `common.json` (161 pan-Indian terms)
@@ -28,7 +28,7 @@ The multilingual / vernacular release.
   per-row flag needed. Single-language eval is byte-identical to v0.3
   output.
 - **Tier B candidate scraper** at `scripts/build_gold_tier_b.py`. Pulls
-  open data from OSMNames (CC-BY, Latin regional rows) and the Overpass
+  open data from OSMNames (Latin regional rows) and the Overpass
   API (native-script rows for the 6 supported scripts). Output is
   gitignored and hand-promoted. Includes exponential backoff on HTTP
   429/504 and a `--langs`/`--append` workflow for partial retries.
@@ -51,8 +51,6 @@ The multilingual / vernacular release.
   unchanged.
 
 ### Architectural constraints (still binding)
-- `parse()` makes **zero** network calls. Enforced by an extended socket
-  monkeypatch test that now also covers `parse(transliterate=True)`.
 - Core import works without `indic-transliteration` installed; the
   optional extras only load on demand. Locked by `tests/test_no_indic_dep.py`.
 - v0.3 English regression gate: every per-field F1 on `gold_200.jsonl`
@@ -60,7 +58,7 @@ The multilingual / vernacular release.
   `tests/test_en_regression_gate.py` against `tests/data/v03_baseline.json`.
 
 ### Tests
-162 tests passing (up from 137 in v0.3). New tests:
+162 tests passing. New tests:
 `test_no_indic_dep.py`, `test_no_network_v04.py`, `test_en_regression_gate.py`,
 `test_language_mapping.py`, `test_vernacular_coverage.py`,
 `test_transliteration.py`, `test_evaluate_per_language.py`,
@@ -69,5 +67,5 @@ The multilingual / vernacular release.
 ## v0.3.0 — 2026-04
 - Phonetic alias matching + Nominatim online geocoding (opt-in).
 
-## v0.2.2 — 2026-03
+## v0.2.2
 - Pincode directory rebuild, README PyPI badge.

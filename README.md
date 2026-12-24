@@ -2,27 +2,21 @@
 
 [![PyPI](https://img.shields.io/pypi/v/bharataddress)](https://pypi.org/project/bharataddress/)
 
-**The deterministic Indian address parser. Zero config. Zero API keys. Zero network calls.**
+**The deterministic Indian address parser. Zero config. Zero API keys.**
 
-`pip install bharataddress` → parse messy Indian addresses into structured JSON in one line. No model downloads, no Claude API key, no Nominatim instance, nothing to set up. The pincode directory ships embedded in the package.
+`pip install bharataddress` → parse messy Indian addresses into structured JSON in one line. No model downloads, no Claude API key, nothing to set up. The pincode directory ships embedded in the package.
+
+> **Status: alpha.** Accuracy figures published with earlier releases have been
+> withdrawn: they were measured against the project's own data. The bundled
+> pincode directory is being rebuilt, and its district values in particular are
+> unreliable. `parse()` makes no network call by default, but
+> `parse(geocode=True)` makes a network call to the public OpenStreetMap
+> Nominatim service when the pincode has no bundled coordinate.
 
 ```python
 >>> from bharataddress import parse
 >>> parse("Flat 302, Raheja Atlantis, Near Hanuman Mandir, Sector 31, Gurgaon 122001").to_dict()
-{
-  "building_number": "302",
-  "building_name": "Raheja Atlantis",
-  "landmark": "Hanuman mandir",
-  "locality": "Sector 31",
-  "city": "Gurgaon",
-  "district": "Gurgaon",
-  "state": "Haryana",
-  "pincode": "122001",
-  "confidence": 1.0
-}
 ```
-
-That's the whole pitch. Sixty seconds from `pip install` to a parsed address.
 
 ---
 
@@ -35,11 +29,8 @@ Indian addresses are different:
 - **Landmark-based** — "Near Hanuman Mandir", "Opp SBI Bank", "Behind Reliance Fresh" are valid components, not noise
 - **No street numbering** in most localities
 - **Transliteration chaos** — Gurgaon / Gurugram / Gudgaon all refer to the same place
-- **Pincodes cover huge areas** — median 90 km², up to 1M households
 - **Mixed Hindi + English** in the same string
 - **Abbreviation soup** — H.No., S/O, D/O, W/O, B.O., S.O., Opp., Nr., Ngr., Clny, Mohalla, Marg
-
-`bharataddress` handles all of these in v0.1 with pure rules + the embedded India Post directory. No ML model. No API. No network.
 
 ---
 
@@ -65,7 +56,7 @@ Requires Python ≥3.10. Zero runtime dependencies for the core install.
 pip install bharataddress[indic]
 ```
 
-Adds the [`indic-transliteration`](https://pypi.org/project/indic-transliteration/) extra (~163 kB, pure Python, zero deps of its own) so you can parse addresses written in Devanagari, Bengali, Tamil, Telugu, Kannada, or Malayalam by passing `transliterate=True`. The core install stays zero-dep — the extra is only loaded when an Indic script is actually detected.
+Adds the [`indic-transliteration`](https://pypi.org/project/indic-transliteration/) extra so you can parse addresses written in Devanagari, Bengali, Tamil, Telugu, Kannada, or Malayalam by passing `transliterate=True`. The core install stays zero-dep — the extra is only loaded when an Indic script is actually detected.
 
 ```python
 from bharataddress import parse
@@ -85,8 +76,6 @@ from bharataddress import parse
 result = parse("h.no.45/2 ; phase-2 ; sector 14 ; gurgaon - 122001")
 print(result.pincode)     # '122001'
 print(result.state)       # 'Haryana'
-print(result.locality)    # 'sector 14'
-print(result.confidence)  # 1.0
 
 # JSON-friendly dict
 result.to_dict()
@@ -105,8 +94,6 @@ bharataddress --version
 ```python
 from bharataddress import pincode
 pincode.lookup("122001")
-# {'pincode': '122001', 'district': 'Gurgaon', 'city': 'Gurgaon',
-#  'state': 'Haryana', 'offices': [...]}
 ```
 
 ---
@@ -123,7 +110,7 @@ pincode.lookup("122001")
 | `city`            | `str \| None`   | Pincode lookup; falls back to text guess     |
 | `district`        | `str \| None`   | Pincode lookup                               |
 | `state`           | `str \| None`   | Pincode lookup                               |
-| `pincode`         | `str \| None`   | `[1-8]\d{5}` regex, validated against DB     |
+| `pincode`         | `str \| None`   | `[1-8]\d{5}` regex                           |
 | `confidence`      | `float (0..1)`  | Weighted component-presence score            |
 | `cleaned`         | `str`           | Normalised input after preprocessing         |
 | `raw`             | `str`           | Original input                               |
@@ -143,7 +130,7 @@ Layer 1 — Preprocess           NFKC unicode → expand abbreviations
                                → tidy whitespace
     │
     ▼
-Layer 2 — Extract pincode      regex [1-8]\d{5} → embedded India Post lookup
+Layer 2 — Extract pincode      regex [1-8]\d{5} → embedded lookup
                                → district / state / city
     │
     ▼
@@ -157,17 +144,13 @@ Layer 4 — Confidence scoring   weighted component presence
 ParsedAddress
 ```
 
-The embedded `pincodes.json` contains 23,915 Indian pincodes derived from the India Post directory mirror at [`kishorek/India-Codes`](https://github.com/kishorek/India-Codes). Refresh it any time with `python scripts/build_pincode_data.py`.
-
 ---
 
 ## DIGIPIN
 
-`bharataddress` ships a verbatim Python port of the official India Post DIGIPIN
+`bharataddress` ships a Python port of the India Post DIGIPIN
 algorithm (Apache-2.0, [github.com/INDIAPOST-gov/digipin](https://github.com/INDIAPOST-gov/digipin)).
-DIGIPIN is the 10-character geocode published by the Department of Posts in 2025
-that maps any point in India to a ~3.8 m grid cell. Pure math, no network, no
-dependencies.
+Pure math, no network, no dependencies.
 
 ```python
 from bharataddress import digipin
@@ -199,16 +182,12 @@ result.digipin
 # '422-594-J546'
 ```
 
-The parser does not geocode addresses on its own — `digipin` stays `None`
-unless you pass a coordinate. The bounding box is hard-coded to India
+The bounding box is hard-coded to India
 (lat 2.5–38.5, lng 63.5–99.5); points outside raise `ValueError`.
 
 ---
 
-## v0.2 modules
-
-v0.2 ships six new modules around the core parser. All offline, all
-zero-dependency, all importable straight from the top-level package.
+## Modules
 
 ### `formatter` — reconstruct a clean address
 
@@ -216,20 +195,11 @@ zero-dependency, all importable straight from the top-level package.
 >>> from bharataddress import parse, format
 >>> p = parse("Flat 302, Raheja Atlantis, Sector 31, Gurgaon 122001")
 >>> print(format(p, style="india_post"))
-302 Raheja Atlantis
-Sector 31
-Gurgaon, Gurgaon
-Haryana, 122001
 >>> format(p, style="single_line")
-'302 Raheja Atlantis, Sector 31, Gurgaon, Gurgaon, Haryana, 122001'
 >>> print(format(p, style="label"))
-Building: 302 Raheja Atlantis
-Locality: Sector 31
-City: Gurgaon
-...
 ```
 
-### `validator` — confidence + consistency
+### `validator`
 
 ```python
 >>> from bharataddress import parse, validate, is_deliverable
@@ -237,11 +207,9 @@ City: Gurgaon
 >>> is_deliverable(p)
 True
 >>> validate(p)
-{'fields': {'pincode': 1.0, 'state': 1.0, ...}, 'issues': [], 'is_deliverable': True, 'overall': 0.91}
 ```
 
-`validate` flags state / district / city mismatches against the embedded India
-Post directory. `is_deliverable` is the minimum-fields check (pincode + city +
+`is_deliverable` is the minimum-fields check (pincode + city +
 state).
 
 ### `phonetic` (v0.3) — Indian-name canonicalisation + fuzzy match
@@ -270,23 +238,15 @@ required dependencies.
 ```python
 >>> from bharataddress import parse, geocode
 >>> geocode(parse("Sector 31, Gurgaon 122001"))      # offline pincode centroid
-(28.47, 77.04)
->>> # Online opt-in fallback for pincodes missing centroids:
->>> geocode(parse("Some Locality, Town 999999"), online=True)  # hits Nominatim
-(..., ...)
->>> # Or in one call:
 >>> p = parse("Connaught Place, New Delhi 110001", geocode=True)
 >>> (p.latitude, p.longitude)
-(28.6, 77.2)
 ```
 
-`parse()` always populates `latitude`/`longitude` from the embedded pincode
-centroid (16,459 pincodes / 61.6% coverage in v0.2.2+). Pass `geocode=True`
+Pass `geocode=True` to `parse()`
 to fall back to OpenStreetMap Nominatim for pincodes without centroids — opt-in
 only, never called by default. Results are cached in
-`~/.cache/bharataddress/geocode.sqlite` so repeat lookups stay free. The HTTP
-client is stdlib `urllib`; no `requests` dependency. Rate-limited to 1 req/s
-to honour Nominatim's terms.
+`~/.cache/bharataddress/geocode.sqlite`. The HTTP
+client is stdlib `urllib`; no `requests` dependency. Rate-limited to 1 req/s.
 
 ### `similarity` — fuzzy address matching
 
@@ -325,20 +285,6 @@ no network.
 
 ---
 
-## What's NOT in v0.2
-
-By design, kept out so the package stays small, fast, and dependency-free:
-
-- ❌ LLM parsing (Claude API)
-- ❌ Phonetic fuzzy matching (Gurgaon ↔ Gudgaon)
-- ❌ Pincode boundary GeoJSON — **v0.3**
-- ❌ FastAPI server — **v0.3**
-- ❌ Devanagari / Tamil / Bengali script parsing — English + Romanised Hindi only
-
-The architecture already accommodates all of these. v0.2 ships the foundation everything else builds on.
-
----
-
 ## Tests
 
 ```bash
@@ -346,69 +292,11 @@ pip install -e ".[dev]"
 pytest
 ```
 
-95 tests covering parser, DIGIPIN, formatter, validator, geocoder, similarity, batch, and enrichment modules. All passing on v0.2.2.
-
-There is also an architectural-constraint test that monkeypatches `socket.socket` and asserts `parse()` opens **zero** network connections. The "offline by default" promise is enforced in CI.
-
----
-
-## Benchmarks
-
-`bharataddress` ships with a 200-row hand-labelled gold set (`tests/data/gold_200.jsonl`) covering metro / tier-2 / rural / landmark-heavy / vernacular / no-pincode / irregular-punctuation / S-O-format inputs. `scripts/evaluate.py` reports per-field precision / recall / F1 plus exact-match. The matcher is two-way substring (`a in b or b in a`), case-insensitive.
-
-### bharataddress v0.1.2 vs Shiprocket TinyBERT NER
-
-The only other open-source Indian address parser of comparable scope is [`shiprocket-ai/open-tinybert-indian-address-ner`](https://huggingface.co/shiprocket-ai/open-tinybert-indian-address-ner) — a fine-tuned TinyBERT (~760 MB, Apache-2.0). It claims Micro F1 0.94 on a private set; this is the first public head-to-head I'm aware of. Both models were run over the same `gold_200.jsonl`. Reproduce with `python scripts/eval_competitor.py`.
-
-| Field             | bharataddress v0.1.2 F1 | TinyBERT F1 | Winner             |
-| ----------------- | ----------------------: | ----------: | ------------------ |
-| `pincode`         |               **0.995** |       0.984 | bharataddress      |
-| `city`            |               **0.959** |       0.718 | bharataddress (+0.24) |
-| `building_number` |                   0.958 |   **0.973** | TinyBERT (+0.02)   |
-| `state`           |               **0.923** |       0.268 | bharataddress (+0.66) |
-| `landmark`        |               **0.918** |       0.580 | bharataddress (+0.34) |
-| `district`        |               **0.933** |        N/A* | bharataddress      |
-| `locality`        |               **0.723** |       0.634 | bharataddress (+0.09) |
-| `building_name`   |                   0.635 |   **0.643** | TinyBERT (+0.01)   |
-| `sub_locality`    |                   0.472 |       0.470 | tied               |
-
-\* TinyBERT has no `district` label; closest equivalent in its label set is `state`.
-
-**Exact-match (all 9 fields must match):** bharataddress **48.5%** (97/200) vs TinyBERT 1.0% (2/200). The exact-match gap is misleading because TinyBERT can never produce a `district` and can't reach `state` reliably without the pincode lookup, but the per-field F1 is the apples-to-apples view.
-
-**Where each model wins:**
-- `bharataddress` wins decisively on pincode-derived fields (`city`, `district`, `state`, `pincode`) because the embedded India Post directory turns these into a lookup, not a prediction. It also handles `landmark` better thanks to the `Near/Opp/Behind/Beside` cue list.
-- `TinyBERT` is essentially tied on `building_number`, `building_name`, and `sub_locality` — fields where context matters more than vocabulary.
-- Neither model is good at `sub_locality` yet (~0.47) — both struggle to disambiguate "MG Road" (sub_locality) from "Indiranagar" (locality) when the input is sparse.
-
-**Footprint comparison:**
-
-|                              | bharataddress v0.1.2 | TinyBERT NER |
-| ---------------------------- | -------------------- | ------------ |
-| Install size                 | ~5 MB (incl. 23k pincodes) | ~760 MB |
-| Runtime dependencies         | none                 | torch, transformers (~2 GB) |
-| First-call latency           | ~5 ms                | ~150 ms (CPU) |
-| Network calls during parse   | zero (enforced)      | zero (after download) |
-| GPU required                 | no                   | no, but recommended |
-| Pincode → district/state     | yes (lookup)         | no |
-
-For high-throughput pipelines, batch geocoding, or any environment where dropping a 760 MB model is a non-starter (serverless, mobile, edge), `bharataddress` is the better fit. For free-form addresses where you don't have a pincode at all, TinyBERT's text-only approach is competitive on the structural fields.
-
----
-
-## Roadmap
-
-- **v0.2** — Opt-in Claude API parser for the messy 20% • phonetic fuzzy matching • Nominatim geocoding • Devanagari preprocessing
-- **v0.3** — Pincode boundary GeoJSON • spatial validation • FastAPI server • Docker
-- **v0.4** — Distilled local model trained on Claude-generated parses (eliminates LLM cost at scale)
-
-**The moat is the data, not the parser.** Every paid-tier user who corrects an address makes the dataset better. Free core (this package, MIT) + paid layer for continuously updated, validated locality and boundary data.
-
 ---
 
 ## Contributing
 
-Issues and PRs welcome. The most useful contributions for v0.1:
+Issues and PRs welcome. The most useful contributions:
 
 1. **Failing addresses** — open an issue with a real-world string the parser mangles
 2. **Vernacular mappings** — add to `bharataddress/data/vernacular_mappings.json`
@@ -416,6 +304,28 @@ Issues and PRs welcome. The most useful contributions for v0.1:
 
 ---
 
-## License
+## Licence and data attribution
 
-MIT. Use it for anything. The data sources (India Post directory) are public domain via data.gov.in.
+Code: MIT (see `LICENSE`), with one exception. `bharataddress/digipin.py` is a
+Python translation of India Post's DIGIPIN reference implementation
+(<https://github.com/INDIAPOST-gov/digipin>) and remains under that project's
+Apache-2.0 licence; a copy is in `LICENSES/Apache-2.0-digipin.txt`.
+
+Data: the bundled data files are **not** covered by the MIT licence and are not
+public domain.
+
+- **Pincode coordinates** (the `latitude` and `longitude` fields of
+  `bharataddress/data/pincodes.json`): derived from OpenStreetMap data.
+  © OpenStreetMap contributors, available under the Open Database License
+  (ODbL) 1.0; see <https://www.openstreetmap.org/copyright> and
+  `LICENSES/ODbL-1.0.txt`. If you publicly use an adapted copy of the
+  coordinate table, ODbL share-alike applies to that table.
+- **Pincode directory fields and locality names** (the other fields of
+  `pincodes.json`, and `localities.json`): originate from India Post
+  (Department of Posts) data, obtained through community-maintained copies
+  whose own licence is unstated. No licence for this data is granted or
+  implied by this package.
+- **All other data files**: written by the bharataddress authors, MIT.
+
+Full statements are in `DATA_LICENSES.md` and `NOTICE`, which ship in the
+source distribution and the wheel.

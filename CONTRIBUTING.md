@@ -1,8 +1,8 @@
 # Contributing to bharataddress
 
-Thank you for considering a contribution. This project exists because Indian addresses break every off-the-shelf parser, and the only way it gets better is real-world usage and contributions from people who hit edge cases the maintainers didn't anticipate.
+Thank you for considering a contribution.
 
-## Most useful contributions for v0.1
+## Most useful contributions
 
 ### 1. Failing addresses (highest priority)
 
@@ -13,8 +13,6 @@ If `parse()` mangles a real address, **open an issue**. Include:
 - What the correct parse should look like
 - The city/state context if relevant
 
-These issues directly drive v0.2 priorities. The first 20 failing-address issues will shape whether v0.2 focuses on LLM parsing, fuzzy phonetic matching, Devanagari preprocessing, or something else entirely.
-
 ### 2. Vernacular mappings
 
 `bharataddress/data/vernacular_mappings.json` contains Romanised Hindi locality terms and their canonical forms (`Ngr` → `Nagar`, `Gully` → `Gali`). It is incomplete by design.
@@ -23,31 +21,14 @@ To add a mapping:
 
 1. Edit `vernacular_mappings.json` and add the variant on the left, the canonical form on the right.
 2. Add at least one test case in `tests/test_parse.py` that exercises the new mapping.
-3. Run `pytest`. All 37+ tests must pass.
+3. Run `pytest`. All tests must pass.
 4. Open a PR.
 
-We want this file to grow to several hundred mappings. Tamil, Telugu, Bengali, Marathi, and Punjabi Romanisations are all welcome.
+Tamil, Telugu, Bengali, Marathi, and Punjabi Romanisations are all welcome.
 
 ### 3. Test fixtures
 
-The test suite in `tests/test_parse.py` is the parser's spec. New labelled examples — especially for tier 3 cities, rural addresses, and the north-east — make the parser measurably better and protect against regressions.
-
-### 4. Pincode dataset corrections
-
-The embedded `bharataddress/data/pincodes.json` is built from `kishorek/India-Codes`. If you find a wrong district/state for a pincode, the fix lives upstream — open an issue there too. For local fixes, edit `scripts/build_pincode_data.py` to apply patches and re-run it.
-
-## What we are NOT accepting in v0.1 PRs
-
-Save these for v0.2 / v0.3 — they need a coordinated design pass first:
-
-- LLM integration (Claude API, OpenAI, Gemini)
-- New Python dependencies (`rapidfuzz`, `shapely`, `requests`, …)
-- Geocoding (lat/lng resolution)
-- FastAPI server, Docker, deployment scripts
-- Devanagari / non-Latin script preprocessing
-- Custom ML models
-
-The v0.1 promise is **deterministic, offline, dependency-free**. PRs that violate this will be politely redirected to a v0.2 discussion.
+The test suite in `tests/test_parse.py` is the parser's spec. New labelled examples — especially for tier 3 cities, rural addresses, and the north-east — protect against regressions.
 
 ## Development setup
 
@@ -59,8 +40,6 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```
-
-All 37 tests should pass in under 0.1 seconds.
 
 ## Code style
 

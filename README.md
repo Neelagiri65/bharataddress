@@ -367,10 +367,11 @@ digipin.format_display('39J429L4TK')
 digipin.decode('39J429L4TK')
 # (28.612905502319336, 77.22949409484863)
 
-# Three input forms are accepted, in any letter case
+# Four input forms are accepted, in any letter case
 digipin.validate('39J429L4TK')     # True   canonical
 digipin.validate('39J 429L 4TK')   # True   display, 3-4-3 with spaces
 digipin.validate('39J-429-L4TK')   # True   legacy, see below
+digipin.validate('39J 429 L4TK')   # True   3-3-4 with spaces, input only
 digipin.validate('39J-429L-4TK')   # False  separators anywhere else
 digipin.validate('AAABBBCCCC')     # False  characters outside the set
 
@@ -382,7 +383,10 @@ digipin.canonical('39J-429-L4TK')
 Versions up to 0.4.1 returned the hyphenated form `39J-429-L4TK` from
 `encode()`. That form is still accepted by `decode()`, `validate()`,
 `canonical()` and `format_display()`, so stored values keep working, but it is
-never produced. The standard also asks for the official DIGIPIN symbol in front
+never produced. The same grouping written with single spaces
+(`39J 429 L4TK`) is accepted on input as well, because India Post's technical
+document prints one example that way; only the canonical form and the 3-4-3
+display form are ever produced. The standard also asks for the official DIGIPIN symbol in front
 of a displayed code; that is a logo, so adding it is up to you. Details and
 the upstream test vectors are in [`docs/DIGIPIN_SPEC.md`](docs/DIGIPIN_SPEC.md).
 
@@ -529,7 +533,8 @@ failed lookup is never cached. The HTTP client is stdlib `urllib`.
 
 `parse(geocode=True)` and `geocode(parsed, online=True)` used to trigger this
 lookup. Both are still accepted, now do nothing beyond the offline centroid,
-and emit a `DeprecationWarning`.
+and emit a `FutureWarning` (visible by default, unlike a
+`DeprecationWarning` raised from library code).
 
 ### `similarity` — fuzzy address matching
 

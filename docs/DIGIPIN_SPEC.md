@@ -55,6 +55,7 @@ Quoted from the upstream README:
 | `C4P8K63M4M` | Approved (with the DIGIPIN symbol in front) | **Canonical.** What `encode()` returns |
 | `C4P 8K63 M4M` | Acceptable display format | What `format_display()` returns. Accepted on input |
 | `C4P-8K6-3M4M` | Hyphens are not permitted | **Legacy.** Accepted on input only, because this library emitted it up to 0.4.1. Never emitted |
+| `C4P 8K6 3M4M` | Not a defined format; the technical document prints one example this way | Accepted on input only (see "Where upstream contradicts itself", item 1). Never emitted |
 | anything else | not defined | Rejected with `ValueError` |
 
 The DIGIPIN symbol is a logo, not a character. The library does not add it;
@@ -73,11 +74,15 @@ digipin.format_display(code)    # -> 'XXX XXXX XXX'
 ```
 
 `decode()`, `validate()`, `canonical()` and `format_display()` accept exactly
-three forms, case-insensitively, ignoring whitespace around the whole string:
+four forms, case-insensitively, ignoring whitespace around the whole string:
 
 1. `XXXXXXXXXX`
 2. `XXX XXXX XXX` (single ASCII spaces, 3-4-3)
 3. `XXX-XXX-XXXX` (hyphens, 3-3-4)
+4. `XXX XXX XXXX` (single ASCII spaces, 3-3-4)
+
+Forms 3 and 4 are input only. The library emits form 1 (`encode()`,
+`canonical()`) and form 2 (`format_display()`), and nothing else.
 
 Everything else is rejected: a separator in any other position, mixed
 separators, double spaces, tabs, other punctuation, a wrong length, a
@@ -91,7 +96,8 @@ message says which of these it was.
   box corners gave identical codes and identical decoded coordinates to six
   decimal places (one-off check, 2026-12-24).
 - Input handling is more lenient. The reference decoder rejects any space or
-  hyphen; this module also accepts the display form and the legacy form.
+  hyphen; this module also accepts the display form, the legacy form and the
+  spaced 3-3-4 form.
 - The reference decoder returns coordinates as strings rounded to six decimal
   places. `decode()` returns unrounded floats.
 
@@ -111,9 +117,14 @@ All are asserted in `tests/test_digipin_v2.py`.
 1. **Dak Bhawan is printed as `39J 49L L8T4`** in section 6 of the technical
    document: spaces in a 3-3-4 grouping. Section 2 of the same document and
    the README permit only 3-4-3 (`39J 49LL 8T4`). The characters are right;
-   the spacing is a leftover from the hyphenated layout. This library rejects
-   3-3-4 with spaces, so that string, copied verbatim from the official
-   document, does not validate.
+   the spacing is a leftover from the hyphenated layout. Resolution in this
+   library: ten valid characters with single spaces in either grouping,
+   3-4-3 or 3-3-4, are accepted on **input** to `decode()`, `validate()`,
+   `canonical()` and `format_display()`, so a code copied verbatim from the
+   official document validates and decodes. Output follows the rule, not the
+   example: `format_display()` returns 3-4-3 only. Every other placement of
+   spaces is still rejected (one space, double spaces, tabs, 4-3-3, a space
+   mixed with a hyphen). Asserted in `tests/test_digipin_v2.py`.
 2. **`swagger.yaml` pairs (13.067526, 80.270956) with `4T396F42L7`** in its
    examples, in both directions. The reference algorithm gives `4T38MJK524`
    for that point, and `4T396F42L7` is the code of the README's point

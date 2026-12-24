@@ -91,7 +91,7 @@ def test_geocode_online_true_flag_no_longer_reaches_the_transport(monkeypatch, t
     monkeypatch.setattr(urllib.request, "urlopen", fake)
 
     p = parser.ParsedAddress(raw="x", cleaned="x", city="Bangalore", state="Karnataka", pincode="999999")
-    with pytest.warns(DeprecationWarning, match="geocode_online"):
+    with pytest.warns(FutureWarning, match="geocode_online"):
         assert geocoder.geocode(p, online=True) is None
     assert calls["n"] == 0
     assert not cache_path.exists()
@@ -162,7 +162,7 @@ def test_parse_geocode_kwarg_no_longer_reaches_the_transport(monkeypatch, tmp_pa
     monkeypatch.setattr(urllib.request, "urlopen", fake)
 
     # 999999 is not in the directory, so there is no offline centroid.
-    with pytest.warns(DeprecationWarning, match="geocode_online"):
+    with pytest.warns(FutureWarning, match="geocode_online"):
         p = parser.parse("Connaught Place, New Delhi 999999", geocode=True)
     assert p.latitude is None
     assert p.longitude is None

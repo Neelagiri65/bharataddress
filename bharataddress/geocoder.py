@@ -127,7 +127,7 @@ def geocode(
 
     ``online`` and ``timeout`` are kept so that existing calls do not break,
     and are ignored. ``online=True`` used to fall back to the OpenStreetMap
-    Nominatim service; it now emits a ``DeprecationWarning`` and stays
+    Nominatim service; it now emits a ``FutureWarning`` and stays
     offline. Call ``geocode_online()`` for the online lookup.
     """
     if online:
@@ -137,7 +137,7 @@ def geocode(
             "geocode(online=True) no longer makes a network call and returns only the "
             "offline pincode centroid. Call bharataddress.geocoder.geocode_online() to "
             "look an address up online.",
-            DeprecationWarning,
+            FutureWarning,
             stacklevel=2,
         )
     if parsed.pincode:

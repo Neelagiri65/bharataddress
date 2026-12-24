@@ -13,7 +13,11 @@
 # characters and no longer inserts hyphens; added canonical() and
 # format_display(); decode() and validate() accept exactly three input forms
 # (continuous, 3-4-3 with spaces, legacy 3-3-4 with hyphens) and reject every
-# other arrangement of separators. The grid arithmetic is unchanged.
+# other arrangement of separators (four forms since the note below). The grid
+# arithmetic is unchanged.
+# Modified 2026-12-24 by the bharataddress authors: a fourth input form,
+# 3-3-4 with single spaces, is accepted, because section 6 of the upstream
+# technical document prints its own example that way. Output is unchanged.
 """DIGIPIN encode / decode / validate, following India Post's v2.0.0 format.
 
 DIGIPIN ("Digital PIN") is the 10-character alphanumeric geocode developed by
@@ -30,6 +34,11 @@ Display form:    XXX XXXX XXX  the one grouping the standard permits, spaces
 Legacy form:     XXX-XXX-XXXX  hyphens are not permitted by v2.0.0. This module
                                emitted this form before the revision, so it is
                                still accepted on input. It is never emitted.
+Also on input:   XXX XXX XXXX  the legacy grouping written with spaces. The
+                               standard's rule is 3-4-3, but section 6 of its
+                               own technical document prints "39J 49L L8T4",
+                               so a code copied from there is accepted. It is
+                               never emitted.
 Alphabet:        F C 9 8 J 3 2 7 K 4 5 6 L M P T  (16 symbols)
 Bounds:          lat 2.5 to 38.5, lon 63.5 to 99.5 (degrees, EPSG:4326)
 
@@ -39,8 +48,8 @@ code. That is a logo, not a character, so adding it is left to the caller.
 The grid arithmetic is a line-for-line Python port of the official Apache-2.0
 reference at github.com/INDIAPOST-gov/digipin (src/digipin.js). Input handling
 is deliberately more lenient than the reference: the reference decoder rejects
-any space or hyphen, while ``decode()`` here also accepts the display form and
-the legacy form. No network, no I/O, no dependencies: deterministic arithmetic
+any space or hyphen, while ``decode()`` here also accepts the display form, the
+legacy form and the spaced 3-3-4 form. No network, no I/O, no dependencies: deterministic arithmetic
 only.
 """
 from __future__ import annotations
@@ -66,9 +75,12 @@ _X = "[23456789CFJKLMPT]"
 _CANONICAL_RE = re.compile(f"{_X}{{10}}")
 _DISPLAY_RE = re.compile(f"{_X}{{3}} {_X}{{4}} {_X}{{3}}")  # 3-4-3, single spaces
 _LEGACY_RE = re.compile(f"{_X}{{3}}-{_X}{{3}}-{_X}{{4}}")  # 3-3-4, hyphens
+# 3-3-4, single spaces: input only. Printed once in the upstream technical
+# document (section 6, "39J 49L L8T4") against its own 3-4-3 rule.
+_SPACED_334_RE = re.compile(f"{_X}{{3}} {_X}{{3}} {_X}{{4}}")
 _ACCEPTED_FORMS = (
-    "accepted forms are XXXXXXXXXX (canonical), XXX XXXX XXX (display) "
-    "and XXX-XXX-XXXX (legacy input only)"
+    "accepted forms are XXXXXXXXXX (canonical), XXX XXXX XXX (display), "
+    "and on input only XXX-XXX-XXXX (legacy) and XXX XXX XXXX"
 )
 
 
@@ -124,7 +136,10 @@ def canonical(digipin: str) -> str:
     * ``XXX XXXX XXX``: the display form, single spaces in a 3-4-3 grouping;
     * ``XXX-XXX-XXXX``: the legacy hyphenated form this library emitted before
       DIGIPIN v2.0.0. Accepted so that stored values keep working; never
-      emitted.
+      emitted;
+    * ``XXX XXX XXXX``: single spaces in a 3-3-4 grouping. Not a form the
+      standard defines, but its technical document prints one example this
+      way (``39J 49L L8T4``). Accepted on input; never emitted.
 
     Anything else raises ValueError: a separator in any other position, any
     other separator, a wrong length, or a character outside the approved set.
@@ -134,12 +149,12 @@ def canonical(digipin: str) -> str:
     pin = digipin.strip().upper()
     if _CANONICAL_RE.fullmatch(pin):
         return pin
-    if _DISPLAY_RE.fullmatch(pin):
+    if _DISPLAY_RE.fullmatch(pin) or _SPACED_334_RE.fullmatch(pin):
         return pin.replace(" ", "")
     if _LEGACY_RE.fullmatch(pin):
         return pin.replace("-", "")
 
-    # Not one of the three forms: say why.
+    # Not one of the accepted forms: say why.
     bare = pin.replace(" ", "").replace("-", "")
     for ch in bare:
         if ch not in _VALID_CHARS:
@@ -167,9 +182,9 @@ def format_display(digipin: str) -> str:
 def decode(digipin: str) -> tuple[float, float]:
     """Decode a DIGIPIN to the centre (lat, lng) of its level-10 cell.
 
-    Accepts the canonical form, the 3-4-3 spaced display form and the legacy
-    3-3-4 hyphenated form (see ``canonical()``). Raises ValueError on anything
-    else.
+    Accepts the canonical form, the 3-4-3 spaced display form, and the 3-3-4
+    grouping with hyphens (legacy) or single spaces (see ``canonical()``).
+    Raises ValueError on anything else.
     """
     pin = canonical(digipin)
 
@@ -196,7 +211,7 @@ def validate(digipin: str) -> bool:
     """Return True iff `digipin` is a DIGIPIN in one of the accepted forms.
 
     The accepted forms are those of ``canonical()``: canonical, 3-4-3 spaced
-    display, and legacy 3-3-4 hyphenated. This checks the form only; every
+    display, and 3-3-4 with hyphens (legacy) or with single spaces. This checks the form only; every
     well-formed DIGIPIN names a cell inside the bounding box.
     """
     try:

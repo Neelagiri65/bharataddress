@@ -14,7 +14,9 @@ section 2 of the technical document:
 * for display only, spaces may be used in a 3-4-3 grouping.
 
 This library additionally accepts, on input only, the hyphenated 3-3-4 form it
-emitted before this revision. It never emits it.
+emitted before this revision, and the same 3-3-4 grouping written with single
+spaces, because section 6 of the technical document prints its own example
+that way (``39J 49L L8T4``). It emits neither.
 
 No test here touches the network.
 """
@@ -97,9 +99,12 @@ def test_alphabet_is_the_approved_character_set():
         "39J49LL8T4",  # canonical
         "39J 49LL 8T4",  # display, 3-4-3 with spaces
         "39J-49L-L8T4",  # legacy, 3-3-4 with hyphens
+        "39J 49L L8T4",  # 3-3-4 with spaces, as printed in the technical document
         "39j49ll8t4",
         "39j 49ll 8t4",
         "39j-49l-l8t4",
+        "39j 49l l8t4",
+        " 39J 49L L8T4 ",
         "  39J49LL8T4\n",  # surrounding whitespace is trimmed, as upstream does
     ],
 )
@@ -118,8 +123,18 @@ def test_format_display_shape():
 
 REJECTED = [
     "39J-49LL-8T4",  # hyphens in the 3-4-3 positions
-    "39J 49L L8T4",  # spaces in the 3-3-4 positions
     "39J 49L-L8T4",  # mixed separators
+    "39J  49L L8T4",  # double space in the 3-3-4 positions
+    "39J 49L  L8T4",
+    "39J\t49L\tL8T4",
+    "39J 49LL8T4",  # one space only
+    "39J49L L8T4",
+    "39J49LL 8T4",
+    "39J4 9LL 8T4",  # spaces in a 4-3-3 grouping
+    "39J4 9LL8 T4",  # 4-4-2
+    "39 J49 LL8T4",  # 2-3-5
+    "39J 49L L8T 4",  # three spaces
+    "39J 49 LL 8T4",
     "39J-49L L8T4",
     "39J  49LL 8T4",  # double space
     "39J 49LL  8T4",
@@ -173,8 +188,12 @@ def test_error_states_the_length():
 
 
 def test_error_for_misplaced_separator_lists_the_accepted_forms():
+    # "39J 49L L8T4" was the input here until spaced 3-3-4 became an accepted
+    # input form. A space mixed with a hyphen is still misplaced.
     with pytest.raises(ValueError, match=r"XXX XXXX XXX"):
-        digipin.decode("39J 49L L8T4")
+        digipin.decode("39J 49L-L8T4")
+    with pytest.raises(ValueError, match=r"XXX XXX XXXX"):
+        digipin.decode("39J4 9LL 8T4")
 
 
 # --------------------------------------------------------------------------
@@ -250,3 +269,13 @@ def test_corner_codes():
 def test_a_point_on_a_grid_line_goes_to_the_northward_eastward_cell():
     # (11.5, 72.5) is the south-west corner of level-1 cell "4".
     assert digipin.encode(11.5, 72.5) == "4" + "L" * 9
+
+
+def test_the_spaced_3_3_4_example_of_the_technical_document_is_accepted_on_input_only():
+    """Section 6 prints Dak Bhawan as ``39J 49L L8T4``. It decodes; it is never emitted."""
+    printed = "39J 49L L8T4"
+    assert digipin.validate(printed) is True
+    assert digipin.canonical(printed) == "39J49LL8T4"
+    assert digipin.decode(printed) == digipin.decode("39J49LL8T4")
+    assert digipin.format_display(printed) == "39J 49LL 8T4" != printed
+    assert digipin.encode(28.622788, 77.213033) == "39J49LL8T4"

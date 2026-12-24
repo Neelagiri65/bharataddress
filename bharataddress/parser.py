@@ -611,7 +611,8 @@ def parse(
     ``geocode``: deprecated and ignored. ``geocode=True`` used to fall back to
     the online OpenStreetMap Nominatim service when the directory had no
     centroid. It no longer makes any network call: the result is identical to
-    ``geocode=False``, and a ``DeprecationWarning`` is emitted. For an online
+    ``geocode=False``, and a ``FutureWarning`` is emitted (a
+    ``DeprecationWarning`` would be hidden by default outside ``__main__``). For an online
     lookup, call ``bharataddress.geocoder.geocode_online()`` yourself.
     """
     if geocode:
@@ -621,7 +622,7 @@ def parse(
             "parse(geocode=True) no longer makes a network call and has no effect: "
             "latitude/longitude come from the offline pincode centroid whether or not it is "
             "passed. Call bharataddress.geocoder.geocode_online() to look an address up online.",
-            DeprecationWarning,
+            FutureWarning,
             stacklevel=2,
         )
     if not isinstance(raw, str) or not raw.strip():

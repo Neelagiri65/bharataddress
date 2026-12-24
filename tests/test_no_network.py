@@ -111,7 +111,7 @@ def test_the_matrix_covers_every_public_argument_of_parse():
 
 def _parse_quietly(address, latlng, geocode, transliterate):
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
+        warnings.simplefilter("ignore", FutureWarning)
         try:
             return parse(address, latlng=latlng, geocode=geocode, transliterate=transliterate)
         except ImportError:
@@ -141,13 +141,13 @@ def test_the_matrix_has_cells_without_a_centroid():
 
 
 def test_geocode_true_warns_that_it_no_longer_goes_online(network):
-    with pytest.warns(DeprecationWarning, match="geocode_online"):
+    with pytest.warns(FutureWarning, match="geocode_online"):
         parse(ADDRESSES["no_pincode"], geocode=True)
     assert network.attempts == []
 
 
 def test_geocode_true_warns_even_for_empty_input(network):
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(FutureWarning):
         parse("", geocode=True)
 
 
@@ -161,13 +161,13 @@ def test_geocode_false_and_default_do_not_warn(network):
 @pytest.mark.parametrize("key", sorted(ADDRESSES))
 def test_geocode_true_returns_exactly_what_the_default_returns(network, key):
     plain = parse(ADDRESSES[key])
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(FutureWarning):
         flagged = parse(ADDRESSES[key], geocode=True)
     assert flagged == plain
 
 
 def test_geocode_true_still_reports_the_offline_centroid(network):
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(FutureWarning):
         result = parse(ADDRESSES["pincode_with_centroid"], geocode=True)
     assert (result.latitude, result.longitude) == pincode.coordinates("560001")
 
@@ -199,7 +199,7 @@ def _exercise_everything_offline(tmp_path):
     geocoder.geocode(unknown)
     geocoder.geocode(NO_CENTROID)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
+        warnings.simplefilter("ignore", FutureWarning)
         geocoder.geocode(NO_CENTROID, online=True)
         geocoder.geocode(unknown, online=True)
     geocoder.reverse_geocode(12.9794, 77.5912)
@@ -266,7 +266,7 @@ def test_only_geocode_online_reaches_for_a_socket(network, tmp_path):
 
 
 def test_geocode_with_online_true_is_deprecated_and_stays_offline(network):
-    with pytest.warns(DeprecationWarning, match="geocode_online"):
+    with pytest.warns(FutureWarning, match="geocode_online"):
         assert geocoder.geocode(NO_CENTROID, online=True) is None
     assert network.attempts == []
     assert not network.cache_file.exists()

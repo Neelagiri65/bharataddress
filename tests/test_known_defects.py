@@ -190,7 +190,7 @@ NO_CENTROID_ADDRESS = "14 Lake View Road, Some Unknown Place"
 
 def test_parse_geocode_true_matches_the_no_network_claim(connection_attempts):
     claims_no_network = "No network" in (parser_module.__doc__ or "")
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(FutureWarning):
         parse(NO_CENTROID_ADDRESS, geocode=True)
     assert claims_no_network
     assert connection_attempts == []
@@ -286,7 +286,7 @@ def test_holds_default_parse_makes_no_connection_attempt(connection_attempts):
 
 
 def test_holds_geocode_true_with_a_centroid_makes_no_connection_attempt(connection_attempts):
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(FutureWarning):
         result = parse("MG Road, Bangalore 560001", geocode=True)
     assert result.latitude is not None
     assert connection_attempts == []

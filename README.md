@@ -647,17 +647,16 @@ Apache-2.0 licence; a copy is in `LICENSES/Apache-2.0-digipin.txt`.
 Data: the bundled data files are **not** covered by the MIT licence and are not
 public domain.
 
-- **Pincode coordinates** (the `latitude` and `longitude` fields of
-  `bharataddress/data/pincodes.json`): derived from OpenStreetMap data.
-  © OpenStreetMap contributors, available under the Open Database License
-  (ODbL) 1.0; see <https://www.openstreetmap.org/copyright> and
-  `LICENSES/ODbL-1.0.txt`. If you publicly use an adapted copy of the
-  coordinate table, ODbL share-alike applies to that table.
-- **Pincode directory fields and locality names** (the other fields of
-  `pincodes.json`, and `localities.json`): originate from India Post
-  (Department of Posts) data, obtained through community-maintained copies
-  whose own licence is unstated. No licence for this data is granted or
-  implied by this package.
+- **Pincode directory** (`bharataddress/data/pincodes.json`, coordinates
+  included, and `localities.json`): built from the *All India Pincode
+  Directory* of the Department of Posts, downloaded from the Open Government
+  Data (OGD) Platform India on 2026-12-24 and published there under the
+  Government Open Data License - India (GODL-India),
+  <https://www.data.gov.in/Godl>. District names follow the *Local Government
+  Directory (LGD) - Districts* list of the Ministry of Panchayati Raj, from
+  the same platform. The attribution statements, which must stay with any
+  copy of these files, are in `DATA_LICENSES.md` and `NOTICE`. The licence
+  text is not bundled.
 - **All other data files**: written by the bharataddress authors, MIT.
 
 Full statements are in `DATA_LICENSES.md` and `NOTICE`, which ship in the

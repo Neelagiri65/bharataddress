@@ -8,8 +8,8 @@ version = "0.4.1"
 description = "Deterministic parser for messy Indian addresses. Zero config, zero API keys."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT AND Apache-2.0 AND ODbL-1.0"
-license-files = ["LICENSE", "NOTICE", "DATA_LICENSES.md", "LICENSES/*"]
+license = "MIT AND Apache-2.0 AND LicenseRef-GODL-India"
+license-files = ["LICENSE", "NOTICE", "DATA_LICENSES.md", "LICENSES/Apache-2.0-digipin.txt"]
 authors = [{ name = "Neelagiri" }]
 keywords = ["india", "address", "parser", "pincode", "geocoding", "nlp"]
 classifiers = [

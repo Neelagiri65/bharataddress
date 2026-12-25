@@ -38,8 +38,8 @@ def split_rows():
 
 
 SYNTHETIC = [
-    entry("Andhra Pradesh", "Anakapalli", ["Visakhapatanam"]),
-    entry("Andhra Pradesh", "Alluri Sitharama Raju", ["Visakhapatanam", "East Godavari"]),
+    entry("Andhra Pradesh", "Anakapalli", ["Visakhapatnam"]),
+    entry("Andhra Pradesh", "Alluri Sitharama Raju", ["Visakhapatnam", "East Godavari"]),
     entry("Assam", "Kamrup Metro", ["Kamrup"], source=A.UNVERIFIED),
 ]
 
@@ -65,9 +65,9 @@ def test_reviewed_table_covers_the_required_splits():
         return lineage.parents(state, district, include_unverified=True)
 
     ap = "Andhra Pradesh"
-    assert parents(ap, "Anakapalli") == ["Visakhapatanam"]
-    assert parents(ap, "Alluri Sitharama Raju") == ["East Godavari", "Visakhapatanam"]
-    assert parents(ap, "Sri Sathya Sai") == ["Anantapur"]
+    assert parents(ap, "Anakapalli") == ["Visakhapatnam"]
+    assert parents(ap, "Alluri Sitharama Raju") == ["East Godavari", "Visakhapatnam"]
+    assert parents(ap, "Sri Sathya Sai") == ["Ananthapuramu"]
     assert parents(ap, "Kakinada") == ["East Godavari"]
     # Canonical since the LGD reconciliation: the official name of the district.
     assert parents(ap, "Dr. B.R. Ambedkar Konaseema") == ["East Godavari"]
@@ -77,18 +77,18 @@ def test_reviewed_table_covers_the_required_splits():
     # territory in a reorganisation is not listed as created by a split.
     assert parents("Assam", "Kamrup") == []
     assert parents(ap, "East Godavari") == []
-    assert parents(ap, "Visakhapatanam") == []
+    assert parents(ap, "Visakhapatnam") == []
 
 
 def test_lookup_is_by_state_and_unverified_entries_are_withheld_by_default():
     lineage = lineage_of(SYNTHETIC)
     assert lineage.problems == []
-    assert lineage.parents("Andhra Pradesh", "Anakapalli") == ["Visakhapatanam"]
+    assert lineage.parents("Andhra Pradesh", "Anakapalli") == ["Visakhapatnam"]
     assert lineage.parents("Telangana", "Anakapalli") == []
     assert lineage.parents("Assam", "Kamrup Metro") == []
     assert lineage.parents("Assam", "Kamrup Metro", include_unverified=True) == ["Kamrup"]
-    assert lineage.related("Andhra Pradesh", "Visakhapatanam", "Anakapalli")
-    assert lineage.related("Andhra Pradesh", "Anakapalli", "Visakhapatanam")
+    assert lineage.related("Andhra Pradesh", "Visakhapatnam", "Anakapalli")
+    assert lineage.related("Andhra Pradesh", "Anakapalli", "Visakhapatnam")
     # Two children of one parent are not a parent and child.
     assert not lineage.related("Andhra Pradesh", "Anakapalli", "Alluri Sitharama Raju")
     assert not lineage.related("Assam", "Kamrup", "Kamrup Metro")
@@ -97,13 +97,13 @@ def test_lookup_is_by_state_and_unverified_entries_are_withheld_by_default():
 
 @pytest.mark.parametrize("bad, word", [
     (entry("Andhra Pradesh", "Anakapalli", ["Vizag"]), "not a canonical"),
-    (entry("Andhra Pradesh", "Anakapali", ["Visakhapatanam"]), "not a canonical"),
+    (entry("Andhra Pradesh", "Anakapali", ["Visakhapatnam"]), "not a canonical"),
     (entry("Andhra Pradesh", "Anakapalli", ["Anakapalli"]), "its own parent"),
     (entry("Andhra Pradesh", "Anakapalli", []), "missing parents"),
-    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatanam"], source=""), "missing source"),
-    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatanam"], year="2022"), "year"),
-    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatanam"], evidence=""), "evidence"),
-    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatanam"], retrieved=""), "retrieved"),
+    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatnam"], source=""), "missing source"),
+    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatnam"], year="2022"), "year"),
+    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatnam"], evidence=""), "evidence"),
+    (entry("Andhra Pradesh", "Anakapalli", ["Visakhapatnam"], retrieved=""), "retrieved"),
 ])
 def test_table_problems_are_reported(bad, word):
     problems = lineage_of([bad]).problems
@@ -111,7 +111,7 @@ def test_table_problems_are_reported(bad, word):
 
 
 def test_duplicate_entry_is_a_problem():
-    twice = [entry("Andhra Pradesh", "Anakapalli", ["Visakhapatanam"])] * 2
+    twice = [entry("Andhra Pradesh", "Anakapalli", ["Visakhapatnam"])] * 2
     assert any("duplicate" in p for p in lineage_of(twice).problems)
 
 
@@ -134,8 +134,8 @@ def built(tmp_path_factory):
 
 def test_former_districts_are_written_for_sourced_splits_only(built):
     p = built["pincodes"]
-    assert p["531902"]["former_districts"] == ["Visakhapatanam"]
-    assert p["533902"]["former_districts"] == ["East Godavari", "Visakhapatanam"]
+    assert p["531902"]["former_districts"] == ["Visakhapatnam"]
+    assert p["533902"]["former_districts"] == ["East Godavari", "Visakhapatnam"]
     # The Assam entry is unverified: nothing is written for it.
     assert p["781902"]["district"] == "Kamrup Metro"
     assert "former_districts" not in p["781902"]
@@ -183,10 +183,10 @@ def test_gates_accept_the_new_key_and_catch_a_bad_one(built, tmp_path):
 
     write(lambda p: p["531902"].update(former_districts=[]))
     assert not gate(run(), "schema")["passed"]
-    write(lambda p: p["531902"].update(former_districts=["Visakhapatanam", None]))
+    write(lambda p: p["531902"].update(former_districts=["Visakhapatnam", None]))
     results = run()
     assert not gate(results, "schema")["passed"] and not gate(results, "no-nulls")["passed"]
-    write(lambda p: p["531902"].update(former_districts="Visakhapatanam"))
+    write(lambda p: p["531902"].update(former_districts="Visakhapatnam"))
     assert not gate(run(), "schema")["passed"]
     # A name that is not a canonical district of the record's state.
     write(lambda p: p["531902"].update(former_districts=["Vizag"]))
@@ -195,7 +195,7 @@ def test_gates_accept_the_new_key_and_catch_a_bad_one(built, tmp_path):
     write(lambda p: p["531902"].update(former_districts=["Guntur"]))
     assert not gate(run(), "districts")["passed"]
     # A parent written from an unverified entry.
-    write(lambda p: (p["531902"].update(former_districts=["Visakhapatanam"]),
+    write(lambda p: (p["531902"].update(former_districts=["Visakhapatnam"]),
                      p["781902"].update(former_districts=["Kamrup"])))
     assert not gate(run(), "districts")["passed"]
 

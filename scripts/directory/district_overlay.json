@@ -451,17 +451,24 @@
   },
   {
    "state": "Andhra Pradesh",
-   "canonical": "SPSR Nellore",
+   "canonical": "Sri Potti Sriramulu Nellore",
    "aliases": [
+    "SPSR Nellore",
     "Nellore",
-    "Sri Potti Sriramulu Nellore",
     "SPS Nellore"
    ],
    "kind": "rename",
    "effective": "2008-06-04",
    "source": "https://en.wikipedia.org/wiki/Nellore_district",
    "evidence": "The official name of Nellore was changed to Sri Potti Sriramulu Nellore District (SPS Nellore) on 4 June 2008",
-   "retrieved": "2026-12-24"
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "SPSR NELLORE",
+   "lgd": {
+    "district_code": "515",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   },
   {
    "state": "Andhra Pradesh",
@@ -518,15 +525,22 @@
   },
   {
    "state": "Puducherry",
-   "canonical": "Pondicherry",
+   "canonical": "Puducherry",
    "aliases": [
-    "Puducherry"
+    "Pondicherry"
    ],
    "kind": "alias",
-   "effective": "date not stated; canonical kept as the directory writes it",
+   "effective": "date not stated; the LGD list writes Puducherry",
    "source": "https://en.wikipedia.org/wiki/Puducherry_district",
    "evidence": "also known by its former name Pondicherry district",
-   "retrieved": "2026-12-24"
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "PONDICHERRY",
+   "lgd": {
+    "district_code": "600",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   },
   {
    "state": "Odisha",
@@ -587,12 +601,22 @@
   },
   {
    "state": "Andhra Pradesh",
-   "canonical": "Visakhapatanam",
+   "canonical": "Visakhapatnam",
    "aliases": [
-    "Visakhapatnam"
+    "Visakhapatanam"
    ],
    "kind": "spelling",
-   "reason": "The directory prints VISAKHAPATANAM; Visakhapatnam is the usual spelling of the same district and of its headquarters city."
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 520: district_name_english \"Visakhapatnam\", state \"Andhra Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "VISAKHAPATANAM",
+   "lgd": {
+    "district_code": "520",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   },
   {
    "state": "Andhra Pradesh",
@@ -607,16 +631,26 @@
   },
   {
    "state": "Andhra Pradesh",
-   "canonical": "Anantapur",
+   "canonical": "Ananthapuramu",
    "aliases": [
-    "Ananthapuramu"
+    "Anantapur"
    ],
    "kind": "alias",
-   "reason": "Ananthapuramu is the Telugu-form name in current use for Anantapur district; the directory prints ANANTAPUR. No dated source was fetched, so the directory's label stays canonical."
+   "effective": "official name; date not stated",
+   "source": "https://en.wikipedia.org/wiki/Anantapur_district",
+   "evidence": "Anantapur district, officially Ananthapuramu district, is one of the eight districts in the Rayalaseema region",
+   "retrieved": "2026-12-25",
+   "rewrites_directory_label": "ANANTAPUR",
+   "lgd": {
+    "district_code": "502",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
   },
   {
    "state": "Andhra Pradesh",
-   "canonical": "Anantapur",
+   "canonical": "Ananthapuramu",
    "aliases": [
     "Ananthapuramu (D)"
    ],
@@ -1180,6 +1214,101 @@
    "rewrites_directory_label": "MEDINIPUR WEST",
    "lgd": {
     "district_code": "318",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Madhya Pradesh",
+   "canonical": "Agar-Malwa",
+   "aliases": [
+    "Agar Malwa"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 667: district_name_english \"Agar-Malwa\", state \"Madhya Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "AGAR MALWA",
+   "lgd": {
+    "district_code": "667",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Bara Banki",
+   "aliases": [
+    "Barabanki"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 129: district_name_english \"Bara Banki\", state \"Uttar Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "BARABANKI",
+   "lgd": {
+    "district_code": "129",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Kushinagar",
+   "aliases": [
+    "Kushi Nagar"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 160: district_name_english \"Kushinagar\", state \"Uttar Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "KUSHI NAGAR",
+   "lgd": {
+    "district_code": "160",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "Uttar Pradesh",
+   "canonical": "Siddharthnagar",
+   "aliases": [
+    "Siddharth Nagar"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 182: district_name_english \"Siddharthnagar\", state \"Uttar Pradesh\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "SIDDHARTH NAGAR",
+   "lgd": {
+    "district_code": "182",
+    "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+    "retrieved": "2026-12-24",
+    "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
+   }
+  },
+  {
+   "state": "West Bengal",
+   "canonical": "Cooch Behar",
+   "aliases": [
+    "Coochbehar"
+   ],
+   "kind": "spelling",
+   "effective": "not a change of name: the directory's spelling against the LGD list's",
+   "source": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
+   "evidence": "LGD district list, district code 308: district_name_english \"Cooch Behar\", state \"West Bengal\" (file sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59)",
+   "retrieved": "2026-12-24",
+   "rewrites_directory_label": "COOCHBEHAR",
+   "lgd": {
+    "district_code": "308",
     "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
     "retrieved": "2026-12-24",
     "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"

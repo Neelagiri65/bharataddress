@@ -260,13 +260,17 @@ def test_spellings_found_missing_by_the_district_recall_diagnosis():
     table = A.load_district_table()
     an, ap = "Andaman and Nicobar Islands", "Andhra Pradesh"
     assert table.resolve(an, "South Andaman") == "South Andamans"
-    assert table.resolve(ap, "Visakhapatnam") == "Visakhapatanam"
+    # Since the second LGD pass the LGD name is canonical and the
+    # directory's spelling the alias.
+    assert table.resolve(ap, "Visakhapatnam") == "Visakhapatnam"
+    assert table.resolve(ap, "Visakhapatanam") == "Visakhapatnam"
     for spelling in ("Alluri Seetharama Raju", "Alluri Sitarama Raju", "Alluri Seetarama Raju",
                      "ALLURI SITHARAMARAJU", "Alluri seetharamaraju"):
         assert table.resolve(ap, spelling) == "Alluri Sitharama Raju", spelling
-    assert table.resolve(ap, "Ananthapuramu") == "Anantapur"
-    assert table.resolve(ap, "ANANTHAPURAMU(D)") == "Anantapur"
-    assert table.resolve(ap, "Ananthapuramu (D)") == "Anantapur"
+    assert table.resolve(ap, "Ananthapuramu") == "Ananthapuramu"
+    assert table.resolve(ap, "Anantapur") == "Ananthapuramu"
+    assert table.resolve(ap, "ANANTHAPURAMU(D)") == "Ananthapuramu"
+    assert table.resolve(ap, "Ananthapuramu (D)") == "Ananthapuramu"
     # Not known outside its own state.
     assert table.resolve("Telangana", "Visakhapatnam") is None
     # Kamrup and Kamrup Metro are different districts: related through the
@@ -286,8 +290,8 @@ def test_alias_file_of_the_build_carries_the_new_spellings(built):
     index = load(built["out"], "district_aliases.json")
     assert index["Andaman and Nicobar Islands"]["South Andaman"] == "South Andamans"
     ap = index["Andhra Pradesh"]
-    assert ap["Visakhapatnam"] == "Visakhapatanam"
-    assert ap["Ananthapuramu"] == "Anantapur" and ap["Ananthapuramu (D)"] == "Anantapur"
+    assert ap["Visakhapatanam"] == "Visakhapatnam"
+    assert ap["Anantapur"] == "Ananthapuramu" and ap["Ananthapuramu (D)"] == "Ananthapuramu"
     assert ap["Alluri Seetharama Raju"] == "Alluri Sitharama Raju"
     assert ap["Alluri Sitarama Raju"] == "Alluri Sitharama Raju"
     assert index["Assam"]["Kamrup Metropolitan"] == "Kamrup Metro"
@@ -296,9 +300,9 @@ def test_alias_file_of_the_build_carries_the_new_spellings(built):
 def test_a_written_form_is_not_offered_as_a_city_name():
     import cities as C
     old = C.district_old_names(A.load_district_table())
-    names = old[("Andhra Pradesh", "Anantapur")]
-    assert "Ananthapuramu" in names and "Ananthapuramu (D)" not in names
-    assert old[("Andhra Pradesh", "Visakhapatanam")] == ["Visakhapatnam"]
+    names = old[("Andhra Pradesh", "Ananthapuramu")]
+    assert "Anantapur" in names and "Ananthapuramu (D)" not in names
+    assert old[("Andhra Pradesh", "Visakhapatnam")] == ["Visakhapatanam"]
 
 
 def test_state_aliases():
@@ -342,7 +346,7 @@ def test_single_district_pincode_has_no_extra_keys(built):
 
 def test_two_state_pincode_is_ambiguous_even_with_a_clear_majority(built):
     rec = built["pincodes"]["605902"]
-    assert rec["state"] == "Puducherry" and rec["district"] == "Pondicherry"
+    assert rec["state"] == "Puducherry" and rec["district"] == "Puducherry"
     assert rec["ambiguous"] is True
     assert {d["state"] for d in rec["districts"]} == {"Puducherry", "Tamil Nadu"}
     assert rec["districts"][0]["offices"] == 9

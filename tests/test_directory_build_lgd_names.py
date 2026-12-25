@@ -47,6 +47,36 @@ PAIRS = [
     ("West Bengal", "Maldah", "Malda"),
     ("West Bengal", "Medinipur East", "Purba Medinipur"),
     ("West Bengal", "Medinipur West", "Paschim Medinipur"),
+    # Second pass (2026-12-25): names that already resolved through an alias
+    # or by key but did not follow the LGD spelling.
+    ("Andhra Pradesh", "Anantapur", "Ananthapuramu"),
+    ("Andhra Pradesh", "SPSR Nellore", "Sri Potti Sriramulu Nellore"),
+    ("Andhra Pradesh", "Visakhapatanam", "Visakhapatnam"),
+    ("Madhya Pradesh", "Agar Malwa", "Agar-Malwa"),
+    ("Puducherry", "Pondicherry", "Puducherry"),
+    ("Uttar Pradesh", "Barabanki", "Bara Banki"),
+    ("Uttar Pradesh", "Kushi Nagar", "Kushinagar"),
+    ("Uttar Pradesh", "Siddharth Nagar", "Siddharthnagar"),
+    ("West Bengal", "Coochbehar", "Cooch Behar"),
+]
+
+# Left as they are on purpose. Casing is the table's own (lower-case "and",
+# initials in capitals, no name in capitals throughout): the LGD list prints
+# these with another casing only. (state, our name, the LGD list's string)
+HOUSE_CASING = [
+    ("Andhra Pradesh", "NTR", "Ntr"),
+    ("Andaman and Nicobar Islands", "North and Middle Andaman", "North And Middle Andaman"),
+    ("Dadra and Nagar Haveli and Daman and Diu", "Dadra and Nagar Haveli", "Dadra And Nagar Haveli"),
+    ("Himachal Pradesh", "Lahaul and Spiti", "Lahaul And Spiti"),
+    ("Madhya Pradesh", "Mauganj", "MAUGANJ"),
+]
+
+# Sourced renames that the LGD list does not carry yet: the new name stays
+# canonical and the name the list still prints is its alias.
+RENAMES_AHEAD_OF_LGD = [
+    ("Assam", "Sribhumi", "Karimganj"),
+    ("Karnataka", "Bengaluru South", "Ramanagara"),
+    ("Maharashtra", "Ahilyanagar", "Ahmednagar"),
 ]
 
 LGD_PAGE = "https://www.data.gov.in/resource/local-government-directory-lgd-districts"
@@ -64,6 +94,34 @@ def test_the_lgd_name_is_canonical_and_the_directory_spelling_an_alias():
         assert table.resolve(state, postal) == lgd, (state, postal)
         assert table.resolve(state, postal.upper()) == lgd
         assert index[state][postal] == lgd
+
+
+def test_casing_is_the_tables_own_and_sourced_renames_stay():
+    table = A.load_district_table()
+    for state, ours, lgd in HOUSE_CASING:
+        assert ours in table.reference[state] and lgd not in table.reference[state]
+        assert table.resolve(state, lgd) == ours
+        assert ours.lower() == lgd.lower()
+    for state, ours, lgd in RENAMES_AHEAD_OF_LGD:
+        assert ours in table.reference[state] and lgd not in table.reference[state]
+        assert table.resolve(state, lgd) == ours
+        (entry,) = [e for e in table.entries
+                    if (e["state"], e["canonical"]) == (state, ours) and lgd in e["aliases"]]
+        assert entry["kind"] == "rename" and entry["source"].startswith("http")
+
+
+def test_every_name_of_the_reference_is_an_lgd_name_or_a_listed_exception():
+    """After the two passes no canonical name with an 'lgd' pairing is left
+    under the directory's spelling, and no entry keeps a bare reason where
+    the canonical name is not what the directory prints."""
+    table = A.load_district_table()
+    for e in table.entries:
+        if "rewrites_directory_label" in e:
+            assert "reason" not in e and e["source"].startswith("http"), e
+    for state, postal, lgd in PAIRS:
+        for e in table.entries:
+            if e["state"] == state:
+                assert e["canonical"] != postal, e
 
 
 def test_each_pairing_is_a_reviewed_entry_that_names_the_directory_label():

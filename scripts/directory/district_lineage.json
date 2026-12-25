@@ -1,30 +1,30 @@
 {
- "note": "Districts created by a split, with the district(s) they were carved out of. Lookups are by (state, district); every name is a canonical name of district_reference.json. 'year' is the year the new district came into being. The sourcing standard is that of district_overlay.json: 'source' names a public page that was fetched on the 'retrieved' date and that states the split for this district, and 'evidence' is a short quotation from it. 'evidence' may join two fragments of the page with ' ... ', and parent names are written as the directory's canonical names whatever spelling the page uses. An entry that no fetched page backs has 'source': 'unverified'; it is kept here for review, the build counts it in BUILD_REPORT.json and writes nothing for it. Only districts CREATED by a split are listed: an older district that merely gained or lost territory in a reorganisation (East Godavari took in part of West Godavari in 2022) has no entry. Two districts that are different districts are never joined by an alias; this table is the only place that relates them (Kamrup and Kamrup Metro).",
+ "note": "Districts created by a split, with the district(s) they were carved out of. Lookups are by (state, district); every name is a canonical name of district_reference.json. 'year' is the year the new district came into being. The sourcing standard is that of district_overlay.json: 'source' names a public page that was fetched on the 'retrieved' date and that states the split for this district, and 'evidence' is a short quotation from it. 'evidence' may join two fragments of the page with ' ... ', and parent names are written as the tables' canonical names whatever spelling the page uses. An entry that no fetched page backs has 'source': 'unverified'; it is kept here for review, the build counts it in BUILD_REPORT.json and writes nothing for it. Only districts CREATED by a split are listed: an older district that merely gained or lost territory in a reorganisation (East Godavari took in part of West Godavari in 2022) has no entry. Two districts that are different districts are never joined by an alias; this table is the only place that relates them (Kamrup and Kamrup Metro).",
  "entries": [
   {
    "state": "Andhra Pradesh",
    "district": "Alluri Sitharama Raju",
    "parents": [
     "East Godavari",
-    "Visakhapatanam"
+    "Visakhapatnam"
    ],
    "year": 2022,
    "source": "https://en.wikipedia.org/wiki/Alluri_Sitharama_Raju_district",
    "evidence": "It was formed from Paderu revenue division of Visakhapatnam district ... Rampachodavaram revenue division of East Godavari district",
    "retrieved": "2026-12-24",
-   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (allurisitharamaraju.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Visakhapatnam for the directory's Visakhapatanam."
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (allurisitharamaraju.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district."
   },
   {
    "state": "Andhra Pradesh",
    "district": "Anakapalli",
    "parents": [
-    "Visakhapatanam"
+    "Visakhapatnam"
    ],
    "year": 2022,
    "source": "https://en.wikipedia.org/wiki/Anakapalli_district",
    "evidence": "It was formed on 4 April 2022 from Anakapalli and Narsipatnam revenue divisions of the old Visakhapatnam district.",
    "retrieved": "2026-12-24",
-   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (anakapalli.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Visakhapatnam for the directory's Visakhapatanam."
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (anakapalli.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district."
   },
   {
    "state": "Andhra Pradesh",
@@ -142,26 +142,26 @@
    "state": "Andhra Pradesh",
    "district": "Sri Sathya Sai",
    "parents": [
-    "Anantapur"
+    "Ananthapuramu"
    ],
    "year": 2022,
    "source": "https://en.wikipedia.org/wiki/Sri_Sathya_Sai_district",
    "evidence": "It was formed on 4 April 2022 from parts of the erstwhile Anantapur district.",
    "retrieved": "2026-12-24",
-   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (srisathyasai.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve."
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (srisathyasai.ap.gov.in, a guessed host name) was tried on the same date; the host did not resolve. The page writes Anantapur for the canonical Ananthapuramu."
   },
   {
    "state": "Andhra Pradesh",
    "district": "Tirupati",
    "parents": [
     "Chittoor",
-    "SPSR Nellore"
+    "Sri Potti Sriramulu Nellore"
    ],
    "year": 2022,
    "source": "https://en.wikipedia.org/wiki/Tirupati_district",
    "evidence": "Gudur and Sullurupeta revenue divisions from Nellore district ... Tirupati revenue division from Chittoor district.",
    "retrieved": "2026-12-24",
-   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (tirupati.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Nellore for the directory's SPSR Nellore."
+   "note": "Andhra Pradesh reorganisation of 2022 (thirteen districts added, in force 4 April 2022). Wikipedia, a secondary source: confirm against the gazette before release. The official district page (tirupati.ap.gov.in/about-district/) was fetched on the same date and does not state the parent district. The page writes Nellore for the canonical Sri Potti Sriramulu Nellore."
   },
   {
    "state": "Arunachal Pradesh",

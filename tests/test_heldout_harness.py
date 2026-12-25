@@ -166,9 +166,9 @@ def _names(include_unverified=False):
            "retrieved": "2026-01-02", "year": 2001}
     names.lineage = A.DistrictLineage({"entries": [
         {"state": "Andhra Pradesh", "district": "Anakapalli",
-         "parents": ["Visakhapatanam"], **src},
+         "parents": ["Visakhapatnam"], **src},
         {"state": "Andhra Pradesh", "district": "Alluri Sitharama Raju",
-         "parents": ["Visakhapatanam", "East Godavari"], **src},
+         "parents": ["Visakhapatnam", "East Godavari"], **src},
         {"state": "Assam", "district": "Kamrup Metro", "parents": ["Kamrup"],
          "year": 2001, "source": A.UNVERIFIED},
     ]}, names.table)
@@ -183,9 +183,9 @@ def _row(state, district, pincode="530001"):
 
 LINEAGE_CASES = [
     # gold state, gold district, predicted state, predicted district
-    ("AP", "Visakhapatnam:Dist", "Andhra Pradesh", "Visakhapatanam"),   # spelling: directory
+    ("AP", "Visakhapatanam:Dist", "Andhra Pradesh", "Visakhapatnam"),   # spelling: directory
     ("Andhra Pradesh", "Visakhapatnam", "Andhra Pradesh", "Anakapalli"),  # parent / child
-    ("Andhra Pradesh", "Anakapalli", "Andhra Pradesh", "Visakhapatanam"),  # child / parent
+    ("Andhra Pradesh", "Anakapalli", "Andhra Pradesh", "Visakhapatnam"),  # child / parent
     ("Andhra Pradesh", "Anakapalli", "Andhra Pradesh", "Alluri Sitharama Raju"),  # siblings
     ("Assam", "Kamrup", "Assam", "Kamrup Metro"),                       # unverified entry
     ("Haryana", "Gurgaon", "Haryana", "Gurugram"),                      # strict already
@@ -231,8 +231,8 @@ def test_lineage_compatible_recall_is_reported_separately():
 def test_directory_names_resolve_by_state_and_label_forms():
     names = _names()
     ap = "Andhra Pradesh"
-    assert names.district(["AP"], "ANANTHAPURAMU(D)") == (ap, "Anantapur")
-    assert names.district([ap], "Visakhapatnam, Dist") == (ap, "Visakhapatanam")
+    assert names.district(["AP"], "ANANTHAPURAMU(D)") == (ap, "Ananthapuramu")
+    assert names.district([ap], "Visakhapatanam, Dist") == (ap, "Visakhapatnam")
     assert names.district([None, ap], "Alluri Sitharama Raju District") == (
         ap, "Alluri Sitharama Raju")
     assert names.district(["Karnataka"], "Bangalore") == ("Karnataka", "Bengaluru Urban")

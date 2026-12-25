@@ -1,5 +1,5 @@
 {
- "note": "Closed list of canonical district names, by state. Seeded from the district labels of the India Post All India Pincode Directory itself (public mirror at github.com/aadityatamrakar/india-pincode, commit a4180f25, retrieved 2026-12-24; not verified against the official file), then edited by the entries in district_overlay.json. It is not a copy of the Local Government Directory. A label that is not listed here fails the build gates until a reviewer adds it. On 2026-12-24 thirty-one names were replaced by the official English name of the official LGD district list (Ministry of Panchayati Raj, https://www.data.gov.in/resource/local-government-directory-lgd-districts, retrieved 2026-12-24, 785 rows, sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59); the directory's spelling of each is an alias in district_overlay.json. Casing follows this table's convention (a lower-case 'and'), not the list's. Ten districts that the LGD list has and the directory does not print (Madhya Pradesh / Maihar; Madhya Pradesh / Mauganj; Madhya Pradesh / Pandhurna; Meghalaya / Eastern West Khasi Hills; Rajasthan / Balotra; Rajasthan / Deeg; Rajasthan / Khairthal-Tijara; Rajasthan / Kotputli-Behror; Rajasthan / Phalodi; Rajasthan / Salumbar) were added on the same day under the list's names, because district_lineage.json relates each to its parent.",
+ "note": "Closed list of canonical district names, by state. Seeded from the district labels of the India Post All India Pincode Directory itself (public mirror at github.com/aadityatamrakar/india-pincode, commit a4180f25, retrieved 2026-12-24; not verified against the official file), then edited by the entries in district_overlay.json. It is not a copy of the Local Government Directory. A label that is not listed here fails the build gates until a reviewer adds it. On 2026-12-24 thirty-one names were replaced by the official English name of the official LGD district list (Ministry of Panchayati Raj, https://www.data.gov.in/resource/local-government-directory-lgd-districts, retrieved 2026-12-24, 785 rows, sha256 b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59); the directory's spelling of each is an alias in district_overlay.json. On 2026-12-25 nine more names that had resolved through an alias or by key, but were not the list's spelling, were replaced the same way (Andhra Pradesh / Ananthapuramu, Sri Potti Sriramulu Nellore, Visakhapatnam; Madhya Pradesh / Agar-Malwa; Puducherry / Puducherry; Uttar Pradesh / Bara Banki, Kushinagar, Siddharthnagar; West Bengal / Cooch Behar). Casing follows this table's convention, not the list's: a lower-case 'and' (the list prints 'Lahaul And Spiti', 'Dadra And Nagar Haveli', 'North And Middle Andaman'), initials in capitals ('NTR'; the list prints 'Ntr') and no name in capitals throughout ('Mauganj'; the list prints 'MAUGANJ'). Three sourced renames are ahead of the list, which still prints the old name: Ahilyanagar (Ahmednagar), Sribhumi (Karimganj) and Bengaluru South (Ramanagara). Ten districts that the LGD list has and the directory does not print (Madhya Pradesh / Maihar; Madhya Pradesh / Mauganj; Madhya Pradesh / Pandhurna; Meghalaya / Eastern West Khasi Hills; Rajasthan / Balotra; Rajasthan / Deeg; Rajasthan / Khairthal-Tijara; Rajasthan / Kotputli-Behror; Rajasthan / Phalodi; Rajasthan / Salumbar) were added on the same day under the list's names, because district_lineage.json relates each to its parent.",
  "districts": {
   "Andaman and Nicobar Islands": [
    "Nicobars",
@@ -9,7 +9,7 @@
   "Andhra Pradesh": [
    "Alluri Sitharama Raju",
    "Anakapalli",
-   "Anantapur",
+   "Ananthapuramu",
    "Annamayya",
    "Bapatla",
    "Chittoor",
@@ -25,11 +25,11 @@
    "Palnadu",
    "Parvathipuram Manyam",
    "Prakasam",
-   "SPSR Nellore",
+   "Sri Potti Sriramulu Nellore",
    "Sri Sathya Sai",
    "Srikakulam",
    "Tirupati",
-   "Visakhapatanam",
+   "Visakhapatnam",
    "Vizianagaram",
    "West Godavari",
    "Y.S.R."
@@ -370,7 +370,7 @@
    "Lakshadweep District"
   ],
   "Madhya Pradesh": [
-   "Agar Malwa",
+   "Agar-Malwa",
    "Alirajpur",
    "Anuppur",
    "Ashoknagar",
@@ -558,7 +558,7 @@
   "Puducherry": [
    "Karaikal",
    "Mahe",
-   "Pondicherry",
+   "Puducherry",
    "Yanam"
   ],
   "Punjab": [
@@ -734,7 +734,7 @@
    "Ballia",
    "Balrampur",
    "Banda",
-   "Barabanki",
+   "Bara Banki",
    "Bareilly",
    "Basti",
    "Bhadohi",
@@ -767,7 +767,7 @@
    "Kasganj",
    "Kaushambi",
    "Kheri",
-   "Kushi Nagar",
+   "Kushinagar",
    "Lalitpur",
    "Lucknow",
    "Mahoba",
@@ -790,7 +790,7 @@
    "Shahjahanpur",
    "Shamli",
    "Shrawasti",
-   "Siddharth Nagar",
+   "Siddharthnagar",
    "Sitapur",
    "Sonbhadra",
    "Sultanpur",
@@ -816,7 +816,7 @@
    "Alipurduar",
    "Bankura",
    "Birbhum",
-   "Coochbehar",
+   "Cooch Behar",
    "Dakshin Dinajpur",
    "Darjeeling",
    "Hooghly",

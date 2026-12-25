@@ -342,3 +342,15 @@ def test_every_sourced_lineage_entry_has_its_evidence():
     for e in lineage.entries:
         assert e["source"].startswith("http") and e["evidence"] and e["retrieved"], e
     assert len(lineage.sourced()) == 14 + len(NEWER) and lineage.unverified() == []
+
+
+def test_the_tuticorin_pairing_rests_on_a_page_that_names_the_district():
+    """The page must say that the DISTRICT is known as Tuticorin district; a
+    statement about the town or about the anglicised name is not enough."""
+    table = A.load_district_table()
+    (e,) = [e for e in table.entries
+            if (e["state"], e["canonical"]) == ("Tamil Nadu", "Thoothukkudi")]
+    assert e["aliases"] == ["Tuticorin"]
+    assert "Tuticorin District" in e["evidence"] and "also known as" in e["evidence"]
+    assert e["source"].startswith("https://") and e["retrieved"] == "2026-12-25"
+    assert e["lgd"]["district_code"] == "594"

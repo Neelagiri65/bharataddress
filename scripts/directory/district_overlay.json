@@ -998,17 +998,18 @@
     "Tuticorin"
    ],
    "kind": "alias",
-   "effective": "anglicised form of the same name; the district has carried the name of its headquarters since 1997",
-   "source": "https://en.wikipedia.org/wiki/Thoothukudi_district",
-   "evidence": "Since 1997, this district has also been referred to by the name of its headquarters city, Thoothukkudi [...] Tuticorin is the anglicised corruption of Thoothukkudi.",
-   "retrieved": "2026-12-24",
+   "effective": "another name of the same district; date not stated",
+   "source": "https://simple.wikipedia.org/wiki/Thoothukudi_district",
+   "evidence": "Thoothukudi District, also known as Tuticorin District is a district in Tamil Nadu state in southern India.",
+   "retrieved": "2026-12-25",
    "rewrites_directory_label": "TUTICORIN",
    "lgd": {
     "district_code": "594",
     "page": "https://www.data.gov.in/resource/local-government-directory-lgd-districts",
     "retrieved": "2026-12-24",
     "sha256": "b8901c98350a4057d3371ce14228181e4bb12cc447f847490efee599a0e38b59"
-   }
+   },
+   "note": "Simple English Wikipedia, a secondary source: confirm against the gazette before release. Three pages of the district's official site (thoothukudi.nic.in: the home page, /about-district/ and /history/) and the English Wikipedia article were read on the same date and do not call the district Tuticorin; the English article says so of the town only. The earlier evidence for this entry, from the English article, did not state the pairing for the district and was replaced."
   },
   {
    "state": "Tamil Nadu",

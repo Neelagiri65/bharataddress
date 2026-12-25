@@ -155,10 +155,11 @@ class ParsedAddress:
     # Things the caller should check, each a dict with a stable "code" key.
     # Empty for an address that raised nothing. See README, "Issues".
     issues: list[dict[str, Any]] = field(default_factory=list)
-    # What the TEXT says, read independently of the pincode. ``state`` and
-    # ``city`` above hold the pincode's values whenever there is a pincode;
-    # these two hold the state (canonical name) and the well-known city named
-    # in the address, or None. When they contradict the pincode, ``issues``
+    # What the TEXT says, read independently of the pincode. ``state`` above
+    # holds the pincode's value whenever there is a pincode, and so does
+    # ``city`` unless the record has only the district name and the address
+    # names a town (see ``pincode_city``); these two hold the state (canonical
+    # name) and the city named in the address, or None. When they contradict the pincode, ``issues``
     # says so. Neither is overwritten by the other. ``stated_city`` keeps the
     # spelling of the text: "Bangalore" stays "Bangalore" when the record's
     # city is "Bengaluru". It is also set for a name the gazetteer does not
@@ -388,36 +389,53 @@ def _read_stated_city(tagged: list[dict[str, str]]) -> str | None:
 
 def _read_text_town(
     tagged: list[dict[str, str]], record: Any, excluded: frozenset[str]
-) -> tuple[int, int, str] | None:
+) -> tuple[int, int, str, str] | None:
     """The town the address names, for a record whose city is its district.
 
-    Returns ``(segment index, words taken from its end or 0 for the whole
-    segment, the town's name)`` or ``None``. Only called for a record with
-    ``city_source == "district"``.
+    Returns ``(segment index, number of words of that segment that are kept,
+    the town as written, the town's name)`` or ``None``. Only called for a
+    record with ``city_source == "district"``.
 
     A town is one of two things, compared without case:
 
     * a town of the record's own district in the directory
       (``pincode.district_towns``), or
-    * a city the gazetteer places in the record's state (``states.city_state``).
+    * a city the gazetteer places in the record's state
+      (``states.city_state``) that is not the name of one of the pincode's own
+      post offices (a village called "Rampur" in another district is not the
+      city of Rampur).
 
-    It is read where a city is written: the last whole segment that is such a
-    name, or failing that the last one or two words of the final segment,
-    unless the word before them makes it another name ("Bank of Baroda").
-    Landmark, building and building-name segments are not read. A name in
-    ``excluded`` (the district, the record's city and its other names, the
-    former districts) and a state name are never a town. The name returned is
-    the directory's spelling when it has one, else the text's.
+    It is read where a city is written:
+
+    1. a whole segment that the parser reads as a plain name (not a street, a
+       sector, a "... Nagar", a building or a landmark). A town of the
+       district may be any such segment, the last one first; a city known only
+       by its state must be the last segment of the address, landmarks and
+       buildings aside ("Vijayanagar, Mysuru": Vijayanagar is not last, so it
+       is a locality here even though a district has that name);
+    2. failing that, the last one or two words of that last segment, after
+       trailing words that name the record's district are set aside
+       ("Hospital Road Silchar Cachar"), unless the word before them makes it
+       another name ("Bank of Baroda"). A city known only by its state is not
+       read this way out of a segment that is, as a whole, the name of one of
+       the pincode's post offices.
+
+    A name in ``excluded`` (the district, the record's city and its other
+    names, the former districts) and a state name are never a town. The name
+    returned is the directory's spelling when it has one, else the text's.
     """
     state, district = record.get("state"), record.get("district")
     towns = _pincode.district_towns(state, district)
+    offices = {_city_key(o) for o in record.get("offices") or () if isinstance(o, str)}
 
-    def town(written: str) -> str | None:
+    def town(written: str, state_wide: bool) -> str | None:
         key = _city_key(written)
         if not key or key in excluded or _states.canonical(written):
             return None
         if key in towns:
             return towns[key]
+        if not state_wide or key in offices:
+            return None
         known = _states.city_state(written)
         if known and _states.same_state(known, state):
             spelt = _pincode._town_spelling(written)
@@ -426,21 +444,39 @@ def _read_text_town(
             return written.title() if written in (written.lower(), written.upper()) else written
         return None
 
-    eligible = [
+    readable = [
         i for i, t in enumerate(tagged)
         if t["kind"] not in ("landmark", "building", "building_name")
     ]
-    for i in reversed(eligible):
-        name = town(tagged[i]["text"])
+    if not readable:
+        return None
+    last = readable[-1]
+    for i in reversed(readable):
+        if tagged[i]["kind"] == "plain":
+            name = town(tagged[i]["text"], state_wide=i == last)
+            if name:
+                return i, 0, tagged[i]["text"], name
+    words = tagged[last]["text"].split()
+    end = len(words)
+    peeled = True
+    while peeled and end > 1:
+        peeled = False
+        for n in (3, 2, 1):
+            if end > n and _city_key(" ".join(words[end - n : end])) in excluded:
+                end -= n
+                peeled = True
+                break
+    # "Raja Ka Rampur", a post office of this pincode: a village, not Rampur.
+    whole_is_office = _city_key(" ".join(words[:end])) in offices
+    for n in (2, 1):
+        if end < n or (end == n and end == len(words)):
+            continue  # nothing before the words, and nothing set aside after them
+        if end > n and words[end - n - 1].strip(".").lower() in _STATE_NAME_BLOCKERS:
+            continue
+        written = " ".join(words[end - n : end])
+        name = town(written, state_wide=not whole_is_office)
         if name:
-            return i, 0, name
-    if eligible and eligible[-1] == len(tagged) - 1:
-        words = tagged[-1]["text"].split()
-        for n in (2, 1):
-            if len(words) > n and words[-n - 1].strip(".").lower() not in _STATE_NAME_BLOCKERS:
-                name = town(" ".join(words[-n:]))
-                if name:
-                    return len(tagged) - 1, n, name
+            return last, end - n, written, name
     return None
 
 
@@ -791,11 +827,10 @@ def parse(
         excluded = alias_keys | former_keys | {_city_key(rec.get("city")), _city_key(rec.get("district"))}
         read = _read_text_town(tagged, rec, excluded)
         if read:
-            index, n_words, name = read
-            words = tagged[index]["text"].split()
-            out.stated_city = " ".join(words[-n_words:]) if n_words else tagged[index]["text"]
+            index, kept, written, name = read
+            out.stated_city = written
             out.city = name
-            rest = _retag(" ".join(words[:-n_words])) if n_words else None
+            rest = _retag(" ".join(tagged[index]["text"].split()[:kept])) if kept else None
             tagged[index : index + 1] = [rest] if rest else []
 
     # Pull landmarks out first; they have a clear prefix and are unambiguous.

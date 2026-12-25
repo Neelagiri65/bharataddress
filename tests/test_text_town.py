@@ -48,10 +48,14 @@ TABLE = {
                    former_districts=["Oldzilla"], city_aliases=["Testzila"]),
     "499202": _rec("499202", "Testzilla", "Samplekere", "head_office",
                    city_aliases=["Samplekeri"]),
-    "499203": _rec("499203", "Testzilla", "Testzilla", "district", towns=["Nadugrama"]),
+    "499203": _rec("499203", "Testzilla", "Testzilla", "district",
+                   towns=["Nadugrama", "Sample Road"]),
     "499204": _rec("499204", "Testzilla", "Bigcity", "metro_map"),
     "499205": _rec("499205", "Testzilla", "Testzilla", None),
     "499206": _rec("499206", "Elsezilla", "Elsezilla", "district"),
+    # A post office of this pincode bears the name of a city of the state.
+    "499207": dict(_rec("499207", "Elsezilla", "Elsezilla", "district"),
+                   offices=["Mysuru", "Fixture Office"]),
 }
 TEXT_FIELDS = ("building_number", "building_name", "landmark", "locality", "sub_locality")
 
@@ -140,6 +144,34 @@ def test_the_last_words_of_the_final_segment(table):
     assert _in_text_fields(result, "Hosa Badavane")
 
 
+@pytest.mark.parametrize("address", [
+    "12 Temple Street, Samplekere Testzilla Karnataka 499201",
+    "12 Temple Street, Samplekere Testzilla 499201",
+    "12 TEMPLE STREET SAMPLEKERE TESTZILLA KARNATAKA 499201",
+    "12 Temple Street, Hosa Badavane Samplekere Oldzilla 499201",
+])
+def test_the_district_written_after_the_town_in_one_segment_is_set_aside(table, address):
+    result = parse(address)
+    assert (result.city, result.pincode_city) == ("Samplekere", "Testzilla")
+    assert result.stated_city.lower() == "samplekere"
+    assert not _in_text_fields(result, "Samplekere")
+    assert not _in_text_fields(result, "zilla")
+
+
+def test_a_city_of_the_state_that_is_a_post_office_of_the_pincode_is_not_taken(table):
+    # A village with the name of a city elsewhere in the state.
+    result = parse("12 Temple Street, Mysuru 499207")
+    assert (result.city, result.pincode_city) == ("Elsezilla", "Elsezilla")
+    assert parse("12 Temple Street, Mysuru 499206").city == "Mysuru"
+
+
+def test_a_post_office_name_that_ends_in_a_city_of_the_state_is_not_taken(table):
+    table["499207"]["offices"].append("Chikka Mysuru")
+    assert parse("12 Temple Street, Chikka Mysuru 499207").city == "Elsezilla"
+    # The same words where no post office of the pincode has that name.
+    assert parse("12 Temple Street, Chikka Mysuru 499206").city == "Mysuru"
+
+
 def test_the_result_is_the_same_every_time(table):
     first = parse("12 Temple Street, Samplekere, Testzilla 499201").to_dict()
     assert all(parse("12 Temple Street, Samplekere, Testzilla 499201").to_dict() == first
@@ -161,6 +193,10 @@ def test_the_result_is_the_same_every_time(table):
     "12 Temple Street, Near Samplekere 499201",        # a landmark
     "12 Temple Street, Samplekere Road 499201",        # a street named after the town
     "12 Temple Street, Unknownpur 499201",             # not a town the directory knows
+    "12, Sample Road, Testzilla 499201",               # a town entry that reads as a street
+    "12 Temple Street, Mysuru, Testzilla 499201",      # a city of the state, not written last
+    "12 Temple Street, Mysuru, Hosa Badavane 499201",  # the same, before a locality
+    "Bank of Mysuru 499201",                           # part of another name
 ])
 def test_the_district_stays_when_the_text_names_no_town(table, address):
     result = parse(address)
@@ -256,7 +292,8 @@ def test_parse_csv_has_a_column_for_the_records_city(table, tmp_path):
 def test_district_towns_lookup(table):
     towns = pincode.district_towns("Karnataka", "Testzilla")
     assert towns == {"samplekere": "Samplekere", "samplekeri": "Samplekeri",
-                     "nadugrama": "Nadugrama", "bigcity": "Bigcity"}
+                     "nadugrama": "Nadugrama", "sample road": "Sample Road",
+                     "bigcity": "Bigcity"}
     assert pincode.district_towns("Karnataka", "Elsezilla") == {}
     assert pincode.district_towns("Kerala", "Testzilla") == {}
 

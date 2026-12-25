@@ -588,7 +588,9 @@ def test_an_override_names_a_district_or_says_it_is_unverified_never_both(tmp_pa
 def test_the_committed_overrides_are_complete():
     table = A.load_district_table()
     overrides = A.load_overrides()
-    assert set(overrides) == {"334002", "384316", "504346", "612906", "799001"}
+    assert set(overrides) == {"246761", "334002", "384316", "504346", "612906", "799001"}
+    # 246761 is the one entry that corrects the district inside the right state.
+    assert (overrides["246761"]["state"], overrides["246761"]["district"]) == ("Uttar Pradesh", "Bijnor")
     for pin, o in overrides.items():
         assert o["state"] in A.STATES and not A.prefix_violation(pin, o["state"]), pin
         assert o["reason"].strip() and o["source"].strip() and o["reviewed"], pin

@@ -277,15 +277,21 @@ def _city_index() -> dict[str, str]:
     return index
 
 
-@lru_cache(maxsize=1)
+_NAME_GROUPS: list = [None, {}]  # the table the groups were built from, the groups
+
+
 def _name_groups() -> dict[tuple[str, str], frozenset[str]]:
     """(canonical state, name in lower case) -> every name the embedded
     directory lists for the same place: the ``city`` of a record and its
-    ``city_aliases``. A name is joined only with names of its own state."""
+    ``city_aliases``. A name is joined only with names of its own state.
+    Built once for a table, and again if the table is another object."""
     from . import pincode as _pincode
 
+    table = _pincode._table()
+    if _NAME_GROUPS[0] is table:
+        return _NAME_GROUPS[1]
     groups: dict[tuple[str, str], set[str]] = {}
-    for record in _pincode._table().values():
+    for record in table.values():
         aliases = record.get("city_aliases")
         state = canonical(record.get("state"))
         if not state or not isinstance(aliases, list):
@@ -294,7 +300,8 @@ def _name_groups() -> dict[tuple[str, str], frozenset[str]]:
                  for name in [record.get("city") or "", *aliases] if isinstance(name, str)} - {""}
         for name in names:
             groups.setdefault((state, name), set()).update(names)
-    return {k: frozenset(v) for k, v in groups.items()}
+    _NAME_GROUPS[:] = [table, {k: frozenset(v) for k, v in groups.items()}]
+    return _NAME_GROUPS[1]
 
 
 def other_names(state: str | None, name: str | None) -> frozenset[str]:

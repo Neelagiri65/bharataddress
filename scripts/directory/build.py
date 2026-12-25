@@ -61,7 +61,7 @@ import aliases as A  # noqa: E402
 import cities as C  # noqa: E402
 
 BUILD_SCRIPT = "scripts/directory/build.py"
-BUILD_VERSION = "1.5.0"
+BUILD_VERSION = "1.5.1"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DATA = REPO_ROOT / "bharataddress" / "data"
 

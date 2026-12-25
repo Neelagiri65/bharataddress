@@ -36,7 +36,7 @@ written for someone upgrading from 0.4.0.
      where 16,459 did. `digipin_for_pincode_centroid()` changes with them.
    - **Two Army Postal Service pincodes resolve**: 900056 and 900099, as the
      official file lists them. No other number beginning with 9 does.
-   - New keys on a record: `city_source` (always), `city_aliases` (3,010
+   - New keys on a record: `city_source` (always), `city_aliases` (3,111
      records), `towns` (189 records: towns with a head post office at the
      pincode that are not its `city`), `districts` (1,173) and `ambiguous`
      (920) for pincodes that span districts, `former_districts` (542).
@@ -273,10 +273,12 @@ written for someone upgrading from 0.4.0.
     (towns and old spellings that were city values of the earlier table).
     Of those 181, 31 are known again through head post offices (`Agartala`,
     `Guwahati`, `Silchar`, `Tezpur`, `Shillong`, `Imphal`, `Jamshedpur`,
-    `Panaji`, `Port Blair`) and 7 more are recognised inside their own
-    district only (`Bhuj`, `Arrah`, `Suri`, `Palanpur`; one of the seven,
-    `Jagdalpur`, sits on a record whose district looks wrong, so count six).
-    143 stay unknown (see "Known limitations"). District and alias names
+    `Panaji`, `Port Blair`), 2 through the LGD spelling of their district
+    (`Kushinagar`, `Siddharthnagar`) and 7 more are recognised inside their
+    own district only (`Bhuj`, `Arrah`, `Suri`, `Palanpur`; one of the
+    seven, `Jagdalpur`, sits on a record whose district looks wrong, so
+    count six). 141 stay unknown (see "Known limitations"). It knows 947
+    names in all. District and alias names
     are new. Ten names that are a district in one state and a town in
     another (`Udaipur`, `Sagar`, `Patan`, `Ramgarh`, `Raigarh`, `Rajgarh`,
     `Pali`, `Sultanpur`, `Fatehabad`, `Maharajganj`) are listed as shared
@@ -399,11 +401,13 @@ written for someone upgrading from 0.4.0.
   the owner's decision. The district of a pincode has therefore not been
   checked against any government pincode-to-district mapping.
 - **Fewer small-town names are recognised than in 0.4.0.** Of the 595 names
-  the gazetteer knew, 143 are unknown now: 79 are not names in the official
-  file (old spellings and errors of the old table: `Sholapur`, `Hissar`,
-  `#n/a`, `Kanpur Nagar`), 56 are sub post offices or head offices the rule
-  leaves out (`Anekal`, `Motihari`, `Kollegal`), 8 are district names with
-  under five pincodes or used in two states (`Phek`, `Pratapgarh`). The
+  the gazetteer knew, 141 are unknown now. As classified when 143 were
+  unknown (two, `Kushinagar` and `Siddharthnagar`, have come back since):
+  79 are not names in the official file (old spellings and errors of the
+  old table: `Sholapur`, `Hissar`, `#n/a`, `Kanpur Nagar`), 56 are sub post
+  offices or head offices the rule leaves out (`Anekal`, `Motihari`,
+  `Kollegal`), 8 are district names with under five pincodes or used in two
+  states (`Phek`, `Pratapgarh`). The
   directory's `city` is the district name on 18,323 of 19,486 records, and
   7,740 pincodes of 0.4.0 are gone.
 - **Known suspect districts.** The official file labels 19 pincodes of its

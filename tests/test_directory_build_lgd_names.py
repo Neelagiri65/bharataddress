@@ -266,6 +266,40 @@ def test_the_directory_spelling_stays_reachable_as_a_city_alias(lgd_built):
         raise AssertionError("no Dahod record in the fixture")
 
 
+def test_a_spelling_that_differs_only_in_spacing_or_punctuation_is_an_alias_too(lgd_built):
+    """The parser compares names as written, without their case and extra
+    spaces: `Barabanki` and `Bara Banki` are different strings to it, so the
+    old spelling has to be on the record."""
+    want = {("Uttar Pradesh", "Bara Banki"): "Barabanki",
+            ("Uttar Pradesh", "Kushinagar"): "Kushi Nagar",
+            ("Uttar Pradesh", "Siddharthnagar"): "Siddharth Nagar",
+            ("West Bengal", "Cooch Behar"): "Coochbehar",
+            ("Madhya Pradesh", "Agar-Malwa"): "Agar Malwa"}
+    seen = set()
+    for r in lgd_built["pincodes"].values():
+        k = (r["state"], r["district"])
+        if k in want:
+            assert r["city"] == r["district"] and want[k] in r["city_aliases"], r
+            seen.add(k)
+    assert seen == set(want)
+
+
+def test_a_name_that_differs_only_in_case_is_not_an_alias():
+    import cities as C
+    table = A.DistrictTable(
+        {"districts": {"Andhra Pradesh": ["NTR"], "Uttar Pradesh": ["Kushinagar"]}},
+        {"entries": [
+            {"state": "Andhra Pradesh", "canonical": "NTR", "aliases": ["Ntr", "N T R"],
+             "kind": "spelling", "reason": "synthetic"},
+            {"state": "Uttar Pradesh", "canonical": "Kushinagar", "aliases": ["Kushi Nagar", "KUSHINAGAR"],
+             "kind": "spelling", "reason": "synthetic"},
+        ]})
+    assert table.problems == []
+    old = C.district_old_names(table)
+    assert old[("Andhra Pradesh", "NTR")] == ["N T R"]
+    assert old[("Uttar Pradesh", "Kushinagar")] == ["Kushi Nagar"]
+
+
 def test_gate_5_passes_against_a_list_that_has_every_name(lgd_built):
     assert lgd_built["report"]["lgd"]["our_districts_not_in_lgd"] == []
     results = G.run_gates(lgd_built["out"], lgd_built["src"])

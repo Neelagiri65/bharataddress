@@ -113,7 +113,7 @@ pincode.coordinates("000000")   # None
 Every record also has `city_source`, which says where `city` came from
 (`metro_map`, `head_office` or `district`). Some keys are optional; read them
 with `record.get(...)`. `city_aliases` is a list of other names of `city`
-(city `Bengaluru`, aliases `["Bangalore"]`; 3,010 records have it).
+(city `Bengaluru`, aliases `["Bangalore"]`; 3,111 records have it).
 `towns` lists towns that have their head post office at the pincode and are
 not its `city` (189 records); `pincode.district_towns(state, district)`
 returns the towns the directory can name in one district.

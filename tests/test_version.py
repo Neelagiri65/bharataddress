@@ -15,11 +15,13 @@ def test_declared_versions_agree():
     assert declared == bharataddress.__version__ == "0.6.0"
 
 
-def test_changelog_leads_with_this_version_and_has_no_unreleased_section():
+def test_changelog_newest_release_is_this_version():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     headings = re.findall(r"(?m)^## (.+)$", changelog)
-    assert headings[0].startswith(f"v{bharataddress.__version__} ")
-    assert not any("unreleased" in h.lower() for h in headings)
+    # The newest released entry is this version. (A later "Unreleased"
+    # heading above it, for work after the release, is allowed.)
+    released = [h for h in headings if h.startswith("v")]
+    assert released[0].startswith(f"v{bharataddress.__version__} ")
     # 0.4.1 and 0.5.0 were prepared and never published: no entry of their own.
     assert not any(h.startswith(("v0.4.1", "v0.5.0")) for h in headings)
     assert any(h.startswith("v0.4.0") for h in headings)

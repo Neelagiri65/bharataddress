@@ -209,3 +209,28 @@ def test_validate_accepts_an_alias_as_the_city_of_a_result_built_by_hand():
     assert report["fields"]["city"] == 1.0
     other = ParsedAddress(raw="x", cleaned="x", pincode="122001", city="Faridabad", state="Haryana")
     assert validate(other)["fields"]["city"] == 0.4
+
+
+# The five district names that the LGD list spells with other spacing or
+# punctuation: the old spelling is still a known city of the same state, and
+# still contradicts a pincode of another state.
+@pytest.mark.parametrize("old, new, state, pin", [
+    ("Barabanki", "Bara Banki", "Uttar Pradesh", "225001"),
+    ("Kushi Nagar", "Kushinagar", "Uttar Pradesh", "274401"),
+    ("Siddharth Nagar", "Siddharthnagar", "Uttar Pradesh", "272207"),
+    ("Coochbehar", "Cooch Behar", "West Bengal", "736101"),
+    ("Agar Malwa", "Agar-Malwa", "Madhya Pradesh", "465441"),
+])
+def test_shipped_old_spacing_of_a_district_name_is_still_read(old, new, state, pin):
+    assert states.city_state(old) == state == states.city_state(new)
+    for written in (old, new):
+        result = parse(f"5 MG Road, {written} {pin}")
+        assert (result.city, result.stated_city, result.issues) == (new, written, [])
+        assert result.locality == "MG Road"
+        wrong = parse(f"5 MG Road, {written} 110001")
+        assert wrong.stated_city == written
+        assert [issue["code"] for issue in wrong.issues] == ["pincode_city_mismatch"]
+        # With no pincode the state comes from the city, except where the
+        # segment reads as a locality ("... Nagar"), as before the respelling.
+        if not written.endswith(" Nagar"):
+            assert parse(f"5 MG Road, {written}").state == state

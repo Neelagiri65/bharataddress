@@ -44,7 +44,7 @@ of the data, name of the repository, date of publication, address, then
 say "not recorded" because they were not recorded, and are not filled in from
 the download date.
 
-Modifications (`scripts/directory/build.py`, version 1.5.0; the method is in
+Modifications (`scripts/directory/build.py`, version 1.5.1; the method is in
 `docs/DIRECTORY_BUILD.md`): office rows merged into one record per pincode;
 state and district chosen by majority vote over the delivery offices; state
 and district names normalised to one name each; `city` derived, because the

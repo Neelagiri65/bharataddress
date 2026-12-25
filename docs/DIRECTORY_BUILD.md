@@ -13,7 +13,7 @@ LGD reference is available yet, so `gates.py` still prints **NOT
 RELEASE-READY**. The owner decided to ship that build in 0.6.0 with gate 12
 not run: the packaged `pincodes.json` and `localities.json` under
 `bharataddress/data/` are its output (after the second pass of 2026-12-25,
-section 13: sha256 `17946e87...` and `3c6eeedd...`),
+section 13: sha256 `b12ae4f1...` and `3c6eeedd...`),
 copied from an output directory outside the repository, not written with
 `--write-package`. `district_aliases.json` is not packaged, because nothing
 in the package reads it. Sections 7, 8 and 11 still report the earlier runs
@@ -130,7 +130,8 @@ Output files:
   median is recomputed the same way or withheld. No value derives from
   OpenStreetMap.
 - **Overrides.** `pincode_overrides.json` holds reviewed corrections for
-  pincodes whose every usable office row is mislabelled in the source,
+  pincodes whose office rows are mislabelled in the source (every usable
+  row for five of them; 27 of 28 for 246761, section 13),
   applied after the vote. It has six entries (sections 12 and 13). An entry gives
   the state and either a canonical `district` or `"district_unverified":
   true`, never both. **Fallback for an unverified district:** the build
@@ -1057,13 +1058,24 @@ district changed (Visakhapatnam 64, Sri Potti Sriramulu Nellore 63,
 Ananthapuramu 49, Bara Banki 34, Cooch Behar 25, Kushinagar 21, Puducherry
 18, Siddharthnagar 15, Agar-Malwa 6); no tie in the vote fell the other way.
 `former_districts` changed on 140 records (the new parent strings; 542
-records carry the key, as before), `city` on 292, `city_aliases` on 191 and
+records carry the key, as before), `city` on 292, `city_aliases` on 292 and
 `districts` on 42. A head-office town keeps the directory's name, so
 `Pondicherry`, `Anantapur` and `Nellore` are still the `city` of their own
-pincodes, with the district's name as an alias. Where the old and the new
-name differ only in spacing or punctuation (the five rows marked so) the old
-one is not written to `city_aliases`, because the two compare equal there;
-the parser accepts either spelling in an address.
+pincodes, with the district's name as an alias.
+
+**Old spellings that differ only in spacing or punctuation** (`Barabanki`,
+`Kushi Nagar`, `Siddharth Nagar`, `Coochbehar`, `Agar Malwa`; 101 records)
+are written to `city_aliases` like any other old name. Until build script
+1.5.1 `cities.district_old_names` left out an alias whose comparison key
+(`aliases.key`, which ignores spaces and punctuation) equalled the
+canonical name's. The parser and its gazetteer compare names as written,
+without case and extra spaces only, so `Barabanki` had stopped being a
+known city once `Bara Banki` was canonical. The filter now uses that
+comparison: a name that differs only in case (`Ntr`) is still not an alias.
+Of the 150 names the gazetteer had lost against the old table (section 8:
+143 unknown and 7 known inside their district), two are back through the
+LGD spelling of their district (`Kushinagar`, `Siddharthnagar`), so 141
+are unknown; it knows 947 names.
 
 `district` values that are long official names (`Sri Potti Sriramulu
 Nellore`) are also the `city` of the records with no head office; the short
@@ -1148,13 +1160,13 @@ neighbours and are not in it.
 - 19,486 keys, 36 states, 745 districts, 6 overrides (one unverified
   district, 504346, as before). `metro_map` 825, `head_office` 338,
   `district` 18,323; 824 distinct city names, 827 (state, city) pairs;
-  3,010 records with `city_aliases`, 189 with `towns`, 542 with
+  3,111 records with `city_aliases`, 189 with `towns`, 542 with
   `former_districts`, 920 flagged ambiguous; centroids on 19,353 (99.32%).
 - LGD district list: ours not in LGD 0, LGD not in ours 40.
 - Gates 1 to 11 PASS. Gate 12 SKIPPED: no pincode-level LGD reference, and
   nothing was substituted. `gates.py` exits 2 and prints `NOT
   RELEASE-READY`. Two separate runs gave byte-identical files.
-- `pincodes.json` sha256 `17946e87d308f907ee39064d1ed67d09f886b6215ee0878d1ad09177029383b4`,
-  5,631,420 bytes; `localities.json` unchanged (`3c6eeedd...`, 2,263,258
-  bytes). The build manifest's sha256 is `2e9a4b83...`; the packaged
+- Build script 1.5.1. `pincodes.json` sha256 `b12ae4f13355fb1e2a18cb235ba884da313677109da54ec7ea0b77e856b58b73`,
+  5,634,512 bytes; `localities.json` unchanged (`3c6eeedd...`, 2,263,258
+  bytes). The build manifest's sha256 is `cf6c922a...`; the packaged
   `SOURCES.json` was written from it by `package_manifest.py`.

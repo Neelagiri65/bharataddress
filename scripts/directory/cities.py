@@ -273,9 +273,15 @@ def district_old_names(table: A.DistrictTable) -> dict[tuple[str, str], list[str
     # label ("Ananthapuramu (D)") that nobody would write as a town.
     skipped = {(e["state"], alias) for e in table.entries if e.get("city_alias") is False
                for alias in e["aliases"]}
+    # A reader of the table compares names without their case and extra
+    # spaces, and nothing else: "Barabanki" and "Bara Banki" are two names to
+    # it, "Ntr" and "NTR" are one.
+    def written(name: str) -> str:
+        return " ".join(name.lower().split())
+
     for state, mapping in table.alias_index().items():
         for alias, canonical in mapping.items():
-            if ((state, alias) not in skipped and A.key(alias) != A.key(canonical)
+            if ((state, alias) not in skipped and written(alias) != written(canonical)
                     and not is_bare_fragment(alias)):
                 out.setdefault((state, canonical), []).append(alias)
     return {k: sorted(v) for k, v in out.items()}

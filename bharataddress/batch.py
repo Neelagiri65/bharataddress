@@ -15,11 +15,14 @@ one ``parsed_<field>`` for each of the eleven fields in ``_FIELDS``, then
   whose pincode contradicts the address has ``pincode_state_mismatch`` or
   ``pincode_city_mismatch`` here.
 - ``parsed_stated_state`` and ``parsed_stated_city``: the state and the
-  well-known city the address itself names (``parsed_state`` and
-  ``parsed_city`` hold the pincode's values whenever there is a pincode).
+  well-known city the address itself names (``parsed_state`` holds the
+  pincode's value whenever there is a pincode, and so does ``parsed_city``
+  unless the directory names no town for the pincode and the address does).
 - ``parsed_former_districts``: the entries of
   ``ParsedAddress.former_districts`` joined with ``;``. An empty string when
-  there is none, which is every row with the directory shipped today.
+  there is none.
+- ``parsed_pincode_city``: ``ParsedAddress.pincode_city``, the city of the
+  pincode's directory record. Appended last.
 
 All operations are pure-Python and offline. ``parse_csv`` writes to a path
 next to the input by default.
@@ -49,7 +52,8 @@ _FIELDS = (
 _STATED_FIELDS = ("stated_state", "stated_city")
 # A list, written joined with ``;``; appended last for the same reason.
 _COLUMNS = tuple(
-    f"parsed_{f}" for f in _FIELDS + ("issues",) + _STATED_FIELDS + ("former_districts",)
+    f"parsed_{f}"
+    for f in _FIELDS + ("issues",) + _STATED_FIELDS + ("former_districts", "pincode_city")
 )
 
 
@@ -103,6 +107,7 @@ def parse_csv(
                 row[f"parsed_{f}"] = getattr(p, f) if getattr(p, f) is not None else ""
             row["parsed_issues"] = _issue_codes(p)
             row["parsed_former_districts"] = _former_districts(p)
+            row["parsed_pincode_city"] = p.pincode_city or ""
             writer.writerow(row)
 
     return out_path
@@ -133,4 +138,5 @@ def parse_dataframe(df: Any, column: str = "address") -> Any:
     for f in _STATED_FIELDS:
         out[f"parsed_{f}"] = [getattr(p, f) for p in parsed]
     out["parsed_former_districts"] = [_former_districts(p) for p in parsed]
+    out["parsed_pincode_city"] = [p.pincode_city for p in parsed]
     return out

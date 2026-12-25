@@ -70,6 +70,16 @@ def _describe(issue: dict[str, Any]) -> str | None:
     return None
 
 
+def _is_town_for(city: str, rec: Any) -> bool:
+    """True when ``city`` is a town of the record's district in the directory,
+    or a city the gazetteer places in the record's state."""
+    key = " ".join(city.lower().split()).strip(" .,-")
+    if key in _pincode.district_towns(rec.get("state"), rec.get("district")):
+        return True
+    known = _states.city_state(city)
+    return bool(known) and _states.same_state(known, rec.get("state"))
+
+
 def _norm(s: str | None) -> str:
     return (s or "").strip().lower()
 
@@ -140,6 +150,10 @@ def validate(parsed: ParsedAddress) -> dict[str, Any]:
                 # "Gurugram"): the same place.
                 fields["city"] = 1.0
             elif pc in rc or rc in pc:
+                fields["city"] = 0.8
+            elif rec.get("city_source") == "district" and _is_town_for(parsed.city, rec):
+                # The record names no town (its city is the district); the
+                # city is a town of that district or a city of its state.
                 fields["city"] = 0.8
             else:
                 fields["city"] = 0.4

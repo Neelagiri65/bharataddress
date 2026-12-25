@@ -71,9 +71,10 @@ def _text_values(result) -> list[str]:
 
 
 def test_the_field_is_last_and_empty_by_default():
-    assert list(ParsedAddress.__dataclass_fields__)[-1] == "former_districts"
+    # Last when it was added; ``pincode_city`` was appended after it since.
+    assert list(ParsedAddress.__dataclass_fields__)[-2:] == ["former_districts", "pincode_city"]
     assert ParsedAddress(raw="x", cleaned="x").former_districts == []
-    assert list(ParsedAddress(raw="x", cleaned="x").to_dict())[-1] == "former_districts"
+    assert list(ParsedAddress(raw="x", cleaned="x").to_dict())[-2:] == ["former_districts", "pincode_city"]
 
 
 def test_no_pincode_gives_an_empty_list():
@@ -212,7 +213,7 @@ def test_parse_csv_appends_one_trailing_column(table, tmp_path):
         reader = csv.DictReader(fh)
         rows = list(reader)
         header = reader.fieldnames
-    assert header[-1] == "parsed_former_districts"
+    assert header[-2:] == ["parsed_former_districts", "parsed_pincode_city"]
     assert header.count("parsed_former_districts") == 1
     assert [row["parsed_former_districts"] for row in rows] == ["Vizagapatam;Old Parent Zilla", "", ""]
     assert rows[0]["parsed_district"] == "Anakapalli"

@@ -327,3 +327,19 @@ def test_gates_check_towns(tmp_path):
     assert not gate(G.run_gates(out, src), "city-names")["passed"]
     write(lambda p: (p["500901"].pop("towns"), p["800902"].update(towns="Sampleganj")))
     assert not gate(G.run_gates(out, src), "schema")["passed"]
+
+
+def test_guwahati_entry_covers_the_city_range_of_kamrup_metro_only():
+    metro = C.load_metro_map()
+    entry = metro.lookup("Assam", "Kamrup Metro", "781005")
+    assert (entry["city"], entry["aliases"]) == ("Guwahati", ["Gauhati"])
+    assert entry["source"].startswith("https://kamrupmetro.assam.gov.in/")
+    assert metro.lookup("Assam", "Kamrup Metro", "782401") is None
+    assert metro.lookup("Assam", "Kamrup", "781005") is None
+
+
+def test_secunderabad_is_not_an_alias_of_hyderabad():
+    metro = C.load_metro_map()
+    for entry in metro.entries:
+        if entry["city"] == "Hyderabad":
+            assert "Secunderabad" not in (entry.get("aliases") or [])

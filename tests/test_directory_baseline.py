@@ -158,11 +158,11 @@ def test_file_identity():
     # Before the rebuild: 5d2620c6...5345f1a, 4,274,555 bytes. The new hash is
     # the one in bharataddress/data/SOURCES.json.
     assert hashlib.sha256(raw).hexdigest() == (
-        "75eebe3eff546c881e901c11e3fb98c2e97d7c7c4b5a853d0c52798976af0405"
+        "d639d2475578f7ac6f4928a652c7f711e0af0499933b77ef35ac3b165f3d6407"
     )
     # Target was about 4.55 MB with office names. It is larger: the official
     # file lists 165,457 offices on these pincodes, where the old table had 57,384.
-    assert len(raw) == 5_629_884
+    assert len(raw) == 5_629_369
 
 
 def test_key_count(directory):
@@ -204,7 +204,7 @@ def test_record_shape(directory):
     assert dict(sorted(keys.items())) == {
         "ambiguous": 920,
         "city": 19_486,
-        "city_aliases": 3_009,
+        "city_aliases": 3_010,
         "city_source": 19_486,
         "district": 19_486,
         "districts": 1_173,
@@ -217,9 +217,9 @@ def test_record_shape(directory):
         "towns": 189,
     }
     assert collections.Counter(record["city_source"] for record in directory.values()) == {
-        "district": 18_359,
-        "metro_map": 788,
-        "head_office": 339,
+        "district": 18_323,
+        "metro_map": 825,
+        "head_office": 338,
     }
     assert all(record["ambiguous"] is True for record in directory.values() if "ambiguous" in record)
 

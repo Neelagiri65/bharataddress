@@ -106,7 +106,7 @@
    "districts": [
     "Hyderabad"
    ],
-   "reason": "District and city share the name; all 53 mirror pincodes carry prefix 500 and sit in divisions of the Hyderabad City Region. Secunderabad is not separated. Owner decision pending.",
+   "reason": "District and city share the name; all 53 mirror pincodes carry prefix 500 and sit in divisions of the Hyderabad City Region. Secunderabad is not separated and is not an alias: it is a twin city with its own name, not another name of Hyderabad. An address that says Secunderabad keeps it in the parser's stated_city (reviewed 2026-12-25); whether its pincodes should answer 'Secunderabad' is still the owner's decision.",
    "reviewed": "2026-12-24"
   },
   {
@@ -169,6 +169,22 @@
    "after_head_office": true,
    "reason": "The district name is the city name plus 'Nagar'. 32 of its 39 mirror pincodes sit in the Kanpur City and Kanpur HO divisions and the previous table called 29 of the 38 it knew Kanpur. Applied after the head-office step. Kanpur Dehat is a separate rural district and is not included.",
    "reviewed": "2026-12-24"
+  },
+  {
+   "city": "Guwahati",
+   "aliases": [
+    "Gauhati"
+   ],
+   "state": "Assam",
+   "districts": [
+    "Kamrup Metro"
+   ],
+   "pincode_prefixes": [
+    "7810"
+   ],
+   "reason": "The district's own website states that its headquarters is Guwahati, and the district was made in 2003 by dividing the old Kamrup district around the city. 37 of its 43 pincodes in the official file (2026-12-24) carry prefix 7810, the city's delivery range, with the Guwahati head office at 781001; nobody writes 'Kamrup Metro' as a city. The other six (781128, 781150, 781171, 782401 to 782403) are outlying offices and are left to the later steps. 'Gauhati' is the earlier spelling of the city's name, still carried by the Gauhati High Court, which the same website lists.",
+   "source": "https://kamrupmetro.assam.gov.in/about-us/history (Government of Assam, District Administration, Kamrup Metropolitan; page last updated 2022-06-14; read 2026-12-25): 'The head quarter of the district is Guwahati.'",
+   "reviewed": "2026-12-25"
   }
  ]
 }

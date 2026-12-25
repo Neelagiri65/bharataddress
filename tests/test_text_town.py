@@ -308,3 +308,30 @@ def test_shipped_town_named_in_the_text_is_the_city():
     other = parse("14 Hospital Road, Agartala 788003")
     assert _codes(other) == ["pincode_city_mismatch"]
     assert other.city == "Cachar"
+
+
+def test_shipped_guwahati_is_the_city_of_the_kamrup_metro_city_pincodes():
+    record = pincode.lookup("781005")
+    assert (record["city"], record["city_source"], record["district"]) == (
+        "Guwahati", "metro_map", "Kamrup Metro")
+    assert record["city_aliases"] == ["Gauhati"]
+    result = parse("House 4, Zoo Road, Gauhati, Assam 781005")
+    assert (result.city, result.pincode_city, result.stated_city) == ("Guwahati", "Guwahati", "Gauhati")
+    assert result.issues == []
+    # An outlying pincode of the district is outside the entry: the district
+    # is the record's city, and the town in the text is taken.
+    assert pincode.lookup("782402")["city_source"] == "district"
+    outlying = parse("Main Road, Sonapur, Guwahati 782402")
+    assert (outlying.city, outlying.pincode_city) == ("Guwahati", "Kamrup Metro")
+
+
+def test_shipped_secunderabad_stays_in_stated_city():
+    # A metro-map city is an answer, not a fallback, and Secunderabad is not
+    # an alias of Hyderabad.
+    record = pincode.lookup("500003")
+    assert (record["city"], record["city_source"]) == ("Hyderabad", "metro_map")
+    assert "city_aliases" not in record
+    result = parse("12 SD Road, Secunderabad 500003")
+    assert (result.city, result.pincode_city, result.stated_city) == (
+        "Hyderabad", "Hyderabad", "Secunderabad")
+    assert result.issues == []

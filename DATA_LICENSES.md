@@ -53,8 +53,8 @@ cities, else the pincode's head office when its postal division carries its
 name, else the district name); `latitude` and `longitude` are the median of
 the publication's own office coordinates for the pincode, after rejecting
 values that are unparseable, outside India, outside the state or far from the
-other offices; five pincodes whose rows are mislabelled in the publication
-carry a reviewed correction (334002, 384316, 504346, 612906, 799001);
+other offices; six pincodes whose rows are mislabelled in the publication
+carry a reviewed correction (246761, 334002, 384316, 504346, 612906, 799001);
 `former_districts` and `city_aliases` are added from tables kept in
 `scripts/directory/`, each entry of which names its source. 100 pincodes of
 the publication are left out because no row of theirs has a usable state or

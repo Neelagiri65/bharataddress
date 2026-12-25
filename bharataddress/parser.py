@@ -774,8 +774,13 @@ def parse(
         out.former_districts = _former_districts(rec)
     # A former district written in the address names the district, not a
     # place inside it: it is neither the city nor a locality (whole segments
-    # only).
-    former_keys = frozenset(_city_key(name) for name in out.former_districts)
+    # only). The directory's other names of that district count as well (its
+    # old spelling, the name before a rename).
+    former_keys = frozenset(
+        _city_key(other)
+        for name in out.former_districts
+        for other in (name, *sorted(_states.other_names(out.state, name)))
+    )
 
     segments = _split_segments(cleaned)
     # Each entry: dict(kind=..., text=...). Order is preserved so we can do

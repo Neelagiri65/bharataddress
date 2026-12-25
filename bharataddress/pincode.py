@@ -45,7 +45,7 @@ class PincodeRecord(_PincodeRecordRequired, total=False):
 
     ``former_districts`` is optional in the same way. It lists the district or districts that
     ``district`` was part of before it was created by a split (district
-    ``Anakapalli``, former districts ``["Visakhapatanam"]``). ``parse()``
+    ``Anakapalli``, former districts ``["Visakhapatnam"]``). ``parse()``
     returns the list in ``ParsedAddress.former_districts``, keeps ``district``
     as it is on the record, and does not read such a name written in the
     address as a locality. :func:`lookup` and :func:`iter_records` return it

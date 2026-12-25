@@ -277,6 +277,37 @@ def _city_index() -> dict[str, str]:
     return index
 
 
+@lru_cache(maxsize=1)
+def _name_groups() -> dict[tuple[str, str], frozenset[str]]:
+    """(canonical state, name in lower case) -> every name the embedded
+    directory lists for the same place: the ``city`` of a record and its
+    ``city_aliases``. A name is joined only with names of its own state."""
+    from . import pincode as _pincode
+
+    groups: dict[tuple[str, str], set[str]] = {}
+    for record in _pincode._table().values():
+        aliases = record.get("city_aliases")
+        state = canonical(record.get("state"))
+        if not state or not isinstance(aliases, list):
+            continue
+        names = {" ".join(name.lower().split())
+                 for name in [record.get("city") or "", *aliases] if isinstance(name, str)} - {""}
+        for name in names:
+            groups.setdefault((state, name), set()).update(names)
+    return {k: frozenset(v) for k, v in groups.items()}
+
+
+def other_names(state: str | None, name: str | None) -> frozenset[str]:
+    """The names, in lower case, that the directory lists for ``name`` in
+    ``state``: ``name`` itself and the old or other names recorded beside it
+    (``Visakhapatnam`` and ``Visakhapatanam``). Only ``name`` when the
+    directory lists no other; empty for an empty name."""
+    folded = " ".join((name or "").lower().split())
+    if not folded:
+        return frozenset()
+    return _name_groups().get((canonical(state) or "", folded), frozenset()) | {folded}
+
+
 def city_state(city: str | None) -> str | None:
     """The canonical state of a well-known city, or ``None``.
 

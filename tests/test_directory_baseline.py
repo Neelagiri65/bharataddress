@@ -158,11 +158,11 @@ def test_file_identity():
     # Before the rebuild: 5d2620c6...5345f1a, 4,274,555 bytes. The new hash is
     # the one in bharataddress/data/SOURCES.json.
     assert hashlib.sha256(raw).hexdigest() == (
-        "d639d2475578f7ac6f4928a652c7f711e0af0499933b77ef35ac3b165f3d6407"
+        "17946e87d308f907ee39064d1ed67d09f886b6215ee0878d1ad09177029383b4"
     )
     # Target was about 4.55 MB with office names. It is larger: the official
     # file lists 165,457 offices on these pincodes, where the old table had 57,384.
-    assert len(raw) == 5_629_369
+    assert len(raw) == 5_631_420
 
 
 def test_key_count(directory):
@@ -227,10 +227,12 @@ def test_record_shape(directory):
 def test_the_five_overridden_pincodes(directory):
     # Mislabelled in the official file; corrected by scripts/directory/pincode_overrides.json.
     # The district of 504346 is a placeholder (plurality of its neighbours), flagged ambiguous.
+    # A sixth, 246761 (Dhampur), is corrected in its district only: Aligarh to Bijnor.
     assert {
         pin: (directory[pin]["state"], directory[pin]["district"], directory[pin].get("ambiguous", False))
-        for pin in ("334002", "384316", "504346", "612906", "799001")
+        for pin in ("246761", "334002", "384316", "504346", "612906", "799001")
     } == {
+        "246761": ("Uttar Pradesh", "Bijnor", False),
         "334002": ("Rajasthan", "Bikaner", False),
         "384316": ("Gujarat", "Mahesana", False),
         "504346": ("Telangana", "Adilabad", True),
@@ -471,5 +473,8 @@ def test_office_names(directory):
     # head-office town or the district, so there are far fewer distinct values.
     assert sum(1 for record in directory.values() if not record["offices"]) == 0
     assert sum(len(record["offices"]) for record in directory.values()) == 165_457
-    assert len({record["city"] for record in directory.values()}) == 823
-    assert len({(record["state"], record["city"]) for record in directory.values()}) == 826
+    # 824 and 827 since nine more district names follow the LGD list: a
+    # head-office town that kept the directory's name (Pondicherry, Anantapur)
+    # now stands beside its district's LGD name (Puducherry, Ananthapuramu).
+    assert len({record["city"] for record in directory.values()}) == 824
+    assert len({(record["state"], record["city"]) for record in directory.values()}) == 827

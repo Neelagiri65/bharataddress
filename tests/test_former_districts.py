@@ -224,10 +224,10 @@ def test_parse_csv_appends_one_trailing_column(table, tmp_path):
 
 def test_shipped_record_of_a_split_district_returns_its_parent():
     record = pincode.lookup("531001")
-    assert (record["district"], record["former_districts"]) == ("Anakapalli", ["Visakhapatanam"])
+    assert (record["district"], record["former_districts"]) == ("Anakapalli", ["Visakhapatnam"])
     result = parse("12 Lake Road, Anakapalle 531001")
     assert result.district == "Anakapalli"
-    assert result.former_districts == ["Visakhapatanam"]
+    assert result.former_districts == ["Visakhapatnam"]
 
 
 @pytest.mark.parametrize("written", ["Visakhapatanam", "Visakhapatnam", "Vizag"])
@@ -242,4 +242,25 @@ def test_shipped_former_district_written_in_the_address(written):
     assert result.stated_city == written
     assert result.locality == "Lake Road"
     assert all(written not in value for value in _text_values(result))
+    assert result.issues == []
+
+
+# The former district is listed under its canonical (LGD) name. Its other
+# names, old spelling included, name the same district and are read the same
+# way: (written, pincode, the record's district and city).
+@pytest.mark.parametrize("written, pin, district", [
+    ("Anantapur", "515101", "Sri Sathya Sai"),
+    ("Ananthapuramu", "515101", "Sri Sathya Sai"),
+    ("Nellore", "517101", "Tirupati"),
+    ("SPSR Nellore", "517101", "Tirupati"),
+    ("Sri Potti Sriramulu Nellore", "517101", "Tirupati"),
+    ("Chittoor", "517101", "Tirupati"),
+])
+def test_shipped_former_district_under_another_of_its_names(written, pin, district):
+    record = pincode.lookup(pin)
+    assert record["district"] == district and record["city_source"] == "district"
+    result = parse(f"12 Lake Road, {written} {pin}")
+    assert result.district == district
+    assert result.city == record["city"] == result.pincode_city
+    assert result.locality == "Lake Road"
     assert result.issues == []

@@ -38,7 +38,7 @@
   ],
   "modifications": "Records merged per pincode; state and district chosen by majority vote over delivery offices; state and district names normalised through scripts/directory/aliases.py and the JSON tables beside it; city taken from scripts/directory/metro_cities.json, else from the pincode's head office when its postal division carries its name, else set to the district name (city_source says which); towns lists head-office towns that are not the record's city; former_districts added from the sourced entries of scripts/directory/district_lineage.json (the district or districts the record's district was carved out of); coordinates are the per-pincode median of office coordinates.",
   "packaged_from": {
-    "build_manifest_sha256": "567811ec6c32b3977df3a3ab149ad79b64eaf8303375312cea6c4bd40e932994",
+    "build_manifest_sha256": "2e9a4b83f2148f5d984ce13fe66849025863cbfa33680824aca7ca387dd32832",
     "written_by": "scripts/directory/package_manifest.py",
     "not_shipped": [
       "district_aliases.json"
@@ -149,8 +149,8 @@
       "licence": "Government Open Data License - India (GODL-India)",
       "attribution": "Department of Posts, Ministry of Communications, Government of India, year of publication not recorded, All India Pincode Directory till last month, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
       "build_script_version": "1.5.0",
-      "bytes": 5629369,
-      "sha256": "d639d2475578f7ac6f4928a652c7f711e0af0499933b77ef35ac3b165f3d6407"
+      "bytes": 5631420,
+      "sha256": "17946e87d308f907ee39064d1ed67d09f886b6215ee0878d1ad09177029383b4"
     },
     "state_languages.json": {
       "description": "lookup table written for this package",

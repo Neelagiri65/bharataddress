@@ -120,7 +120,7 @@ returns the towns the directory can name in one district.
 `districts` and `ambiguous` appear on pincodes whose post offices are in more
 than one district (1,173 and 920 records). `former_districts` lists the
 district or districts that the record's `district` was part of before a split
-created it (district `Anakapalli`, former districts `["Visakhapatanam"]`;
+created it (district `Anakapalli`, former districts `["Visakhapatnam"]`;
 542 records). `lookup()` and `iter_records()` return all of them as stored.
 Where `former_districts` is present, `parse()` returns the list in `former_districts`,
 `district` stays the record's current district, and a former district
@@ -141,10 +141,11 @@ The method is in `docs/DIRECTORY_BUILD.md`; the file's source, licence and
 hash are in `bharataddress/data/SOURCES.json`.
 
 - 19,486 pincodes, 36 state and union territory names, 745 districts.
-  District names were reconciled with the official LGD district list: 31
-  take its spelling, the rest keep the postal file's (`Y.S.R.`, `SPSR
-  Nellore`, `Leh Ladakh`), and three renames the list does not have yet are
-  used (`Ahilyanagar`, `Sribhumi`, `Bengaluru South`).
+  District names follow the official LGD district list (`Visakhapatnam`,
+  `Sri Potti Sriramulu Nellore`, `Puducherry`; 40 names differ from the
+  postal file's, which are kept as other names). Casing is the package's own
+  (`NTR`, a lower-case `and`), and three renames the list does not have yet
+  are used (`Ahilyanagar`, `Sribhumi`, `Bengaluru South`).
 - `state` and `district` are the majority among the pincode's delivery post
   offices. A pincode that spans districts says so (`districts`, `ambiguous`).
 - A record's `city` is one of twelve cities from a hand-written map, else the town of the pincode's

@@ -9,8 +9,8 @@ one row per post office, with the columns
 Output, written to --out-dir:
 
     pincodes.json          pincode -> record (same schema as today, keys added:
-                           city_source, city_aliases, districts, ambiguous,
-                           former_districts)
+                           city_source, city_aliases, towns, districts,
+                           ambiguous, former_districts)
     localities.json        pincode -> sorted lower-case office names
     district_aliases.json  state -> {old or variant district name -> canonical}
     SOURCES.json           provenance manifest for the three files above
@@ -25,7 +25,8 @@ Rules (see docs/DIRECTORY_BUILD.md):
     rename overlay in this directory, always keyed by (state, district);
   * `city` comes from the metro map, else from the pincode's head office when
     its postal division carries its name, else it is the district name;
-    `city_source` says which (scripts/directory/cities.py);
+    `city_source` says which (scripts/directory/cities.py); `towns` lists
+    the towns whose head office sits at the pincode and that are not its city;
   * `former_districts` lists the district(s) the record's district was carved
     out of, for the sourced entries of district_lineage.json only;
   * centroids are the per-pincode median of the directory's own office
@@ -60,7 +61,7 @@ import aliases as A  # noqa: E402
 import cities as C  # noqa: E402
 
 BUILD_SCRIPT = "scripts/directory/build.py"
-BUILD_VERSION = "1.4.0"
+BUILD_VERSION = "1.5.0"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DATA = REPO_ROOT / "bharataddress" / "data"
 
@@ -454,6 +455,7 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
         w = winners[pin]
         if w is not None:
             district_offices[(w["state"], w["district"])].update(A.norm(o) for o in e["offices"])
+    ho_prefixes = C.head_office_prefixes({pin: e["head_offices"] for pin, e in pins.items()})
     for pin in sorted(pins):
         e, w = pins[pin], winners[pin]
         if w is None:
@@ -467,6 +469,11 @@ def build_tables(input_path: Path, table: A.DistrictTable, overrides: dict | Non
                "city_source": city_source}
         if city_aliases:
             rec["city_aliases"] = city_aliases
+        towns = C.head_office_towns(pin, city, city_source, city_aliases, e["head_offices"],
+                                    ho_prefixes)
+        if towns:
+            rec["towns"] = towns
+            counts["records_with_towns"] += 1
         rec["state"] = w["state"]
         rec["offices"] = offices
         counts["city_source_" + city_source] += 1
@@ -714,7 +721,7 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
         "attribution": attribution_text,
     }
     described = {
-        "pincodes.json": "pincode -> state, district, city, city_source, city_aliases, "
+        "pincodes.json": "pincode -> state, district, city, city_source, city_aliases, towns, "
                          "offices, latitude, longitude, districts, ambiguous, "
                          "former_districts",
         "localities.json": "pincode -> sorted lower-case post office names",
@@ -748,6 +755,7 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
                          "city taken from scripts/directory/metro_cities.json, else from the "
                          "pincode's head office when its postal division carries its name, "
                          "else set to the district name (city_source says which); "
+                         "towns lists head-office towns that are not the record's city; "
                          "former_districts added from the sourced entries of "
                          "scripts/directory/district_lineage.json (the district or districts "
                          "the record's district was carved out of); "
@@ -768,6 +776,8 @@ def build(input_path: Path, out_dir: Path, *, retrieved: str,
             "distinct_cities": len({(r["state"], r["city"]) for r in pincodes.values()}),
             "distinct_city_names": len({r["city"] for r in pincodes.values()}),
             "with_aliases": sum(1 for r in pincodes.values() if r.get("city_aliases")),
+            "with_towns": sum(1 for r in pincodes.values() if r.get("towns")),
+            "distinct_town_names": len({t for r in pincodes.values() for t in r.get("towns", [])}),
             "city_equals_district": sum(1 for r in pincodes.values()
                                         if A.key(r["city"]) == A.key(r["district"])),
         },
@@ -817,7 +827,8 @@ def print_report(report: dict, out=sys.stdout) -> None:
     c = report["city"]
     p(f"city: {c['sources']}; distinct (state, city) {c['distinct_cities']:,}; distinct names "
       f"{c['distinct_city_names']:,}; with aliases {c['with_aliases']:,}; equal to the district "
-      f"{c['city_equals_district']:,}; head-office rows {i.get('rows_head_office', 0):,}")
+      f"{c['city_equals_district']:,}; records with towns {c['with_towns']:,} "
+      f"({c['distinct_town_names']:,} names); head-office rows {i.get('rows_head_office', 0):,}")
     ln = report["lineage"]
     p(f"lineage: {ln['entries']} entries, {ln['entries_sourced']} sourced, "
       f"{ln['entries_unverified']} unverified; records given former_districts "

@@ -259,3 +259,52 @@ def test_district_towns_lookup(table):
                      "nadugrama": "Nadugrama", "bigcity": "Bigcity"}
     assert pincode.district_towns("Karnataka", "Elsezilla") == {}
     assert pincode.district_towns("Kerala", "Testzilla") == {}
+
+
+# ------------------------------------------- the gazetteer and head-office towns
+
+
+def test_a_head_office_town_is_evidence_of_its_state_unless_another_state_has_the_name(table):
+    table.update({
+        # One pincode is enough for a town with a head office.
+        "499211": _rec("499211", "Testzilla", "Lonekere", "head_office"),
+        # A town listed in `towns`; a post office of another state bears the
+        # name of the second one.
+        "499212": _rec("499212", "Testzilla", "Testzilla", "district",
+                       towns=["Townhalli", "Sharedpur"]),
+        "499213": {"pincode": "499213", "district": "Farzilla", "city": "Farzilla",
+                   "city_source": "district", "state": "Kerala", "offices": ["SHAREDPUR"]},
+        # A district-derived city with few pincodes stays unknown, as before.
+        "499214": _rec("499214", "Fewzilla", "Fewzilla", "district"),
+    })
+    index = states._city_index.__wrapped__()
+    assert index["lonekere"] == "Karnataka"
+    assert index["townhalli"] == "Karnataka"
+    assert "sharedpur" not in index
+    assert "fewzilla" not in index and "testzilla" not in index
+
+
+def test_shipped_head_office_towns_are_known_again():
+    # Towns the gazetteer knew before the directory was rebuilt and lost with it.
+    assert states.city_state("Guwahati") == "Assam"
+    assert states.city_state("Silchar") == "Assam"
+    assert states.city_state("Tezpur") == "Assam"
+    assert states.city_state("Agartala") == "Tripura"
+    assert states.city_state("Shillong") == "Meghalaya"
+    # A post office of another state bears the name: no evidence of a state,
+    # but still a town of its own district.
+    assert states.city_state("Bhuj") is None
+    assert pincode.district_towns("Gujarat", "Kachchh")["bhuj"] == "Bhuj"
+
+
+def test_shipped_town_named_in_the_text_is_the_city():
+    result = parse("14 Hospital Road, Tarapur, Silchar, Assam 788003")
+    assert (result.city, result.pincode_city, result.district) == ("Silchar", "Cachar", "Cachar")
+    assert result.stated_city == "Silchar"
+    assert result.issues == []
+    assert not _in_text_fields(result, "Silchar")
+    assert parse("14 Hospital Road, Bhuj 370001").city == "Bhuj"
+    # Agartala in an Assam pincode: another state, the mismatch is raised.
+    other = parse("14 Hospital Road, Agartala 788003")
+    assert _codes(other) == ["pincode_city_mismatch"]
+    assert other.city == "Cachar"

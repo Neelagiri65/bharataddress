@@ -222,10 +222,18 @@ def _city_index() -> dict[str, str]:
     in one state, with at least ``_MIN_PINCODES_FOR_CITY`` pincodes and four
     letters or more. ``_SHARED_CITY_NAMES`` is taken out and ``_EXTRA_CITIES``
     is laid on top.
+
+    A town with a head post office is known with fewer pincodes: the ``city``
+    of a record whose ``city_source`` is ``head_office``, and every entry of a
+    record's ``towns``. Such a name counts when it is a city, alias or town in
+    one state only and no post office of another state bears exactly that
+    name (``Bhuj`` is also an office in Maharashtra, so it is not evidence of
+    a state).
     """
     from . import pincode as _pincode
 
     seen: dict[str, dict[str, int]] = {}
+    head_office_towns: set[str] = set()
     for record in _pincode._table().values():
         state = canonical(record.get("state"))
         if not state:
@@ -234,15 +242,37 @@ def _city_index() -> dict[str, str]:
         aliases = record.get("city_aliases")
         if isinstance(aliases, list):
             names.extend(alias for alias in aliases if isinstance(alias, str))
+        towns = record.get("towns")
+        towns = [town for town in towns if isinstance(town, str)] if isinstance(towns, list) else []
+        names.extend(towns)
         for city in {" ".join(name.lower().split()) for name in names} - {""}:
             counts = seen.setdefault(city, {})
             counts[state] = counts.get(state, 0) + 1
+        if record.get("city_source") == "head_office":
+            towns = towns + [record.get("city") or ""]
+        head_office_towns.update(" ".join(town.lower().split()) for town in towns)
     index: dict[str, str] = {}
     for city, counts in seen.items():
         if len(counts) == 1 and len(city) >= 4 and city not in _SHARED_CITY_NAMES:
             (state, count), = counts.items()
             if count >= _MIN_PINCODES_FOR_CITY:
                 index[city] = state
+    candidates = {
+        town for town in head_office_towns
+        if town not in index and len(seen.get(town, {})) == 1 and len(town) >= 4
+        and town not in _SHARED_CITY_NAMES
+    }
+    if candidates:
+        elsewhere: set[str] = set()
+        for record in _pincode._table().values():
+            state = canonical(record.get("state"))
+            for office in record.get("offices") or ():
+                name = " ".join(office.lower().split()) if isinstance(office, str) else ""
+                if name in candidates and state not in seen[name]:
+                    elsewhere.add(name)
+        for town in sorted(candidates - elsewhere):
+            (state, _count), = seen[town].items()
+            index[town] = state
     index.update(_EXTRA_CITIES)
     return index
 

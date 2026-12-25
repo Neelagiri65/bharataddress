@@ -53,7 +53,7 @@ MIN_LGD_REFERENCE_COVERAGE = 0.5
 REQUIRED_KEYS = {"pincode": str, "district": str, "city": str, "city_source": str,
                  "state": str, "offices": list}
 OPTIONAL_KEYS = {"latitude": float, "longitude": float, "districts": list, "ambiguous": bool,
-                 "city_aliases": list, "former_districts": list}
+                 "city_aliases": list, "former_districts": list, "towns": list}
 MANIFEST_FILE_FIELDS = ("source", "source_url", "retrieved", "input_rows", "input_sha256",
                         "licence", "attribution", "build_script_version", "bytes", "sha256")
 MANIFEST_SOURCE_FIELDS = ("name", "url", "retrieved", "input_rows", "input_sha256",
@@ -121,7 +121,7 @@ def gate_no_nulls(pincodes, localities, alias_index):
             elif k == "districts":
                 if any(_bad_value(x) for d in v for x in d.values()):
                     bad.append(f"{pin}.districts")
-            elif k in ("city_aliases", "former_districts"):
+            elif k in ("city_aliases", "former_districts", "towns"):
                 if not v or any(_bad_value(x) for x in v):
                     bad.append(f"{pin}.{k}")
     for pin, names in localities.items():
@@ -226,7 +226,7 @@ def gate_schema(pincodes, localities, baseline):
             bad.append(f"{pin}: latitude without longitude")
         if isinstance(r.get("offices"), list) and not all(isinstance(o, str) for o in r["offices"]):
             bad.append(f"{pin}.offices: non-string")
-        for k in ("city_aliases", "former_districts"):
+        for k in ("city_aliases", "former_districts", "towns"):
             if k in r and not (isinstance(r[k], list) and r[k]
                                and all(isinstance(a, str) for a in r[k])):
                 bad.append(f"{pin}.{k}: not a non-empty list of strings")
@@ -305,7 +305,8 @@ def gate_city_names(pincodes, metro, allowlist):
     Fails for a city (or a city alias) made only of such words ("North",
     "South East", "Urban"), for a city that is a metro name with such a word
     before or after it ("Mumbai Suburban", "South Delhi"), and for a
-    city_source outside cities.SOURCES. A value of the second kind passes when
+    city_source outside cities.SOURCES; also for an entry of `towns` made only
+    of such words, or on a record whose city comes from the metro map. A value of the second kind passes when
     'State / City' is in city_allowlist.json with a reason and the record's
     city_source is 'district'; a bare fragment never passes.
     """
@@ -329,6 +330,9 @@ def gate_city_names(pincodes, metro, allowlist):
         for a in r.get("city_aliases") or []:
             if not isinstance(a, str) or C.is_bare_fragment(a):
                 bad[f"{state} / alias {a!r}"] = bad.get(f"{state} / alias {a!r}", 0) + 1
+        for t in r.get("towns") or []:
+            if not isinstance(t, str) or C.is_bare_fragment(t) or src == "metro_map":
+                bad[f"{state} / town {t!r}"] = bad.get(f"{state} / town {t!r}", 0) + 1
     detail = (f"{len({(r.get('state'), r.get('city')) for r in pincodes.values()}):,} distinct "
               f"cities; {sum(bad.values())} records with a fragment for a city")
     if bad:

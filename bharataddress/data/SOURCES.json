@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "build_script": "scripts/directory/build.py",
-  "build_script_version": "1.4.0",
+  "build_script_version": "1.5.0",
   "sources": [
     {
       "name": "All India Pincode Directory till last month",
@@ -36,9 +36,9 @@
       "attribution": "Ministry of Panchayati Raj, Government of India, year of publication not recorded, Local Government Directory (LGD) - Districts, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/local-government-directory-lgd-districts. Published under Government Open Data License - India: https://www.data.gov.in/Godl"
     }
   ],
-  "modifications": "Records merged per pincode; state and district chosen by majority vote over delivery offices; state and district names normalised through scripts/directory/aliases.py and the JSON tables beside it; city taken from scripts/directory/metro_cities.json, else from the pincode's head office when its postal division carries its name, else set to the district name (city_source says which); former_districts added from the sourced entries of scripts/directory/district_lineage.json (the district or districts the record's district was carved out of); coordinates are the per-pincode median of office coordinates.",
+  "modifications": "Records merged per pincode; state and district chosen by majority vote over delivery offices; state and district names normalised through scripts/directory/aliases.py and the JSON tables beside it; city taken from scripts/directory/metro_cities.json, else from the pincode's head office when its postal division carries its name, else set to the district name (city_source says which); towns lists head-office towns that are not the record's city; former_districts added from the sourced entries of scripts/directory/district_lineage.json (the district or districts the record's district was carved out of); coordinates are the per-pincode median of office coordinates.",
   "packaged_from": {
-    "build_manifest_sha256": "f207dd90965a5fc9777217ba706535b5eee6b36eafa24065018834c497a61b37",
+    "build_manifest_sha256": "e7158b0f8d53f63234f4f3628d69e1ad2193c601e403b04bf5d162a40e3929db",
     "written_by": "scripts/directory/package_manifest.py",
     "not_shipped": [
       "district_aliases.json"
@@ -65,7 +65,7 @@
       "input_sha256": "701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5",
       "licence": "Government Open Data License - India (GODL-India)",
       "attribution": "Department of Posts, Ministry of Communications, Government of India, year of publication not recorded, All India Pincode Directory till last month, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
-      "build_script_version": "1.4.0",
+      "build_script_version": "1.5.0",
       "bytes": 2263258,
       "sha256": "3c6eeedd1a3f72a847e4290e5317f5fbf6372ccd3e473f81d1214260b5ab3671"
     },
@@ -140,7 +140,7 @@
       "sha256": "c68d65f1ec127545117b36c256c9b55df4fbdbc6d7e3969f0702bb093c6dea71"
     },
     "pincodes.json": {
-      "description": "pincode -> state, district, city, city_source, city_aliases, offices, latitude, longitude, districts, ambiguous, former_districts",
+      "description": "pincode -> state, district, city, city_source, city_aliases, towns, offices, latitude, longitude, districts, ambiguous, former_districts",
       "source": "All India Pincode Directory till last month",
       "source_url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
       "retrieved": "2026-12-24",
@@ -148,9 +148,9 @@
       "input_sha256": "701ee84ba125a914e7ffc979c0308b3a041b8adffa85ec9d5f4e0579ecf062e5",
       "licence": "Government Open Data License - India (GODL-India)",
       "attribution": "Department of Posts, Ministry of Communications, Government of India, year of publication not recorded, All India Pincode Directory till last month, Open Government Data (OGD) Platform India, date of publication not recorded (retrieved 2026-12-24), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
-      "build_script_version": "1.4.0",
-      "bytes": 5625679,
-      "sha256": "f93bf5ac9b29d007e9660855d4144bcf43ca59c9b8e1b11030796caeaad05b9a"
+      "build_script_version": "1.5.0",
+      "bytes": 5629884,
+      "sha256": "75eebe3eff546c881e901c11e3fb98c2e97d7c7c4b5a853d0c52798976af0405"
     },
     "state_languages.json": {
       "description": "lookup table written for this package",

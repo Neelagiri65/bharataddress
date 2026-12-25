@@ -14,6 +14,10 @@ of three steps that answers, and `city_source` records which one did:
                first or last words) is switched off: HEAD_OFFICE_CARRIER_GUARD.
   district     the district name. No town can be named from the directory.
 
+Separately, `towns` lists on a record the towns that have their head office at
+that pincode and are not its `city` (head_office_towns below). It never
+changes `city`: the parser reads it to recognise a town written in an address.
+
 Nothing here reads anything but the directory's own columns and the two JSON
 tables beside this file. No city is ever invented.
 """
@@ -132,6 +136,50 @@ def head_office_town(head_offices, district_offices=frozenset()) -> str | None:
     carriers = sum(1 for o in district_offices
                    if o != n and (o.startswith(n + " ") or o.endswith(" " + n)))
     return name if carriers >= HEAD_OFFICE_MIN_CARRIERS else None
+
+
+# A head office names a town in `towns` only when no other head office has a
+# pincode with the same first TOWN_PREFIX_DIGITS digits. Head offices that
+# share them are, as a rule, offices of one large town ("Shastri Nagar",
+# "Lohia Nagar" beside the town's own head office), not towns.
+TOWN_PREFIX_DIGITS = 4
+
+
+def head_office_prefixes(head_offices_by_pincode) -> dict[str, set]:
+    """Pincode prefix -> the cleaned names of the head offices under it."""
+    out: dict[str, set] = {}
+    for pin, head_offices in head_offices_by_pincode.items():
+        for name, _ in head_offices:
+            out.setdefault(pin[:TOWN_PREFIX_DIGITS], set()).add(name)
+    return out
+
+
+def head_office_towns(pincode: str, city: str, city_source: str, city_aliases, head_offices,
+                      prefixes: dict[str, set]) -> list[str]:
+    """The `towns` of one record: head-office names that are towns, sorted.
+
+    A head office of the pincode names a town when all of these hold:
+
+      * the record's city does not come from the metro map (a head office
+        inside a mapped metro is the metro itself or one of its areas);
+      * its cleaned name has three letters or more and is not junk or a
+        compass or administrative word;
+      * no other head office has a pincode with the same first
+        TOWN_PREFIX_DIGITS digits;
+      * the name is not the record's city or one of its aliases.
+    """
+    if city_source == "metro_map":
+        return []
+    taken = {A.key(city), *(A.key(a) for a in city_aliases or [])}
+    out = set()
+    for name, _ in head_offices:
+        if len(A.key(name)) < 3 or A.is_junk(name) or is_bare_fragment(name):
+            continue
+        if prefixes.get(pincode[:TOWN_PREFIX_DIGITS], set()) - {name}:
+            continue
+        if A.key(name) not in taken:
+            out.add(name)
+    return sorted(out)
 
 
 class MetroMap:

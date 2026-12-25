@@ -146,6 +146,43 @@ def test_second_guard_can_be_switched_back_on(tmp_path, monkeypatch):
     assert report["city"]["sources"]["head_office"] == 5
 
 
+def test_towns_lists_a_lone_head_office_that_is_not_the_city(built):
+    # A head office whose division does not carry its name, alone under its
+    # four-digit prefix: the city stays the district, the town is listed.
+    assert city(built, "800902")[:2] == ("Patna", "district")
+    assert built["pincodes"]["800902"]["towns"] == ["Sampleganj"]
+    assert built["pincodes"]["302902"]["towns"] == ["Lonetown"]
+    # Head offices that share the first four digits are offices of one town.
+    for pin in ("534903", "534904"):
+        assert "towns" not in built["pincodes"][pin]
+    # The record's own city, or another name of it, is not repeated.
+    for pin in ("534902", "461903", "211903", "141902"):
+        assert "towns" not in built["pincodes"][pin]
+    assert built["report"]["city"]["with_towns"] == 2
+    assert built["report"]["city"]["distinct_town_names"] == 2
+
+
+def test_head_office_towns_rule():
+    alone = {"8009": {"Sampleganj"}}
+    ho = {("Sampleganj", "Patna Division")}
+    assert C.head_office_towns("800902", "Patna", "district", [], ho, alone) == ["Sampleganj"]
+    assert C.head_office_towns("800902", "Patna", "head_office", [], ho, alone) == ["Sampleganj"]
+    # Never inside a mapped metro.
+    assert C.head_office_towns("800902", "Patna", "metro_map", [], ho, alone) == []
+    # Not the city, not an alias of it.
+    assert C.head_office_towns("800902", "Sampleganj", "head_office", [], ho, alone) == []
+    assert C.head_office_towns("800902", "Patna", "district", ["SAMPLEGANJ"], ho, alone) == []
+    # Another head office under the same four digits.
+    shared = {"8009": {"Sampleganj", "Lohia Nagar"}}
+    assert C.head_office_towns("800902", "Patna", "district", [], ho, shared) == []
+    # A compass word or a two-letter name is not a town.
+    assert C.head_office_towns("800902", "Patna", "district", [], {("North", "x")},
+                               {"8009": {"North"}}) == []
+    assert C.head_office_prefixes({"800902": ho, "800955": {("Lohia Nagar", "x")},
+                                   "801001": {("Farpur", "y")}}) == {
+        "8009": {"Sampleganj", "Lohia Nagar"}, "8010": {"Farpur"}}
+
+
 def test_head_office_is_not_used_when_it_is_ambiguous(built):
     # Other offices carry the name, the division does not.
     assert city(built, "302902") == ("Jaipur", "district", None)
@@ -265,7 +302,28 @@ def test_schema_and_null_gates_know_the_new_keys(tmp_path):
     data = load(out, "pincodes.json")
     del data["534902"]["city_source"]
     data["110901"]["city_aliases"] = ["New Delhi", ""]
+    data["800902"]["towns"] = []
     (out / "pincodes.json").write_text(json.dumps(data), encoding="utf-8")
     results = G.run_gates(out, src)
     assert not gate(results, "schema")["passed"]
     assert not gate(results, "no-nulls")["passed"]
+
+
+def test_gates_check_towns(tmp_path):
+    src, out, _ = run_build(tmp_path, fixture_rows())
+
+    def write(change):
+        data = load(out, "pincodes.json")
+        change(data)
+        (out / "pincodes.json").write_text(json.dumps(data), encoding="utf-8")
+
+    assert gate(G.run_gates(out, src), "city-names")["passed"]
+    write(lambda p: p["800902"].update(towns=["North"]))
+    assert not gate(G.run_gates(out, src), "city-names")["passed"]
+    write(lambda p: p["800902"].update(towns=["Sampleganj"]))
+    assert gate(G.run_gates(out, src), "city-names")["passed"]
+    # A town on a record whose city comes from the metro map.
+    write(lambda p: p["500901"].update(towns=["Sampleganj"]))
+    assert not gate(G.run_gates(out, src), "city-names")["passed"]
+    write(lambda p: (p["500901"].pop("towns"), p["800902"].update(towns="Sampleganj")))
+    assert not gate(G.run_gates(out, src), "schema")["passed"]

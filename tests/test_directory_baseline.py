@@ -158,11 +158,11 @@ def test_file_identity():
     # Before the rebuild: 5d2620c6...5345f1a, 4,274,555 bytes. The new hash is
     # the one in bharataddress/data/SOURCES.json.
     assert hashlib.sha256(raw).hexdigest() == (
-        "f93bf5ac9b29d007e9660855d4144bcf43ca59c9b8e1b11030796caeaad05b9a"
+        "75eebe3eff546c881e901c11e3fb98c2e97d7c7c4b5a853d0c52798976af0405"
     )
     # Target was about 4.55 MB with office names. It is larger: the official
     # file lists 165,457 offices on these pincodes, where the old table had 57,384.
-    assert len(raw) == 5_625_679
+    assert len(raw) == 5_629_884
 
 
 def test_key_count(directory):
@@ -214,6 +214,7 @@ def test_record_shape(directory):
         "offices": 19_486,
         "pincode": 19_486,
         "state": 19_486,
+        "towns": 189,
     }
     assert collections.Counter(record["city_source"] for record in directory.values()) == {
         "district": 18_359,

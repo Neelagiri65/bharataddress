@@ -10,7 +10,7 @@ A definitive "no result" answer from the service is cached for
 ``_NEGATIVE_TTL_SECONDS`` so that queries that will never resolve are not
 sent again. Such a row carries ``NO_RESULT_SOURCE``. A failed lookup (no
 connection, timeout, HTTP error) is not an answer and is never written here.
-Versions up to 0.4.1 did write failures, as rows without coordinates under
+Versions up to 0.4.0 did write failures, as rows without coordinates under
 the source ``nominatim``; those rows cannot be told apart from real "no
 result" answers, so ``get`` treats every one of them as a miss.
 

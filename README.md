@@ -490,7 +490,7 @@ digipin.canonical('39J-429-L4TK')
 # '39J429L4TK'
 ```
 
-Versions up to 0.4.1 returned the hyphenated form `39J-429-L4TK` from
+Versions up to 0.4.0 returned the hyphenated form `39J-429-L4TK` from
 `encode()`. That form is still accepted by `decode()`, `validate()`,
 `canonical()` and `format_display()`, so stored values keep working, but it is
 never produced. The same grouping written with single spaces
@@ -517,7 +517,7 @@ parse("Plot 88, Basheer Bagh, Hyderabad 500001").digipin
 # None
 ```
 
-Without `latlng=` the field is `None`. Versions up to 0.4.1 filled it from the
+Without `latlng=` the field is `None`. Versions up to 0.4.0 filled it from the
 pincode's centroid. A centroid is the middle of a postal area that can span
 kilometres, while a DIGIPIN names a cell of about 3.8 m, so that value claimed
 a precision it did not have. If you want it anyway, ask for it by name:

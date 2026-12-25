@@ -54,7 +54,7 @@ Quoted from the upstream README:
 |---|---|---|
 | `C4P8K63M4M` | Approved (with the DIGIPIN symbol in front) | **Canonical.** What `encode()` returns |
 | `C4P 8K63 M4M` | Acceptable display format | What `format_display()` returns. Accepted on input |
-| `C4P-8K6-3M4M` | Hyphens are not permitted | **Legacy.** Accepted on input only, because this library emitted it up to 0.4.1. Never emitted |
+| `C4P-8K6-3M4M` | Hyphens are not permitted | **Legacy.** Accepted on input only, because this library emitted it up to 0.4.0. Never emitted |
 | `C4P 8K6 3M4M` | Not a defined format; the technical document prints one example this way | Accepted on input only (see "Where upstream contradicts itself", item 1). Never emitted |
 | anything else | not defined | Rejected with `ValueError` |
 
@@ -148,7 +148,7 @@ parse("Plot 88, Basheer Bagh, Hyderabad 500001").digipin
 # None
 ```
 
-Up to 0.4.1, `parse()` filled the field from the pincode's centroid. A
+Up to 0.4.0, `parse()` filled the field from the pincode's centroid. A
 centroid is the middle of a postal area that can span kilometres; ten DIGIPIN
 characters name a cell of about 3.8 m. The value claimed a precision that did
 not exist, so it is no longer emitted. Callers who still want it ask by name:

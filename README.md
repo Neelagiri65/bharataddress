@@ -113,7 +113,10 @@ pincode.coordinates("000000")   # None
 Every record also has `city_source`, which says where `city` came from
 (`metro_map`, `head_office` or `district`). Some keys are optional; read them
 with `record.get(...)`. `city_aliases` is a list of other names of `city`
-(city `Bengaluru`, aliases `["Bangalore"]`; 3,009 records have it).
+(city `Bengaluru`, aliases `["Bangalore"]`; 3,010 records have it).
+`towns` lists towns that have their head post office at the pincode and are
+not its `city` (189 records); `pincode.district_towns(state, district)`
+returns the towns the directory can name in one district.
 `districts` and `ambiguous` appear on pincodes whose post offices are in more
 than one district (1,173 and 920 records). `former_districts` lists the
 district or districts that the record's `district` was part of before a split
@@ -144,10 +147,13 @@ hash are in `bharataddress/data/SOURCES.json`.
   used (`Ahilyanagar`, `Sribhumi`, `Bengaluru South`).
 - `state` and `district` are the majority among the pincode's delivery post
   offices. A pincode that spans districts says so (`districts`, `ambiguous`).
-- `city` is one of eleven cities from a hand-written map, else the town of the pincode's
-  head office, else **the district name** (18,359 of the 19,486 records). A
+- A record's `city` is one of twelve cities from a hand-written map, else the town of the pincode's
+  head office, else **the district name** (18,323 of the 19,486 records). For
+  those records the district name is a fallback, not an answer: when the
+  address itself names a town, `parse()` returns that town (see "`city`: the
+  directory's value and the town in the text" below). When it names none, a
   town with only a sub post office answers with its district: an address in
-  Sohna gets the city `Gurugram`.
+  Sohna that does not say so gets the city `Gurugram`.
 - Coordinates on 19,353 pincodes (99.3%): the median of the post offices'
   own coordinates in that file.
 - Eleven of the twelve build gates pass. The twelfth, agreement with a
@@ -169,13 +175,14 @@ hash are in `bharataddress/data/SOURCES.json`.
 | `landmark`        | `str \| None`   | `Near/Opp/Behind/Beside/Next to/...` segment |
 | `locality`        | `str \| None`   | `Sector/Phase/Block/<x> Nagar/<x> Colony/…`  |
 | `sub_locality`    | `str \| None`   | Second locality match if present             |
-| `city`            | `str \| None`   | Pincode lookup; falls back to text guess     |
+| `city`            | `str \| None`   | Pincode lookup; a town named in the text when the directory has only the district name; with no pincode, a text guess |
 | `district`        | `str \| None`   | Pincode lookup                               |
 | `state`           | `str \| None`   | Pincode lookup; with no pincode, the state written in the text or the state of a well-known city |
 | `pincode`         | `str \| None`   | Six digits that are a key of the embedded directory (see below) |
 | `stated_state`    | `str \| None`   | The state the text names, read independently of the pincode |
 | `stated_city`     | `str \| None`   | The well-known city the text names, as written |
 | `former_districts` | `list[str]`    | Districts the pincode's district was split from; empty unless the directory record lists them |
+| `pincode_city`    | `str \| None`   | The `city` of the pincode's directory record, whatever `city` holds |
 | `issues`          | `list[dict]`    | Things to check, each with a stable `code` (see below) |
 | `confidence`      | `float (0..1)`  | Weighted component-presence score, lowered by issues |
 | `cleaned`         | `str`           | Normalised input after preprocessing         |
@@ -288,8 +295,9 @@ here; compare two state strings with `states.same_state`.
 ### A pincode that contradicts the address
 
 The state and the city are read from the text independently of the pincode,
-and both readings are kept. `state`, `city` and `district` hold what the
-pincode says, exactly as in earlier releases. `stated_state` and `stated_city`
+and both readings are kept. `state` and `district` hold what the
+pincode says, exactly as in earlier releases, and so does `city`, with the
+one exception described in the next section. `stated_state` and `stated_city`
 hold what the text says. When they name different states an issue is raised
 and the confidence is halved:
 
@@ -353,6 +361,55 @@ mechanism on synthetic addresses; it is not an accuracy figure for real ones.
 <!-- readme-examples:end -->
 
 ---
+
+### `city`: the directory's value and the town in the text
+
+For 18,323 of the 19,486 pincodes the directory cannot name a town, and the
+record's `city` is the district name (`city_source` is `"district"`). That is
+a fallback. When the address names a town, the town is the city:
+
+```python
+>>> result = parse("14 Hospital Road, Tarapur, Silchar, Assam 788003")
+>>> (result.city, result.pincode_city, result.district)
+('Silchar', 'Cachar', 'Cachar')
+>>> result.stated_city
+'Silchar'
+>>> result = parse("14 Hospital Road, Tarapur 788003")
+>>> (result.city, result.pincode_city, result.stated_city)
+('Cachar', 'Cachar', None)
+```
+
+The rule, in full:
+
+- It applies only to a record whose `city_source` is `"district"`. A city
+  from the metro map or from a head office is an answer and is never
+  replaced (`12 SD Road, Secunderabad 500003` gives `city` `Hyderabad` and
+  `stated_city` `Secunderabad`); nor is the city of a record without the key.
+- A town is a whole comma-separated segment, or failing that the last one or
+  two words of the final segment, that is (a) a town of the record's own
+  district in the directory (`pincode.district_towns`: the cities and city
+  aliases of that district's metro-map and head-office records, and the
+  entries of `towns`), or (b) a city the library places in the record's state
+  (`states.city_state`). The last such segment is taken. A same-state city
+  is taken even when it is not in the pincode's district: the directory says
+  nothing about the town, the address does.
+- Never taken: the district's name or another name of it, a former district,
+  a state, a building or building-name segment, a landmark (`Near ...`), and
+  anything that is not a known town (`Sector 14`, `MG Road`, a neighbourhood).
+- Nothing is taken when the address contradicts the pincode
+  (`pincode_state_mismatch` or `pincode_city_mismatch`): `city` stays the
+  record's, as before.
+- `city` takes the directory's spelling of the town when it has one;
+  `stated_city` keeps the address's. The town is removed from the segments,
+  so it does not also appear in `locality`.
+- `pincode_city` always holds the record's `city` (`None` without a
+  pincode in the directory). `city != pincode_city` means the city came from
+  the text.
+
+The directory knows few towns: those with a head post office that passes the
+build's rule (`docs/DIRECTORY_BUILD.md`, section 8) and the cities with five
+or more pincodes. A town with only a sub post office is not recognised
+(`Manimajra, Chandigarh 160101` gives `Chandigarh`).
 
 ## How it works
 
@@ -615,7 +672,8 @@ a batch:
 |---|---|
 | `parsed_issues` | The `code` of every issue, in order, joined with `;`. Empty when there is none |
 | `parsed_stated_state` | The state the address itself names (`parsed_state` is the pincode's) |
-| `parsed_stated_city` | The well-known city the address itself names (`parsed_city` is the pincode's) |
+| `parsed_stated_city` | The city the address itself names (`parsed_city` is the pincode's, or this one when the directory has only the district name) |
+| `parsed_pincode_city` | The city of the pincode's directory record (`pincode_city`). The last column |
 
 A last column, `parsed_former_districts`, holds `former_districts` joined
 with `;`. It is empty unless the pincode's district was created by a split

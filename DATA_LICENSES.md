@@ -48,7 +48,7 @@ Modifications (`scripts/directory/build.py`, version 1.4.0; the method is in
 `docs/DIRECTORY_BUILD.md`): office rows merged into one record per pincode;
 state and district chosen by majority vote over the delivery offices; state
 and district names normalised to one name each; `city` derived, because the
-publication has no city column (a hand-written map of eleven
+publication has no city column (a hand-written map of twelve
 cities, else the pincode's head office when its postal division carries its
 name, else the district name); `latitude` and `longitude` are the median of
 the publication's own office coordinates for the pincode, after rejecting

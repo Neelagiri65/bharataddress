@@ -30,8 +30,9 @@ community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
 | `pincodes.json` / `localities.json` | 4.27 MB / 2.57 MB | 5.63 MB / 2.26 MB |
 | Wheel | 1.79 MB | 2.10 MB |
 
-- New keys on a record: `city_source` (always), `city_aliases` (3,009
-  records), `districts` (1,173) and `ambiguous` (920) for pincodes that span
+- New keys on a record: `city_source` (always), `city_aliases` (3,010
+  records), `towns` (189 records: towns with a head post office at the
+  pincode that are not its `city`), `districts` (1,173) and `ambiguous` (920) for pincodes that span
   districts, `former_districts` (542).
 - Five pincodes are mislabelled in the official file and corrected by a
   reviewed override: 334002 (Rajasthan / Bikaner), 384316 (Gujarat /
@@ -53,10 +54,12 @@ community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
   six-digit number that is not a key is not returned as the pincode (see
   below), so addresses with those pincodes now get `pincode: None` and a
   `pincode_not_in_directory` issue.
-- **`city` is coarser.** It is one of eleven mapped cities, the town of the
-  pincode's head office, or otherwise the district name (18,359 of 19,486
+- **The directory's `city` is coarser.** It is one of twelve mapped cities, the town of the
+  pincode's head office, or otherwise the district name (18,323 of 19,486
   records). The earlier table often had a post office area or a town there.
-  `Sohna 122103` now answers `Gurugram`.
+  `Sohna 122103` now answers `Gurugram`. Where the record has only the
+  district name and the address names a town the directory knows, `parse()`
+  returns the town (next section).
 - **Current city names.** `Bengaluru` (was `Bangalore`), `Gurugram` (was
   `Gurgaon`), `Delhi` for every Delhi pincode (was `New Delhi`, `South Delhi`,
   `West Delhi` and similar),
@@ -144,6 +147,70 @@ community copies with no stated licence. Method: `docs/DIRECTORY_BUILD.md`.
   text is not bundled; see `DATA_LICENSES.md`. No bundled file derives from
   OpenStreetMap any more; the licence expression is `MIT AND Apache-2.0 AND
   LicenseRef-GODL-India`.
+
+### `city`: a district name gives way to a town the address names
+
+With the rebuilt directory `parse()` returned the district name as `city`
+for most pincodes even when the address named the town (`Silchar` written,
+`Cachar` returned).
+
+- **Parser.** When the record's `city_source` is `"district"` and the address
+  names a town, `city` is the town; `stated_city` keeps the address's
+  spelling. A town is a whole segment, or the last one or two words of the
+  final segment, that is a town of the record's district in the directory or
+  a city the library places in the record's state. Not taken: the district
+  or another name of it, a former district, a state, building and landmark
+  segments, and names the directory does not know as towns. Not applied to
+  `metro_map` or `head_office` records, to records without `city_source`, or
+  when the address contradicts the pincode (the mismatch issues are raised
+  exactly as before and `city` stays the record's). An address that names no
+  town parses as before. README, "`city`: the directory's value and the town
+  in the text".
+- **New field `ParsedAddress.pincode_city`** (appended last, in `to_dict()`):
+  the record's `city`, always. `parse_csv` / `parse_dataframe` append a last
+  column `parsed_pincode_city`. `validate()` no longer reports such a town
+  as a city mismatch (field score 0.8).
+- **New record key `towns`** and `pincode.district_towns(state, district)`.
+  The build lists a head office's name on its pincode's record when the
+  record's city does not come from the metro map, the name is not the city or
+  an alias, and no other head office shares the pincode's first four digits:
+  189 of the 318 head offices on district-derived records that do not
+  already carry their record's city (build script 1.5.0; gate 11 checks the
+  key).
+- **Gazetteer.** `states.city_state` also knows a town with a head post
+  office (a `head_office` city or a `towns` entry) with fewer than five
+  pincodes, unless a post office of another state bears the same name. Of
+  the 181 names the gazetteer lost when the directory was rebuilt, 31 are
+  known again (`Agartala`, `Guwahati`, `Silchar`, `Tezpur`, `Shillong`,
+  `Imphal`, `Jamshedpur`, `Panaji`, `Port Blair`) and 7 more are recognised
+  inside their own district only (`Bhuj`, `Arrah`, `Suri`, `Palanpur`). 143
+  stay unknown: 79 are not names in the official file (old spellings and
+  errors of the old table: `Sholapur`, `Hissar`, `#n/a`, `Kanpur Nagar`), 56
+  are sub post offices or head offices the rule leaves out (`Anekal`,
+  `Motihari`, `Kollegal`), 8 are district names with under five pincodes or
+  used in two states (`Phek`, `Pratapgarh`).
+- **Metro map.** The 37 pincodes of Kamrup Metro (Assam) with prefix 7810
+  answer `Guwahati`, alias `Gauhati`; source: the district's website, which
+  states that Guwahati is its headquarters. `Secunderabad` was reviewed and
+  is not made an alias of `Hyderabad`: it stays in `stated_city`.
+  `city_source` counts: `metro_map` 825, `head_office` 338, `district` 18,323.
+- **Measured, not tuned** (held-out set, aggregates only; before is the
+  rebuilt directory without these changes). Lenient city recall on registry
+  rows 0.453 to 0.940 (0.516 with the parser rule and `towns` alone; the rest
+  is the Guwahati entry), on bank rows 0.215 to 0.263, all rows 0.403 to
+  0.798. Canonical district recall (0.398 all, 0.509 bank, 0.179 registry),
+  pincode F1 0.999 and canonical state F1 0.988 are unchanged. Public
+  evaluation: city F1 0.682 to 0.672 (seven addresses now answer with the
+  city they name, such as `Kolkata`, `Bhubaneswar` or `Noida`; six of their
+  labels hold another name, a net loss of two matches), locality 0.835 to 0.841, sub_locality 0.541 to 0.545, other
+  fields unchanged. Mutation suite unchanged: 399 of 400 detected, 0 false
+  flags.
+- **Not covered:** a town with only a sub post office (`Manimajra`), and a
+  town written inside a longer segment that is not the last one.
+- **Tests changed because they pinned the old shape:** three assertions that
+  `former_districts` is the last field / last CSV column now expect
+  `pincode_city` after it; the directory baseline test has the new hash,
+  size and counts.
 
 ### Changed (behaviour a current user can notice)
 - **Six digits are a pincode only if they are a key of the embedded

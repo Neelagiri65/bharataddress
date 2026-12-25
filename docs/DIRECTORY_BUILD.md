@@ -84,7 +84,7 @@ Output files:
 
 | File | Contents |
 |---|---|
-| `pincodes.json` | pincode -> `pincode`, `district`, `city`, `state`, `offices`, and where available `latitude`, `longitude` (omitted, never null, when there is no centroid). New keys: `city_source` (always: `metro_map`, `head_office` or `district`, section 8), `city_aliases` (only when there is one: old or other names of the city, a list), `districts` (only for pincodes with offices in more than one district: a list of `{district, state, offices}`, largest first), `ambiguous: true` (only when set) and `former_districts` (only for a district created by a split that has a sourced entry in `district_lineage.json`: the district or districts it was carved out of, a sorted list; section 10) |
+| `pincodes.json` | pincode -> `pincode`, `district`, `city`, `state`, `offices`, and where available `latitude`, `longitude` (omitted, never null, when there is no centroid). New keys: `city_source` (always: `metro_map`, `head_office` or `district`, section 8), `city_aliases` (only when there is one: old or other names of the city, a list), `towns` (only when there is one: towns with their head office at the pincode that are not its `city`, a sorted list; section 8), `districts` (only for pincodes with offices in more than one district: a list of `{district, state, offices}`, largest first), `ambiguous: true` (only when set) and `former_districts` (only for a district created by a split that has a sourced entry in `district_lineage.json`: the district or districts it was carved out of, a sorted list; section 10) |
 | `localities.json` | pincode -> sorted, lower-case, de-duplicated office names with the `B.O` / `S.O` / `H.O` / `G.P.O` suffix removed. Same schema as today |
 | `district_aliases.json` | state -> {old or variant district name -> canonical name}. New file; the parser does not read it yet |
 | `SOURCES.json` | Manifest for the three files above: source name, URL, retrieval date, input row count and SHA-256, licence, attribution string, build script version, output size and SHA-256 |
@@ -153,10 +153,10 @@ Output files:
 | 5 | districts | A district does not resolve through the tables, the tables are inconsistent, the input had an unknown state or district label, (with `--lgd-districts`) a canonical name is absent from the supplied list, `district_lineage.json` is inconsistent, or a record's `former_districts` is not exactly what the sourced lineage entries give for its district |
 | 6 | india-box | A key is not a six-digit pincode, or a centroid is outside India's box |
 | 7 | centroids | Fewer than 99% of keys carry a centroid |
-| 8 | schema | A record lacks `pincode`, `district`, `city`, `city_source`, `state` or `offices`, has an unknown key or a wrong type, `latitude` without `longitude`, a `city_aliases` or `former_districts` that is not a non-empty list of strings, a localities entry that is not a sorted lower-case list, or a key of the shipped table that is gone or changed type |
+| 8 | schema | A record lacks `pincode`, `district`, `city`, `city_source`, `state` or `offices`, has an unknown key or a wrong type, `latitude` without `longitude`, a `city_aliases`, `towns` or `former_districts` that is not a non-empty list of strings, a localities entry that is not a sorted lower-case list, or a key of the shipped table that is gone or changed type |
 | 9 | manifest | `SOURCES.json` is missing, incomplete, or its hashes do not match the files or the input |
 | 10 | deterministic | A second run from the same input is not byte-identical |
-| 11 | city-names | A `city` or a city alias is made only of compass or administrative words (`North`, `South East`, `Central`, `Urban`, `Rural`, `Suburban`, `City`, `District`, `Dehat` and the like); or a `city` is a metro-map name with such a word, `Nagar` or `Greater` before or after it (`Mumbai Suburban`, `Bengaluru Urban`, `South Delhi`, `Kanpur Nagar`) and `State / City` is not in `city_allowlist.json` with a reason, or its `city_source` is not `district`; or `city_source` is not one of the three values. A bare fragment cannot be allow-listed |
+| 11 | city-names | A `city` or a city alias is made only of compass or administrative words (`North`, `South East`, `Central`, `Urban`, `Rural`, `Suburban`, `City`, `District`, `Dehat` and the like); or a `city` is a metro-map name with such a word, `Nagar` or `Greater` before or after it (`Mumbai Suburban`, `Bengaluru Urban`, `South Delhi`, `Kanpur Nagar`) and `State / City` is not in `city_allowlist.json` with a reason, or its `city_source` is not `district`; or `city_source` is not one of the three values; or an entry of `towns` is such a fragment or sits on a `metro_map` record. A bare fragment cannot be allow-listed |
 
 | 12 | lgd-agreement | Fewer than 0.93 of the pincodes carry a district that the supplied LGD pincode-to-district reference lists for that pincode; or the reference covers less than half of the table's pincodes; or the file cannot be read. **SKIPPED, not passed, when `--lgd-pincode-districts` is absent** (section 11) |
 
@@ -388,6 +388,7 @@ with its own head office inside a mapped district keeps its name.
 | Ahmedabad | Ahmadabad, after the head-office step | Ahmadabad | Whole district; the directory's spelling becomes an alias |
 | Gurugram | Gurugram, after the head-office step | Gurgaon | |
 | Kanpur | Kanpur Nagar, after the head-office step | | Kanpur Dehat stays the district name (allow-listed) |
+| Guwahati | Kamrup Metro, prefix 7810 | Gauhati | Added 2026-12-25 with a source (the district's website names Guwahati as its headquarters). The six pincodes outside the prefix stay the district name |
 
 Cities whose district already has the same name (Jaipur, Surat, Lucknow,
 Nagpur, Indore and so on) need no entry: step 3 gives the right answer.
@@ -512,7 +513,73 @@ the absent pincode.
 - District names used as cities keep the directory's spelling
   (`Visakhapatanam`, `Lakshadweep District`, `24 Paraganas North`). Gate 11
   does not judge those; it only rejects fragments and metro district names.
-- The parser and the validator do not read `city_aliases` or `city_source`.
+- (Settled: the parser and the validator read `city_aliases`, `city_source`
+  and `towns`; see "Towns and the parser" below.)
+
+### Towns and the parser (2026-12-25)
+
+With `city_source` `district` on 18,359 of 19,486 records, the parser
+answered with the district name even when the address named the town. Three
+changes, all rebuilt from the same official file (sha256 `701ee84b...`):
+
+1. **`towns`.** A record lists the cleaned name of a head office of its
+   pincode when (a) the record's city does not come from the metro map, (b)
+   the name has three letters or more and is not junk or a compass or
+   administrative word, (c) no other head office has a pincode with the same
+   first four digits (`cities.TOWN_PREFIX_DIGITS`), and (d) the name is not
+   the record's city or an alias of it. `cities.head_office_towns`.
+   Measured on the official file: 811 head-office rows; 57 on metro-map
+   records; 339 name their record's city (`head_office`); 415 sit on
+   district-derived records, 97 of them under the district's own name. Of
+   the other 318, 189 pass (c) and are listed, one per record. Read by eye,
+   none of the 189 is a neighbourhood; about fourteen carry an office
+   qualifier nobody writes (`Faridabad NIT`, `Nashik Road`, `Kalyan City`,
+   `Tonk Raj`, `Bilaspur Bilaspur HP`), which only means they never match.
+   The 129 that (c) leaves out mix neighbourhoods (`Shastri Nagar`, `Lohia
+   Nagar`, `Saraswathipuram`, `Agra Fort`) with real towns that share four
+   digits with another head office (`Batala`, `Miraj`, `Hubballi`, `Kochi`):
+   the rule prefers missing a town to naming a neighbourhood. `towns` never
+   changes `city`.
+2. **The parser rule.** For a record with `city_source` `district`, a town
+   named in the address is returned as `city` and the record's value in
+   `pincode_city`. A town is a whole segment (or the last one or two words of
+   the final segment) that is a town of the record's (state, district) (the
+   city or an alias of a `metro_map` or `head_office` record of that
+   district, or a `towns` entry) or a gazetteer city of the record's state.
+   The gazetteer (`states.city_state`) accepts a `head_office` city or a
+   `towns` entry with fewer than five pincodes when no post office of another
+   state bears exactly that name. The README has the full rule.
+3. **Metro map: Guwahati.** Kamrup Metro (Assam), prefix 7810 (37 of its 43
+   pincodes), answers `Guwahati` with alias `Gauhati`. Source, in the entry:
+   the district's website (`kamrupmetro.assam.gov.in/about-us/history`, read
+   2026-12-25) states that the district's headquarters is Guwahati. The six
+   pincodes outside the prefix (781128, 781150, 781171, 782401 to 782403)
+   keep the district as their city. `Secunderabad` was reviewed and is not an
+   alias of `Hyderabad` (a twin city, not another name); the parser keeps it
+   in `stated_city`. Whether its pincodes should answer `Secunderabad` is
+   still open.
+
+After the rebuild: `metro_map` 825, `head_office` 338, `district` 18,323;
+3,010 records with `city_aliases`; 189 with `towns`; 823 distinct city names.
+Gates: 1 to 11 PASS, gate 12 SKIPPED (no pincode-level LGD reference;
+nothing substituted), `NOT RELEASE-READY` printed for that reason.
+`pincodes.json` sha256 `d639d247...`, 5,629,369 bytes; `localities.json`
+unchanged.
+
+Names the gazetteer knew before the directory was rebuilt (old table at
+`19f8366`) and not after: 181. Known again: 31. Recognised inside their own
+district only, because a post office of another state has the name: 7
+(`Arrah`, `Bhuj`, `Bijapur`, `Jagdalpur`, `Karwar`, `Palanpur`, `Suri`). Still
+unknown: 143, of which 79 are not names in the official file (old spellings
+and errors of the old table), 56 are sub post offices or head offices that
+rule (c) leaves out, and 8 are district names with under five pincodes or
+used in two states. No outside list was used.
+
+Still open: a town with only a sub post office (`Manimajra`) cannot be told
+from a neighbourhood with this file; `Jagdalpur` and `Kanker` head offices
+sit on records whose district is `Raipur`, and `Dhampur` on `Aligarh`, which
+looks like a district error in the vote for those pincodes and was not
+examined here.
 
 ## 9. Open questions for the owner
 

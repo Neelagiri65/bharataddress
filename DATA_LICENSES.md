@@ -109,6 +109,7 @@ Fetched on 2026-12-24 and copied byte for byte.
 |---|---|---|
 | `LICENSES/Apache-2.0-digipin.txt` | <https://raw.githubusercontent.com/INDIAPOST-gov/digipin/a15339e8fdea93b13ae0d7336e567c9ae6ceac8e/LICENSE> (the `LICENSE` file of the upstream DIGIPIN repository, as published there) | `c694cb501e239c8393334f329653723622efe9429fc13864f01c792cade56a49` |
 
-`LICENSES/ODbL-1.0.txt` is still in the source repository, from the releases
-that shipped OpenStreetMap-derived coordinates. It no longer applies to any
-bundled file and is not included in the wheel or the source distribution.
+`LICENSES/ODbL-1.0.txt`, from the releases that shipped OpenStreetMap-derived
+coordinates, was removed from the repository after 0.6.0. It applied to no
+bundled file in 0.6.0 and was not in that release's wheel or source
+distribution.

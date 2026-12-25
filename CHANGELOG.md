@@ -156,11 +156,13 @@ for most pincodes even when the address named the town (`Silchar` written,
 
 - **Parser.** When the record's `city_source` is `"district"` and the address
   names a town, `city` is the town; `stated_city` keeps the address's
-  spelling. A town is a whole segment, or the last one or two words of the
-  final segment, that is a town of the record's district in the directory or
-  a city the library places in the record's state. Not taken: the district
+  spelling. A town is a town of the record's district in the directory, or a
+  city the library places in the record's state that is not one of the
+  pincode's own post office names. It is read as a whole plain segment (a
+  city known only by its state must be the last segment) or as the last one
+  or two words of the last segment, after a trailing district name. Not taken: the district
   or another name of it, a former district, a state, building and landmark
-  segments, and names the directory does not know as towns. Not applied to
+  segments, segments that read as a street or locality, and names the directory does not know as towns. Not applied to
   `metro_map` or `head_office` records, to records without `city_source`, or
   when the address contradicts the pincode (the mismatch issues are raised
   exactly as before and `city` stays the record's). An address that names no
@@ -183,7 +185,9 @@ for most pincodes even when the address named the town (`Silchar` written,
   the 181 names the gazetteer lost when the directory was rebuilt, 31 are
   known again (`Agartala`, `Guwahati`, `Silchar`, `Tezpur`, `Shillong`,
   `Imphal`, `Jamshedpur`, `Panaji`, `Port Blair`) and 7 more are recognised
-  inside their own district only (`Bhuj`, `Arrah`, `Suri`, `Palanpur`). 143
+  inside their own district only (`Bhuj`, `Arrah`, `Suri`, `Palanpur`; one
+  of the seven, `Jagdalpur`, sits on a record whose district looks wrong, so
+  count six). 143
   stay unknown: 79 are not names in the official file (old spellings and
   errors of the old table: `Sholapur`, `Hissar`, `#n/a`, `Kanpur Nagar`), 56
   are sub post offices or head offices the rule leaves out (`Anekal`,
@@ -196,17 +200,26 @@ for most pincodes even when the address named the town (`Silchar` written,
   `city_source` counts: `metro_map` 825, `head_office` 338, `district` 18,323.
 - **Measured, not tuned** (held-out set, aggregates only; before is the
   rebuilt directory without these changes). Lenient city recall on registry
-  rows 0.453 to 0.940 (0.516 with the parser rule and `towns` alone; the rest
-  is the Guwahati entry), on bank rows 0.215 to 0.263, all rows 0.403 to
-  0.798. Canonical district recall (0.398 all, 0.509 bank, 0.179 registry),
+  rows 0.453 to 0.939, of which the parser rule and `towns` account for
+  0.453 to 0.516 and the Guwahati entry for the rest; on bank rows 0.215 to
+  0.237, all rows 0.403 to 0.792. It was 0.900 on registry rows with the
+  old table. Canonical district recall (0.398 all, 0.509 bank, 0.179 registry),
   pincode F1 0.999 and canonical state F1 0.988 are unchanged. Public
   evaluation: city F1 0.682 to 0.672 (seven addresses now answer with the
   city they name, such as `Kolkata`, `Bhubaneswar` or `Noida`; six of their
   labels hold another name, a net loss of two matches), locality 0.835 to 0.841, sub_locality 0.541 to 0.545, other
   fields unchanged. Mutation suite unchanged: 399 of 400 detected, 0 false
   flags.
-- **Not covered:** a town with only a sub post office (`Manimajra`), and a
-  town written inside a longer segment that is not the last one.
+- **Not covered:** a town with only a sub post office (`Manimajra`); a
+  town written inside a longer segment that is not the last one; a city of
+  the state written before the district (`Mysuru, Mandya`). `Secunderabad`
+  on a Hyderabad pincode is kept in `stated_city` and, as before, also lands
+  in `locality`.
+- **Checked on the directory itself:** each of the 159,126 post office names
+  of district-derived records was parsed as `12, <office> <pincode>` and as
+  `12, <office>, <district> <pincode>`. No office name is taken as a city
+  through the state-wide clause; the names taken are towns of their own
+  district, whole (`Silchar`) or as last words (`Main Bazar Bahadurgarh`).
 - **Tests changed because they pinned the old shape:** three assertions that
   `former_districts` is the last field / last CSV column now expect
   `pincode_city` after it; the directory baseline test has the new hash,

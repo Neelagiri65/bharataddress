@@ -542,17 +542,18 @@ changes, all rebuilt from the same official file (sha256 `701ee84b...`):
    changes `city`.
 2. **The parser rule.** For a record with `city_source` `district`, a town
    named in the address is returned as `city` and the record's value in
-   `pincode_city`. A town is a whole segment (or the last one or two words of
-   the final segment) that is a town of the record's (state, district) (the
+   `pincode_city`. A town is a town of the record's (state, district) (the
    city or an alias of a `metro_map` or `head_office` record of that
-   district, or a `towns` entry) or a gazetteer city of the record's state.
+   district, or a `towns` entry), or a gazetteer city of the record's state
+   that is not one of the pincode's own office names and is written last.
    The gazetteer (`states.city_state`) accepts a `head_office` city or a
    `towns` entry with fewer than five pincodes when no post office of another
    state bears exactly that name. The README has the full rule.
 3. **Metro map: Guwahati.** Kamrup Metro (Assam), prefix 7810 (37 of its 43
    pincodes), answers `Guwahati` with alias `Gauhati`. Source, in the entry:
    the district's website (`kamrupmetro.assam.gov.in/about-us/history`, read
-   2026-12-25) states that the district's headquarters is Guwahati. The six
+   2026-12-25) states that the district's headquarters is Guwahati. The page
+   does not state the alias; it was asked for as the city's former spelling. The six
    pincodes outside the prefix (781128, 781150, 781171, 782401 to 782403)
    keep the district as their city. `Secunderabad` was reviewed and is not an
    alias of `Hyderabad` (a twin city, not another name); the parser keeps it
@@ -569,7 +570,8 @@ unchanged.
 Names the gazetteer knew before the directory was rebuilt (old table at
 `19f8366`) and not after: 181. Known again: 31. Recognised inside their own
 district only, because a post office of another state has the name: 7
-(`Arrah`, `Bhuj`, `Bijapur`, `Jagdalpur`, `Karwar`, `Palanpur`, `Suri`). Still
+(`Arrah`, `Bhuj`, `Bijapur`, `Jagdalpur`, `Karwar`, `Palanpur`, `Suri`;
+`Jagdalpur` only under the suspect Raipur record noted below, so six). Still
 unknown: 143, of which 79 are not names in the official file (old spellings
 and errors of the old table), 56 are sub post offices or head offices that
 rule (c) leaves out, and 8 are district names with under five pincodes or

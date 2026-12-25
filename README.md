@@ -385,17 +385,24 @@ The rule, in full:
   from the metro map or from a head office is an answer and is never
   replaced (`12 SD Road, Secunderabad 500003` gives `city` `Hyderabad` and
   `stated_city` `Secunderabad`); nor is the city of a record without the key.
-- A town is a whole comma-separated segment, or failing that the last one or
-  two words of the final segment, that is (a) a town of the record's own
-  district in the directory (`pincode.district_towns`: the cities and city
-  aliases of that district's metro-map and head-office records, and the
-  entries of `towns`), or (b) a city the library places in the record's state
-  (`states.city_state`). The last such segment is taken. A same-state city
-  is taken even when it is not in the pincode's district: the directory says
-  nothing about the town, the address does.
+- A town is (a) a town of the record's own district in the directory
+  (`pincode.district_towns`: the cities and city aliases of that district's
+  metro-map and head-office records, and the entries of `towns`), or (b) a
+  city the library places in the record's state (`states.city_state`) that
+  is not the name of one of the pincode's own post offices. A same-state
+  city is taken even when it is not in the pincode's district: the directory
+  says nothing about the town, the address does.
+- Where it is read: a whole comma-separated segment that reads as a plain
+  name. A town of the district may be any such segment (the last one wins);
+  a city known only by its state must be the last segment of the address,
+  so `Vijayanagar, Mysuru 570017` keeps `Mysuru` although a district is
+  called Vijayanagar. Failing that, the last one or two words of the last
+  segment, after trailing words that name the district are set aside
+  (`Hospital Road Silchar Cachar`).
 - Never taken: the district's name or another name of it, a former district,
-  a state, a building or building-name segment, a landmark (`Near ...`), and
-  anything that is not a known town (`Sector 14`, `MG Road`, a neighbourhood).
+  a state, a building or building-name segment, a landmark (`Near ...`), a
+  segment that reads as a street or locality (`Sector 14`, `MG Road`,
+  `Nashik Road`, `Ambedkar Nagar`), and anything that is not a known town.
 - Nothing is taken when the address contradicts the pincode
   (`pincode_state_mismatch` or `pincode_city_mismatch`): `city` stays the
   record's, as before.

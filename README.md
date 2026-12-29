@@ -184,6 +184,8 @@ hash are in `bharataddress/data/SOURCES.json`.
 | `stated_city`     | `str \| None`   | The well-known city the text names, as written |
 | `former_districts` | `list[str]`    | Districts the pincode's district was split from; empty unless the directory record lists them |
 | `pincode_city`    | `str \| None`   | The `city` of the pincode's directory record, whatever `city` holds |
+| `unverified_pincode` | `str \| None` | A pincode the text gives that the directory does not hold; set only when `pincode` is `None` |
+| `stated_district` | `str \| None`   | The district the text names, as written |
 | `issues`          | `list[dict]`    | Things to check, each with a stable `code` (see below) |
 | `confidence`      | `float (0..1)`  | Weighted component-presence score, lowered by issues |
 | `cleaned`         | `str`           | Normalised input after preprocessing         |
@@ -216,7 +218,7 @@ the word or state code before them:
 Digits inside a longer run, a telephone number written in groups, a number
 after a dialling code, and a number introduced as a flat, an order or an
 amount are not candidates. A six-digit number that is not in the directory is
-never returned; it is reported:
+never returned as `pincode`; it is reported, and kept in `unverified_pincode`:
 
 ```python
 >>> parse("Sector 31, Gurgaon, 1220019876").pincode is None
@@ -228,10 +230,28 @@ True
 True
 >>> result.issues
 [{'code': 'pincode_not_in_directory', 'values': ['499999']}]
+>>> result.unverified_pincode
+'499999'
 ```
 
-This means a real pincode that the bundled directory does not hold is not
-returned either. Look for `pincode_not_in_directory` if that matters to you.
+The bundled directory does not hold every real pincode, so
+`unverified_pincode` may be a real one or a mistake. Nothing is looked up from
+it, and it is `None` for a number beginning with 0 or 9 and whenever `pincode`
+is set.
+
+`stated_district` is the district the address itself names. `district` stays
+the pincode's, and a difference between the two raises no issue, because
+addresses often use an older name. It is read when the address marks it
+(`Dist Pune`, `Pune District`) or writes a district's name last, after the
+city. A single name that is both a city and a district is read as the city:
+
+```python
+>>> result = parse("5 GS Road, Guwahati, Kamrup, Assam 781005")
+>>> (result.stated_district, result.district)
+('Kamrup', 'Kamrup Metro')
+>>> parse("Flat 1, Wakad, Pune 411057").stated_district is None
+True
+```
 
 India Post allocates no civil pincode beginning with 0 or 9. (The official
 file lists two Army Postal Service numbers, 900056 and 900099; they are
@@ -673,7 +693,7 @@ PosixPath('addresses_parsed.csv')
 `parse_csv` and `parse_dataframe` add one `parsed_<field>` column per field
 (`building_number`, `building_name`, `landmark`, `sub_locality`, `locality`,
 `city`, `district`, `state`, `pincode`, `digipin`, `confidence`), followed by
-three columns that carry the flags, so that a contradiction is not silent in
+columns that carry the flags, so that a contradiction is not silent in
 a batch:
 
 | Column | Holds |
@@ -681,13 +701,15 @@ a batch:
 | `parsed_issues` | The `code` of every issue, in order, joined with `;`. Empty when there is none |
 | `parsed_stated_state` | The state the address itself names (`parsed_state` is the pincode's) |
 | `parsed_stated_city` | The city the address itself names (`parsed_city` is the pincode's, or this one when the directory has only the district name) |
-| `parsed_pincode_city` | The city of the pincode's directory record (`pincode_city`). The last column |
+| `parsed_pincode_city` | The city of the pincode's directory record (`pincode_city`) |
+| `parsed_unverified_pincode` | A pincode the address gives that the directory does not hold (`parsed_pincode` is then empty) |
+| `parsed_stated_district` | The district the address itself names |
 
-A last column, `parsed_former_districts`, holds `former_districts` joined
+`parsed_former_districts`, before `parsed_pincode_city`, holds `former_districts` joined
 with `;`. It is empty unless the pincode's district was created by a split
 that the directory records.
 
-The three are appended after the existing columns, which keep their names and
+They are appended after the existing columns, which keep their names and
 order. In the CSV a missing value is an empty cell; in the DataFrame it is
 `None`, and `parsed_issues` and `parsed_former_districts` are always strings. For this input
 

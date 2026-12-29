@@ -22,7 +22,10 @@ one ``parsed_<field>`` for each of the eleven fields in ``_FIELDS``, then
   ``ParsedAddress.former_districts`` joined with ``;``. An empty string when
   there is none.
 - ``parsed_pincode_city``: ``ParsedAddress.pincode_city``, the city of the
-  pincode's directory record. Appended last.
+  pincode's directory record.
+- ``parsed_unverified_pincode`` and ``parsed_stated_district``: a pincode the
+  address gives that the directory does not hold (``parsed_pincode`` is then
+  empty), and the district the address itself names. Appended last.
 
 All operations are pure-Python and offline. ``parse_csv`` writes to a path
 next to the input by default.
@@ -50,10 +53,12 @@ _FIELDS = (
 )
 # Appended after ``_FIELDS`` so that existing columns keep their position.
 _STATED_FIELDS = ("stated_state", "stated_city")
+# Added after 0.6.0, so after every column of that release.
+_TEXT_FIELDS = ("unverified_pincode", "stated_district")
 # A list, written joined with ``;``; appended last for the same reason.
 _COLUMNS = tuple(
     f"parsed_{f}"
-    for f in _FIELDS + ("issues",) + _STATED_FIELDS + ("former_districts", "pincode_city")
+    for f in _FIELDS + ("issues",) + _STATED_FIELDS + ("former_districts", "pincode_city") + _TEXT_FIELDS
 )
 
 
@@ -81,9 +86,8 @@ def parse_csv(
 
     The output file has every original column plus one ``parsed_<field>``
     column for each parsed field, then ``parsed_issues``,
-    ``parsed_stated_state``, ``parsed_stated_city`` and
-    ``parsed_former_districts`` (see the module
-    docstring). ``None`` is written as an empty cell. Returns the output
+    ``parsed_stated_state``, ``parsed_stated_city`` and the others listed in
+    the module docstring. ``None`` is written as an empty cell. Returns the output
     ``Path``.
     """
     in_path = Path(filepath)
@@ -103,7 +107,7 @@ def parse_csv(
         writer.writeheader()
         for row in rows:
             p = parse(row.get(column) or "")
-            for f in _FIELDS + _STATED_FIELDS:
+            for f in _FIELDS + _STATED_FIELDS + _TEXT_FIELDS:
                 row[f"parsed_{f}"] = getattr(p, f) if getattr(p, f) is not None else ""
             row["parsed_issues"] = _issue_codes(p)
             row["parsed_former_districts"] = _former_districts(p)
@@ -139,4 +143,6 @@ def parse_dataframe(df: Any, column: str = "address") -> Any:
         out[f"parsed_{f}"] = [getattr(p, f) for p in parsed]
     out["parsed_former_districts"] = [_former_districts(p) for p in parsed]
     out["parsed_pincode_city"] = [p.pincode_city for p in parsed]
+    for f in _TEXT_FIELDS:
+        out[f"parsed_{f}"] = [getattr(p, f) for p in parsed]
     return out

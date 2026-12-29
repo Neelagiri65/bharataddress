@@ -2,6 +2,20 @@
 
 All notable changes to `bharataddress` are recorded here.
 
+## Unreleased
+
+### Added
+
+- `ParsedAddress.unverified_pincode`: a pincode the address gives that the
+  directory does not hold. `pincode` is still `None` and
+  `pincode_not_in_directory` is still raised; nothing is looked up from the
+  number. `None` for numbers beginning with 0 or 9.
+- `ParsedAddress.stated_district`: the district the address names, as written.
+  `district` is unchanged and a difference raises no issue.
+- Both are appended to `to_dict()`, and to the batch output as
+  `parsed_unverified_pincode` and `parsed_stated_district`. No existing field
+  or column changes.
+
 ## v0.6.0 — December 2026
 
 The first release since 0.4.0. Versions 0.4.1 and 0.5.0 were prepared and

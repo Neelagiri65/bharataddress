@@ -177,6 +177,14 @@ class ParsedAddress:
     # district name for want of a town (``city_source`` ``"district"``) and the
     # address names a town: ``city`` is then the town from the text.
     pincode_city: str | None = None
+    # A pincode the address gives that is not in the embedded directory, as
+    # six digits. Set only when ``pincode`` is None, and never for a number
+    # beginning with 0 or 9. It may be a real pincode the directory lacks or a
+    # mistake: nothing is looked up from it.
+    unverified_pincode: str | None = None
+    # The district the address names, as written, or None. ``district`` stays
+    # the pincode's; a difference between the two raises no issue.
+    stated_district: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -384,6 +392,67 @@ def _read_stated_city(tagged: list[dict[str, str]]) -> str | None:
                     if words[-n - 1].strip(".").lower() in _STATE_NAME_BLOCKERS:
                         return None
                     return written
+    return None
+
+
+_DISTRICT_LEAD_RE = re.compile(r"^district\b[\s:.\-]*(.+)$", re.IGNORECASE)
+_DISTRICT_TAIL_RE = re.compile(r"^(.+?)[\s.\-]*\bdistrict$", re.IGNORECASE)
+# "District Hospital", "District Collector Office": an institution, not a name.
+_DISTRICT_OFFICE_WORDS = frozenset({
+    "administration", "bank", "board", "building", "central", "centre", "center", "collector",
+    "collectorate", "complex", "cooperative", "council", "court", "courts", "education", "headquarter",
+    "headquarters", "hospital", "hq", "industries", "jail", "judge", "library", "magistrate", "office",
+    "panchayat", "police", "road", "school", "stadium",
+})
+# What may follow the name in the same segment: a "PIN" label, also glued to
+# the name, or the next part of the address ("District Jajpur State Odisha").
+_DISTRICT_AFTER_RE = re.compile(
+    r"(?:\s*[.\-]?\s*pin(?:\s*code)?[\s:.\-]*$)|(?:\s+(?:state|taluka?|tehsil|tal)\b.*$)", re.IGNORECASE
+)
+
+
+def _read_stated_district(
+    tagged: list[dict[str, str]], state: str | None, city_keys: frozenset[str]
+) -> str | None:
+    """The district named in the text, as written, or ``None``.
+
+    1. A segment marked as one ("District Pune", "Pune District"; "Dist" and
+       "Distt" are expanded before this). The name need not be in the
+       directory, unless words precede it in the segment.
+    2. Failing that, the last segment when it is, as a whole, the name of a
+       district of ``state`` and an earlier segment names the city: one of
+       ``city_keys`` (the city of the result and its other names) or, when
+       that is empty, a city the gazetteer knows. A name that stands alone is
+       read as the city, not as the district.
+
+    Landmark and building segments are not read. Nothing is removed.
+    """
+    readable = [t["text"] for t in tagged if t["kind"] not in ("landmark", "building", "building_name")]
+    for text in reversed(readable):
+        lead = _DISTRICT_LEAD_RE.match(text)
+        found = lead or _DISTRICT_TAIL_RE.match(text)
+        if not found:
+            continue
+        words = _DISTRICT_AFTER_RE.sub("", found.group(1)).strip(" .,:-").split()
+        if not lead:
+            for n in range(min(len(words), 4), 0, -1):
+                written = " ".join(words[-n:])
+                if _pincode._is_district(written, state):
+                    return written
+        if (
+            0 < len(words) <= 3
+            and all(w[0].isalpha() for w in words)
+            and not any(w.strip(".").lower() in _DISTRICT_OFFICE_WORDS for w in words)
+        ):
+            return " ".join(words)
+    if len(readable) < 2:
+        return None
+    last = readable[-1]
+    if _city_key(last) in _DIRECTION_WORDS or not _pincode._is_district(last, state):
+        return None
+    for text in readable[:-1]:
+        if _city_key(text) in city_keys or (not city_keys and _states.city_state(text)):
+            return last
     return None
 
 
@@ -759,6 +828,11 @@ def parse(
     cleaned, pin, pincode_issues = preprocess_detail(raw_for_parse)
     out = ParsedAddress(raw=raw, cleaned=cleaned, pincode=pin)
     out.issues.extend(pincode_issues)
+    if pin is None:
+        for issue in pincode_issues:
+            if issue["code"] == "pincode_not_in_directory":
+                written = [n for n in issue["values"] if n[0] not in "09"]
+                out.unverified_pincode = written[-1] if written else None
     found: list[str] = []
 
     # Pincode → district/state/city from shipped directory.
@@ -820,6 +894,8 @@ def parse(
     # pincode's; a disagreement is recorded, never resolved silently.
     out.issues.extend(find_contradictions(pin, out.stated_state, out.stated_city))
 
+    as_written = list(tagged)
+
     # A district-derived city is a fallback. When the record could name no
     # town and the address names one, the town is the city; the record's value
     # stays in pincode_city. Nothing is taken when the text contradicts the
@@ -837,6 +913,12 @@ def parse(
             out.city = name
             rest = _retag(" ".join(tagged[index]["text"].split()[:kept])) if kept else None
             tagged[index : index + 1] = [rest] if rest else []
+
+    out.stated_district = _read_stated_district(
+        as_written,
+        out.state or stated_state,
+        (alias_keys | {_city_key(out.city), _city_key(out.pincode_city)}) - {""} if rec else frozenset(),
+    )
 
     # Pull landmarks out first; they have a clear prefix and are unambiguous.
     landmark_parts = [_extract_landmark(t["text"]) for t in tagged if t["kind"] == "landmark"]

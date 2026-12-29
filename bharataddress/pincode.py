@@ -166,6 +166,40 @@ def _town_spelling(name: str) -> str | None:
     return _towns_index()[1].get(_fold(name))
 
 
+_districts_cache: tuple[object, dict[str, set[str]]] | None = None
+
+
+def _is_district(name: str, state: str | None) -> bool:
+    """True when ``name`` is a district in the directory, by its current name,
+    a former one or another name recorded for it. ``state``, when given, is the
+    state it must be in."""
+    global _districts_cache
+    from . import states as _states  # local import: states imports this module
+
+    table = _table()
+    if _districts_cache is None or _districts_cache[0] is not table:
+        index: dict[str, set[str]] = {}
+        for record in table.values():
+            home = record.get("state") or ""
+            named = [(record.get("district"), home)]
+            former = record.get("former_districts")
+            if isinstance(former, list):
+                named += [(f, home) for f in former]
+            several = record.get("districts")
+            if isinstance(several, list):
+                named += [(d.get("district"), d.get("state") or home) for d in several if isinstance(d, dict)]
+            for district, where in named:
+                if isinstance(district, str) and _fold(district):
+                    index.setdefault(_fold(district), set()).add(where)
+        for district, homes in list(index.items()):
+            for where in list(homes):
+                for other in _states.other_names(where, district):
+                    index.setdefault(_fold(other), set()).add(where)
+        _districts_cache = (table, index)
+    homes = _districts_cache[1].get(_fold(name), set())
+    return bool(homes) and (not state or any(_states.same_state(state, home) for home in homes))
+
+
 def coordinates(pincode: str | None) -> tuple[float, float] | None:
     """Return ``(latitude, longitude)`` for a pincode, or ``None``.
 

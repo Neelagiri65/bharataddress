@@ -64,3 +64,20 @@ def test_a_different_district_is_kept_beside_the_pincodes_and_raises_nothing():
 
 def test_in_to_dict():
     assert parse("Camp, Dist Pune 411001").to_dict()["stated_district"] == "Pune"
+
+
+@pytest.mark.parametrize("address, city, locality", [
+    ("12 Main Road, Kalyan, Dist Thane", "Kalyan", "Main Road"),
+    ("12 Main Road, Rampur, Thane District, Maharashtra", "Rampur", "Main Road"),
+    ("4 Hill Road, Pune, Dist Pune", "Pune", "Hill Road"),
+    ("X Street, Dist: Thane", "Thane", "X Street"),
+    ("4 Hill Road, Dist Oldname", "Oldname", "Hill Road"),
+    # An unknown name beside it is a locality, not guessed to be the city.
+    ("Camp, Dist Nashik 499999", "Nashik", "Camp"),
+    # Not marked districts: unchanged.
+    ("4 Hill Road, Pune", "Pune", "Hill Road"),
+    ("District Hospital, Pune", "Pune", "District Hospital"),
+])
+def test_without_a_pincode_a_marked_district_is_not_the_city(address, city, locality):
+    result = parse(address)
+    assert (result.city, result.locality) == (city, locality)

@@ -411,6 +411,28 @@ _DISTRICT_AFTER_RE = re.compile(
 )
 
 
+def _marked_district(text: str, state: str | None) -> str | None:
+    """The name in a segment marked as a district ("District Pune", "Pune
+    District"), as written, or ``None`` when the segment is not one."""
+    lead = _DISTRICT_LEAD_RE.match(text)
+    found = lead or _DISTRICT_TAIL_RE.match(text)
+    if not found:
+        return None
+    words = _DISTRICT_AFTER_RE.sub("", found.group(1)).strip(" .,:-").split()
+    if not lead:
+        for n in range(min(len(words), 4), 0, -1):
+            written = " ".join(words[-n:])
+            if _pincode._is_district(written, state):
+                return written
+    if (
+        0 < len(words) <= 3
+        and all(w[0].isalpha() for w in words)
+        and not any(w.strip(".").lower() in _DISTRICT_OFFICE_WORDS for w in words)
+    ):
+        return " ".join(words)
+    return None
+
+
 def _read_stated_district(
     tagged: list[dict[str, str]], state: str | None, city_keys: frozenset[str]
 ) -> str | None:
@@ -429,22 +451,9 @@ def _read_stated_district(
     """
     readable = [t["text"] for t in tagged if t["kind"] not in ("landmark", "building", "building_name")]
     for text in reversed(readable):
-        lead = _DISTRICT_LEAD_RE.match(text)
-        found = lead or _DISTRICT_TAIL_RE.match(text)
-        if not found:
-            continue
-        words = _DISTRICT_AFTER_RE.sub("", found.group(1)).strip(" .,:-").split()
-        if not lead:
-            for n in range(min(len(words), 4), 0, -1):
-                written = " ".join(words[-n:])
-                if _pincode._is_district(written, state):
-                    return written
-        if (
-            0 < len(words) <= 3
-            and all(w[0].isalpha() for w in words)
-            and not any(w.strip(".").lower() in _DISTRICT_OFFICE_WORDS for w in words)
-        ):
-            return " ".join(words)
+        name = _marked_district(text, state)
+        if name:
+            return name
     if len(readable) < 2:
         return None
     last = readable[-1]
@@ -955,6 +964,23 @@ def parse(
                 out.building_name = name
 
     # If pincode didn't give us a city, take the last "plain" segment as city.
+    if not out.city and out.stated_district:
+        # A segment marked as a district is not the city. The city is the
+        # known one named beside it, or failing that the district's own name.
+        marked = [
+            i for i, t in enumerate(tagged)
+            if t["kind"] == "plain" and _marked_district(t["text"], stated_state) == out.stated_district
+        ]
+        if marked and marked[-1] == max(i for i, t in enumerate(tagged) if t["kind"] == "plain"):
+            for i in reversed(marked):
+                del tagged[i]
+            for i in range(len(tagged) - 1, -1, -1):
+                if tagged[i]["kind"] == "plain" and _states.city_state(tagged[i]["text"]):
+                    out.city = tagged.pop(i)["text"]
+                    break
+            else:
+                out.city = out.stated_district
+            found.append("city")
     if not out.city:
         for i in range(len(tagged) - 1, -1, -1):
             if tagged[i]["kind"] == "plain" and _city_key(tagged[i]["text"]) not in former_keys:

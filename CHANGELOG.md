@@ -16,6 +16,12 @@ All notable changes to `bharataddress` are recorded here.
   `parsed_unverified_pincode` and `parsed_stated_district`. No existing field
   or column changes.
 
+### Fixed
+
+- With no pincode in the directory, a last segment marked as a district was
+  returned whole as the city (`Kalyan, Dist Thane` gave `district Thane`). The
+  city is now the known city named beside it, or the district's name alone.
+
 ## v0.6.0 — December 2026
 
 The first release since 0.4.0. Versions 0.4.1 and 0.5.0 were prepared and

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_declared_versions_agree():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     (declared,) = re.findall(r'(?m)^version = "([^"]+)"$', pyproject)
-    assert declared == bharataddress.__version__ == "0.6.0"
+    assert declared == bharataddress.__version__ == "0.7.0"
 
 
 def test_changelog_newest_release_is_this_version():

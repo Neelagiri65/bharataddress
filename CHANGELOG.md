@@ -2,7 +2,10 @@
 
 All notable changes to `bharataddress` are recorded here.
 
-## Unreleased
+## v0.7.0 — December 2026
+
+Four new fields, all appended last. Existing fields differ from 0.6.0 only on
+the addresses described under "Changed" and "Fixed".
 
 ### Added
 
@@ -21,18 +24,20 @@ All notable changes to `bharataddress` are recorded here.
 
 ### Changed
 
-- `building_number` is also read after `No`, `D.No`, `Door No`, `S.No`,
+- `building_number` is also read after labels such as `No`, `D.No`, `Door No`, `S.No`,
   `Survey No`, `Gat No`, `Khasra No`, `CTS No`, `New No`, `Building No`,
   `Site No`, `SCO`, `SCF`, `MIG`, `HIG`, `LIG`, and from a segment such as
   `A/12`. Only addresses that had no `building_number` change. The number used
   to be returned in `locality`, `sub_locality` or, with no pincode, `city`;
-  those fields now hold the next part of the address or are empty.
+  those fields now hold the next part of the address or are empty, and
+  `building_name`, `state` and `confidence` can change with them.
 
 ### Fixed
 
 - With no pincode in the directory, a last segment marked as a district was
   returned whole as the city (`Kalyan, Dist Thane` gave `district Thane`). The
-  city is now the known city named beside it, or the district's name alone.
+  city is now the known city named beside it, or the district's name alone,
+  and `state` is filled when that name is a well-known city.
 
 ## v0.6.0 — December 2026
 

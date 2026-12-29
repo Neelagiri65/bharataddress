@@ -186,6 +186,8 @@ hash are in `bharataddress/data/SOURCES.json`.
 | `pincode_city`    | `str \| None`   | The `city` of the pincode's directory record, whatever `city` holds |
 | `unverified_pincode` | `str \| None` | A pincode the text gives that the directory does not hold; set only when `pincode` is `None` |
 | `stated_district` | `str \| None`   | The district the text names, as written |
+| `street`          | `str \| None`   | The street the text names; the same words may also be in `locality`, `sub_locality` or `building_name` |
+| `unplaced`        | `list[str]`     | Parts of the address that no field holds, in order |
 | `issues`          | `list[dict]`    | Things to check, each with a stable `code` (see below) |
 | `confidence`      | `float (0..1)`  | Weighted component-presence score, lowered by issues |
 | `cleaned`         | `str`           | Normalised input after preprocessing         |
@@ -251,6 +253,20 @@ city. A single name that is both a city and a district is read as the city:
 ('Kamrup', 'Kamrup Metro')
 >>> parse("Flat 1, Wakad, Pune 411057").stated_district is None
 True
+```
+
+`street` is read on its own and moves nothing: a street is still also returned
+in `locality` or `sub_locality` where it was before. A named street is
+preferred to a numbered one (`5th Cross`, `NH 48`), and a street given only as
+a landmark is not returned. `unplaced` lists what is left once every field is
+filled, so no part of a long address is dropped silently:
+
+```python
+>>> result = parse("Flat 4, Rose Apartments, Hill Road, Lily Point, Fern Corner, Moss End, Pune 411001")
+>>> result.street
+'Hill Road'
+>>> result.unplaced
+['Fern Corner', 'Moss End']
 ```
 
 India Post allocates no civil pincode beginning with 0 or 9. (The official
@@ -704,6 +720,8 @@ a batch:
 | `parsed_pincode_city` | The city of the pincode's directory record (`pincode_city`) |
 | `parsed_unverified_pincode` | A pincode the address gives that the directory does not hold (`parsed_pincode` is then empty) |
 | `parsed_stated_district` | The district the address itself names |
+| `parsed_street` | The street the address names |
+| `parsed_unplaced` | The parts no field holds, joined with `;` |
 
 `parsed_former_districts`, before `parsed_pincode_city`, holds `former_districts` joined
 with `;`. It is empty unless the pincode's district was created by a split

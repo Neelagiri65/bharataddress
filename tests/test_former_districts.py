@@ -72,10 +72,11 @@ def _text_values(result) -> list[str]:
 
 def test_the_field_is_last_and_empty_by_default():
     # Last when it was added; the others were appended after it since.
-    tail = ["former_districts", "pincode_city", "unverified_pincode", "stated_district"]
-    assert list(ParsedAddress.__dataclass_fields__)[-4:] == tail
+    tail = ["former_districts", "pincode_city", "unverified_pincode", "stated_district",
+            "street", "unplaced"]
+    assert list(ParsedAddress.__dataclass_fields__)[-6:] == tail
     assert ParsedAddress(raw="x", cleaned="x").former_districts == []
-    assert list(ParsedAddress(raw="x", cleaned="x").to_dict())[-4:] == tail
+    assert list(ParsedAddress(raw="x", cleaned="x").to_dict())[-6:] == tail
 
 
 def test_no_pincode_gives_an_empty_list():
@@ -214,8 +215,9 @@ def test_parse_csv_appends_one_trailing_column(table, tmp_path):
         reader = csv.DictReader(fh)
         rows = list(reader)
         header = reader.fieldnames
-    assert header[-4:] == ["parsed_former_districts", "parsed_pincode_city",
-                           "parsed_unverified_pincode", "parsed_stated_district"]
+    assert header[-6:] == ["parsed_former_districts", "parsed_pincode_city",
+                           "parsed_unverified_pincode", "parsed_stated_district",
+                           "parsed_street", "parsed_unplaced"]
     assert header.count("parsed_former_districts") == 1
     assert [row["parsed_former_districts"] for row in rows] == ["Vizagapatam;Old Parent Zilla", "", ""]
     assert rows[0]["parsed_district"] == "Anakapalli"

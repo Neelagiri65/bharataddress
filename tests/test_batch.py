@@ -59,7 +59,8 @@ LEGACY_COLUMNS = [
     "parsed_digipin", "parsed_confidence",
 ]
 NEW_COLUMNS = ["parsed_issues", "parsed_stated_state", "parsed_stated_city", "parsed_former_districts",
-               "parsed_pincode_city", "parsed_unverified_pincode", "parsed_stated_district"]
+               "parsed_pincode_city", "parsed_unverified_pincode", "parsed_stated_district",
+               "parsed_street", "parsed_unplaced"]
 BATCH_ROWS = [
     ("1", "Sector 31, Gurgaon 122001"),
     ("2", "12 MG Road, Bangalore, Karnataka 400001"),

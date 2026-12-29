@@ -12,9 +12,21 @@ All notable changes to `bharataddress` are recorded here.
   number. `None` for numbers beginning with 0 or 9.
 - `ParsedAddress.stated_district`: the district the address names, as written.
   `district` is unchanged and a difference raises no issue.
-- Both are appended to `to_dict()`, and to the batch output as
-  `parsed_unverified_pincode` and `parsed_stated_district`. No existing field
-  or column changes.
+- `ParsedAddress.street`: the street the address names. The same words may
+  still be in `locality`, `sub_locality` or `building_name`.
+- `ParsedAddress.unplaced`: the parts of the address that no field holds.
+- All four are appended to `to_dict()`, and to the batch output as
+  `parsed_unverified_pincode`, `parsed_stated_district`, `parsed_street` and
+  `parsed_unplaced`. Adding them changes no existing field or column.
+
+### Changed
+
+- `building_number` is also read after `No`, `D.No`, `Door No`, `S.No`,
+  `Survey No`, `Gat No`, `Khasra No`, `CTS No`, `New No`, `Building No`,
+  `Site No`, `SCO`, `SCF`, `MIG`, `HIG`, `LIG`, and from a segment such as
+  `A/12`. Only addresses that had no `building_number` change. The number used
+  to be returned in `locality`, `sub_locality` or, with no pincode, `city`;
+  those fields now hold the next part of the address or are empty.
 
 ### Fixed
 

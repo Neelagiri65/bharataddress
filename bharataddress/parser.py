@@ -53,6 +53,35 @@ BUILDING_LEAD_RE = re.compile(
 # Letter-prefixed building tokens like "B-302", "A-101", "BD-12", "E2017".
 BUILDING_ALPHANUM_RE = re.compile(r"^[A-Za-z]{1,3}[-]?\d+[A-Za-z]?(?:[/-]\d+[A-Za-z]?)*$")
 
+# Labels a house, plot or land-record number is written after, beyond those of
+# ``BUILDING_LEAD_RE``. "Road No", "Ward No", "Sector", "Phase", "Gate No" and
+# "NH" number something else and are not here.
+_NUMBER_LABEL_RE = re.compile(
+    r"^(?:(?:(?:d|s|p|h|sr|sy|dr)\.?\s*no|(?:door|survey|gat|khasra|khata|cts|new|building|site|unit|office)\s*"
+    r"(?:no|number)|no|sco|scf|mig|hig|lig)\b)[\s.:#\-]*"
+    r"([A-Za-z]?[\-/]?\d+[A-Za-z]?(?:[/\-]\d*[A-Za-z]?)*)(?![A-Za-z0-9])[\s.,\-]*(.*)$",
+    re.IGNORECASE,
+)
+# "A/12", "B 7", "C - 21" as a whole segment.
+_LETTER_NUMBER_RE = re.compile(r"^[A-Za-z]\s?[/\-]?\s?\d+[A-Za-z]?(?:[/\-]\d+[A-Za-z]?)*$")
+
+_STREET_RE = re.compile(
+    r"\b(?:road|street|marg|lane|salai|avenue|gali|sarani|veedhi|rasta|highway|bypass)\b"
+    r"(?:\s*(?:no|number)\b[\s.:\-]*\d+[A-Za-z]?)?",
+    re.IGNORECASE,
+)
+_NUMBERED_STREET_RE = re.compile(
+    r"\b(?:\d+(?:st|nd|rd|th)\s+(?:main|cross)|nh[\s\-]*\d+[A-Za-z]?)\b", re.IGNORECASE
+)
+# A street name starts after the last of these words.
+_BEFORE_STREET_RE = re.compile(
+    r".*(?:\b(?:floor|building|apartments?|towers?|complex|plaza|house|hospital|clinic|off|on|at)\b|[()&:;]|\s-\s)",
+    re.IGNORECASE,
+)
+_LANDMARK_WORD_RE = re.compile(r"\b(?:near|opposite|opp|behind|beside|next to|adjacent|adj)\b", re.IGNORECASE)
+_MEASURED_ROAD_RE = re.compile(r"^\d+\s*(?:feet|foot|ft)\b", re.IGNORECASE)
+_MAX_STREET_WORDS = 5
+
 # Addressee prefixes that the abbreviation expander has already unfolded.
 ADDRESSEE_RE = re.compile(r"^(?:son of|daughter of|wife of|care of)\b", re.IGNORECASE)
 
@@ -185,6 +214,12 @@ class ParsedAddress:
     # The district the address names, as written, or None. ``district`` stays
     # the pincode's; a difference between the two raises no issue.
     stated_district: str | None = None
+    # The street the address names. Read on its own: the same words may also be
+    # in ``locality``, ``sub_locality`` or ``building_name``, which are filled
+    # as before.
+    street: str | None = None
+    # Parts of the address that no field holds, in order.
+    unplaced: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -409,6 +444,39 @@ _DISTRICT_OFFICE_WORDS = frozenset({
 _DISTRICT_AFTER_RE = re.compile(
     r"(?:\s*[.\-]?\s*pin(?:\s*code)?[\s:.\-]*$)|(?:\s+(?:state|taluka?|tehsil|tal)\b.*$)", re.IGNORECASE
 )
+
+
+def _read_street(tagged: list[dict[str, str]]) -> str | None:
+    """The street named in the text, or ``None``.
+
+    The words up to and including the first street word of a segment ("Hill
+    Road" of "12 Hill Road Bandra"), without a house number or a building in
+    front. A named street is preferred to a numbered one ("5th Cross", "NH
+    48"). Landmarks are not read, also inside a segment ("Shop 4 near Hill
+    Road"). Nothing is removed from the segments.
+    """
+    numbered: str | None = None
+    for t in tagged:
+        text = t["text"]
+        if t["kind"] == "landmark":
+            continue
+        numeric = _NUMBERED_STREET_RE.search(text)
+        if numeric and not numbered and not _LANDMARK_WORD_RE.search(text[: numeric.start()]):
+            numbered = numeric.group(0)
+        match = _STREET_RE.search(text)
+        if not match or _LANDMARK_WORD_RE.search(text[: match.start()]):
+            continue
+        before = _BEFORE_STREET_RE.sub("", text[: match.start()]).strip(" .,-")
+        if not _MEASURED_ROAD_RE.match(before):
+            labelled = _NUMBER_LABEL_RE.match(before)
+            if labelled:
+                before = labelled.group(2)
+            elif _classify(before) == "building":
+                before = _extract_building(before)[1] or ""
+        words = before.split()[-_MAX_STREET_WORDS:]
+        if words or any(c.isdigit() for c in match.group(0)):
+            return " ".join([*words, match.group(0)])
+    return numbered
 
 
 def _marked_district(text: str, state: str | None) -> str | None:
@@ -929,6 +997,8 @@ def parse(
         (alias_keys | {_city_key(out.city), _city_key(out.pincode_city)}) - {""} if rec else frozenset(),
     )
 
+    out.street = _read_street(as_written)
+
     # Pull landmarks out first; they have a clear prefix and are unambiguous.
     landmark_parts = [_extract_landmark(t["text"]) for t in tagged if t["kind"] == "landmark"]
     tagged = [t for t in tagged if t["kind"] != "landmark"]
@@ -939,6 +1009,21 @@ def parse(
 
     # Pull the first building segment.
     building_idx = next((i for i, t in enumerate(tagged) if t["kind"] == "building"), None)
+    if building_idx is None:
+        # A number after a label the lead patterns do not know ("Survey No 45").
+        for i, t in enumerate(tagged):
+            labelled = _NUMBER_LABEL_RE.match(t["text"])
+            if labelled:
+                out.building_number = labelled.group(1).rstrip("/-")
+                rest = _retag(labelled.group(2))
+                tagged[i : i + 1] = [rest] if rest else []
+            elif _LETTER_NUMBER_RE.match(t["text"]):
+                out.building_number = t["text"]
+                del tagged[i]
+            else:
+                continue
+            found.append("building")
+            break
     if building_idx is not None:
         seg = tagged[building_idx]["text"]
         num, name = _extract_building(seg)
@@ -1114,6 +1199,7 @@ def parse(
     )
     if out.sub_locality:
         found.append("sub_locality")
+    out.unplaced = [t["text"] for t in tagged]
 
     # DIGIPIN: populated only when the caller supplies a lat/lng. It is never
     # derived from the pincode centroid here: a centroid is the middle of a

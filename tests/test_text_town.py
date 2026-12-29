@@ -284,8 +284,9 @@ def test_parse_csv_has_a_column_for_the_records_city(table, tmp_path):
     with parse_csv(src).open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         rows = list(reader)
-    assert reader.fieldnames[-3:] == [
-        "parsed_pincode_city", "parsed_unverified_pincode", "parsed_stated_district"]
+    assert reader.fieldnames[-5:] == [
+        "parsed_pincode_city", "parsed_unverified_pincode", "parsed_stated_district",
+        "parsed_street", "parsed_unplaced"]
     assert (rows[0]["parsed_city"], rows[0]["parsed_pincode_city"]) == ("Samplekere", "Testzilla")
     assert rows[1]["parsed_pincode_city"] == ""
 

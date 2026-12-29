@@ -339,6 +339,7 @@ def test_existing_fields_keep_their_names_and_order():
     assert set(names[16:19]) == {"issues", "stated_state", "stated_city"}
     assert names[19:] == [
         "former_districts", "pincode_city", "unverified_pincode", "stated_district",
+        "street", "unplaced",
     ]
 
 
